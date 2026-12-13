@@ -1,0 +1,6 @@
+name = "alexpruteanu-apex"
+main = "./apex.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "alexpruteanu.cloud/*", zone_name = "alexpruteanu.cloud" }]

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "deploy:cloudflare": "bash scripts/build-cloudflare.sh && bun run seo && wrangler deploy",
     "preview": "astro preview",
     "astro": "astro",
     "seo": "bun scripts/seo-check.ts",

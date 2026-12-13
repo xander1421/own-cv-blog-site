@@ -72,13 +72,15 @@ tags: ["DevOps", "AWS", "Kubernetes"]
 
 ## 🌐 Deployment
 
-This site is configured for deployment on Vercel:
+Cloudflare Workers Static Assets serves the blog and Kayber together on www.alexpruteanu.cloud. The apex Worker redirects paths and query strings to www.
+
+Use a signed-in Wrangler CLI and the current Kayber web build. Run `make web` in the game checkout after game changes. By default the site uses `$HOME/Projects/keybr-rs/dist`. Set `KAYBER_DIST` to use a different build directory.
 
 ```bash
-npm run build
+npm run deploy:cloudflare
 ```
 
-The static output will be in `./dist/` and ready to deploy.
+This builds the site, copies only public game assets, checks SEO, and deploys the www Worker. If the apex redirect changes, deploy it separately with `wrangler deploy -c cloudflare/apex.toml`. The Cloudflare build omits Vercel Analytics. Keep the apex and www DNS records proxied so the routes run.
 
 ## 🛠️ Tech Stack
 
@@ -86,7 +88,7 @@ The static output will be in `./dist/` and ready to deploy.
 - **Styling**: Custom CSS with CSS Variables
 - **Typography**: Orbitron & Share Tech Mono (Google Fonts)
 - **Markdown**: marked library for blog posts
-- **Deployment**: Vercel
+- **Deployment**: Cloudflare Workers Static Assets
 
 ## 📬 Connect
 
@@ -116,6 +118,6 @@ npm run seo
 npm run check:pilot
 ```
 
-The existing GitHub `main` branch is connected to Vercel production. Verify the
+GitHub pushes still build the Vercel fallback. Run the Cloudflare deployment command to publish to the primary site. Verify the
 public page and inquiry links after a site release, then update any outreach
 system's destination URL. Never point an active campaign at an unpublished page.

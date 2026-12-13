@@ -304,7 +304,7 @@ const keywords = [
         <polyline points="18 15 12 9 6 15"></polyline>
       </svg>
     </button>
-    <Analytics />
+    {import.meta.env.PUBLIC_CF_BUILD !== "1" && <Analytics />}
   </body>
 </html>
 

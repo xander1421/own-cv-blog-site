@@ -25,3 +25,5 @@ pnpm-debug.log*
 
 # outreach data — scraped leads/drafts must never be committed
 outreach/out/
+
+.wrangler/
