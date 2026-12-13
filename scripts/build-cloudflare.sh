@@ -6,4 +6,4 @@ test -s "$game/pkg/keybr_app_bg.wasm" || { echo 'Build Kayber with make web and 
 PUBLIC_CF_BUILD=1 npm run build
 cp cloudflare/_headers cloudflare/_redirects dist/
 mkdir -p dist/kayber
-cp -R "$game"/{index.html,ads.js,rooms.js,keybr-rs.svg,pkg} dist/kayber/
+cp -R "$game"/{index.html,ads.js,support.js,rooms.js,keybr-rs.svg,pkg} dist/kayber/
