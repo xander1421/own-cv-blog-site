@@ -1,4 +1,5 @@
 ---
+import ProductIcon from './ProductIcon.astro';
 import { getProjects } from '../data/projects';
 import { getHomeContent } from '../i18n/content/home';
 import { getLocalizedPath, type Lang } from '../i18n/ui';
@@ -18,8 +19,12 @@ const details: Record<string,string> = {
   blackhole: home.chatterShort, keyboard: home.kayberShort, memory: home.hindsightShort,
   spotify: 'Wayland · Hyprland', youtube: 'Chrome · Firefox',
 };
-const labels: Record<string, string> = {
-  blackhole: 'Chatter', memory: 'Hindsight', keyboard: 'Kayber', spotify: 'Spotify Tray', youtube: 'YT-FS',
+const planets: Record<string, { name: string; ring: string }> = {
+  blackhole: { name: 'Chatter', ring: 'middle' },
+  memory: { name: 'Hindsight', ring: 'outer' },
+  keyboard: { name: 'Kayber', ring: 'middle' },
+  spotify: { name: 'Spotify Tray', ring: 'outer' },
+  youtube: { name: 'YT-FS', ring: 'inner' },
 };
 ---
 <section id="orbit" aria-label={title}>
@@ -27,10 +32,14 @@ const labels: Record<string, string> = {
     <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>
   </button>
   <div class="sky" role="toolbar" aria-label={title}>
-    <div class="track"></div>
+    {['inner','middle','outer'].map(ring => <div class="track" data-ring={ring}></div>)}
     {products.map((product,i) => (
-      <button class="planet" style={`--phase:${270 + (2-i) * 360 / products.length}deg`} tabindex={product.icon==="keyboard" ? 0 : -1} aria-label={product.title} aria-pressed={product.icon==='keyboard'} aria-controls={'view-'+product.icon}>
-        <span>{labels[product.icon] ?? product.title}</span>
+      <button class="planet" data-ring={planets[product.icon]?.ring ?? 'outer'}
+        style={`--phase:${260 + (2-i) * 360 / products.length}deg`}
+        tabindex={product.icon==="keyboard" ? 0 : -1} aria-label={product.title}
+        aria-pressed={product.icon==='keyboard'} aria-controls={'view-'+product.icon}>
+        <span class="sphere" aria-hidden="true"><ProductIcon icon={product.icon} /></span>
+        <span class="name">{planets[product.icon]?.name ?? product.title}</span>
       </button>
     ))}
   </div>
@@ -104,18 +113,70 @@ const labels: Record<string, string> = {
   .motion:hover {background:#233330;color:white}
   .paused .motion svg {display:none}
   .paused .motion::before {content:'▶';font-size:14px}
-  .sky {position:relative;isolation:isolate;height:clamp(245px,76cqw,355px);}
-  .sky::before {content:'';position:absolute;inset:0;background:center/contain no-repeat url('/images/site/orbit.webp');mask-image:radial-gradient(ellipse,#000 44%,transparent 72%)}
-  .track {position:absolute;inset:12% 15%;border:1px solid #a9e9d937;border-radius:50%}
+  .sky {
+    position:relative;
+    height:clamp(270px,78cqw,375px);
+    background:radial-gradient(ellipse,#3c2019a6 0%,#12353166 46%,transparent 71%);
+    animation:orbiting 95s linear infinite;
+  }
+  .sky::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:center/65% auto no-repeat url('/images/site/orbit.webp');
+    mask-image:radial-gradient(ellipse,#000 25%,transparent 46%);
+  }
+  [data-ring=inner] {--rx:27%;--ry:25%;--rim:#81e7cb86}
+  [data-ring=middle] {--rx:35%;--ry:33%;--rim:#ff945e9e}
+  [data-ring=outer] {--rx:42%;--ry:40%;--rim:#76eacc85}
+  .track {
+    position:absolute;
+    inset:calc(50% - var(--ry)) calc(50% - var(--rx));
+    border:1px solid var(--rim);
+    border-radius:50%;
+    box-shadow:0 0 9px -4px var(--rim),inset 0 0 9px -4px var(--rim);
+  }
   @property --turn {syntax:'<angle>';inherits:true;initial-value:0deg}
   @keyframes orbiting {to {--turn:360deg}}
-  .sky {animation:orbiting 95s linear infinite;}
   .sky:has(.planet:hover,.planet:focus-visible),.paused .sky {animation-play-state:paused}
-  .planet {border-radius:24px;position:absolute;top:calc(50% + 38% * sin(var(--phase) + var(--turn)));left:calc(50% + 35% * cos(var(--phase) + var(--turn)));transform:translate(-50%,-50%);min-height:44px;white-space:nowrap;}
-  .planet span {display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #4e605e;border-radius:20px;background:#091213f5;font:500 12px var(--font-mono);box-shadow:0 3px 16px #000a}
-  .planet span::before {content:'';width:7px;height:7px;border-radius:50%;background:#7feacc;box-shadow:0 0 9px #56ffc7}
-  .planet[aria-pressed=true] span {border-color:#ff995c;background:#2c1910;color:#ffc199}
-  .planet[aria-pressed=true] span::before {background:#ff995c;box-shadow:0 0 10px #ff8937}
+  .planet {
+    --angle:calc(var(--phase) + var(--turn));
+    --size:clamp(34px,10cqw,46px);
+    --light:#85f6db;
+    position:absolute;
+    top:calc(50% + var(--ry) * sin(var(--angle)));
+    left:calc(50% + var(--rx) * cos(var(--angle)));
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    width:max(44px,var(--size));
+    aspect-ratio:1;
+  }
+  .planet[aria-controls=view-youtube] {--light:#ff8764}
+  .planet[aria-controls=view-spotify] {--light:#88f6af}
+  .planet[aria-controls=view-blackhole] {--light:#d6b3ff}
+  .planet[aria-pressed=true] {--light:#ffac6b}
+  .sphere {
+    display:grid;
+    place-items:center;
+    width:var(--size);
+    aspect-ratio:1;
+    border-radius:50%;
+    color:var(--light);
+    background:radial-gradient(circle at calc(50% - 47% * cos(var(--angle))) calc(50% - 47% * sin(var(--angle))),#fff,var(--light) 5%,#192329 37%,#050709 72%,#253336);
+    box-shadow:0 0 0 1px var(--rim),0 4px 14px #0009;
+  }
+  .sphere :global(svg) {width:54%;height:54%;filter:drop-shadow(0 1px 2px #000)}
+  [aria-controls=view-blackhole] .sphere :global(svg) {width:88%;height:88%}
+  .planet[aria-pressed=true] .sphere {box-shadow:0 0 0 1px var(--light),0 0 17px #ef83485c}
+  .name {
+    position:absolute;
+    top:calc(50% + var(--size) / 2 + 3px);
+    white-space:nowrap;
+    color:#ecf6f4;
+    font:500 clamp(10px,2.7cqw,12px) var(--font-mono);
+    text-shadow:0 1px 3px #000,0 0 5px #000,0 0 8px #000;
+  }
+  .planet[aria-pressed=true] .name {color:var(--light)}
   .views {display:grid;margin-top:10px;border-top:1px solid var(--color-border);overflow-wrap:anywhere}
   .views section {grid-area:1 / 1;min-width:0}
   /* Reserve the tallest preview so the next section stays put. */
@@ -131,13 +192,12 @@ const labels: Record<string, string> = {
   small {flex:1 1 180px;color:var(--color-text-secondary);font-size:12px;line-height:1.4}
   :is(button,a):focus-visible {outline:2px solid white;outline-offset:3px}
   @media(prefers-reduced-motion:reduce) {.sky {animation:none}.motion {display:none}}
-  @container (max-width:420px) {
-    .planet span {font-size:11px;gap:5px;padding:7px}
-    .track {inset-inline:18%}
-    .planet {left:calc(50% + 32% * cos(var(--phase) + var(--turn)))}
+  @container (max-width:385px) {
+    [data-ring=outer] {--rx:40%}
+    [data-ring=middle] {--rx:33%}
   }
   @container (max-width:320px) {
-    .planet span {font-size:10px;gap:4px;padding:7px 4px}
+    [data-ring=outer] {--rx:38%}
     .action {gap:8px;font-size:12px}
     strong {font-size:16px}
     .demo code {font-size:6px}
