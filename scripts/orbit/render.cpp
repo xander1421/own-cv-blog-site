@@ -31,7 +31,7 @@ double inner=1e9,outer=0,horizon=0;
 RGB trace(double x,double y) {
     double b=hypot(x,y);
     if(b<.05)return {};
-    double angle=atan2(.13,-y/b);
+    double angle=atan2(.078,-y/b);
     double u=0,v=1/b,phi=0,transmission=1;
     RGB light{};
     for(int image=0; image<4; ++image,angle+=pi) {
@@ -55,11 +55,11 @@ RGB trace(double x,double y) {
         double f=0;
         for(double k=1;k<=64;k*=2)
             f+=(swirl(t*k*2.8,k*1.8)-.5)/pow(k,.34);
-        double heat=exp(-.41*(r-inner))*smooth((r-inner)*3)*smooth((outer-r)/4);
-        double brightness=heat*exp(1.86*f-.7*x/b)*transmission;
+        double heat=exp(-.55*(r-inner))*smooth((r-inner)*3)*smooth((outer-r)/4);
+        double brightness=heat*exp(2.55*f-.92*x/b)*transmission;
         double teal=smooth((r-4.2)/4+.24*x/b);
         RGB gas=RGB{1.,.19,.028}*(1-teal)+RGB{.045,.65,.47}*teal;
-        light=light+(gas+RGB{.75,.69,.45}*(heat*heat*.53))*brightness*2.8;
+        light=light+(gas+RGB{.75,.69,.45}*(heat*heat*.53))*brightness*1.5;
         transmission*=.19;
     }
     return light;
@@ -83,14 +83,14 @@ int main(){
     for(int j=0;j<H;++j)for(int i=0;i<W;++i) {
         RGB p{};
         for(int s=0;s<4;++s){
-            double x=(i+(s%2)*.5+.25-W*.5)*19/W,y=(H*.5-j-(s/2)*.5-.25)*19/W;
+            double x=(i+(s%2)*.5+.25-W*.5)*23/W,y=(H*.5-j-(s/2)*.5-.25)*23/W;
             double b=hypot(x,y);
-            p=p+(trace(.994*x+.109*y,.994*y-.109*x)
+            p=p+(trace(.961*x+.277*y,.961*y-.277*x)
                 + RGB{1,.59,.22}*(2*exp(-abs(b-2.598)*78)))*.25;
         }
         pixels[j*W+i]=p;
     }
-    // Separable bloom at three scales, in linear light.
+    // Separable bloom at multiple scales, in linear light.
     auto out=pixels,tmp=pixels;
     for(int width:{4,10,20,36,58,88,130}){
         #pragma omp parallel for
@@ -107,14 +107,14 @@ int main(){
             for(int j=-width;j<H;++j){
                 if(j+width<H)sum=sum+tmp[(j+width)*W+i];
                 if(j>width)sum=sum+tmp[(j-width-1)*W+i]*-1;
-                if(j>=0)out[j*W+i]=out[j*W+i]+sum*(.048/(width*2+1));
+                if(j>=0)out[j*W+i]=out[j*W+i]+sum*(.03/(width*2+1));
             }
         }
     }
     printf("P6\n%d %d\n255\n",W,H);
     for(int j=0;j<H;++j)for(int i=0;i<W;++i){
-        double b=hypot(i-W*.5,j-H*.5)*19/W;
-        double stars=b>3.2 ? pow(hash2(i,j),1200)*.8:0;
+        double b=hypot(i-W*.5,j-H*.5)*23/W;
+        double stars=b>3.2 ? pow(hash2(i,j),850)*1.5:0;
         RGB p=pixels[j*W+i]+(out[j*W+i]+pixels[j*W+i]*-1)*(.07+.93*smooth((b-2.1)/.78))+RGB{.5,.79,1}*stars;
         for(double c:{p.r,p.g,p.b})putchar(int(255*sqrt(1-exp(-max(0.,c)))));
     }

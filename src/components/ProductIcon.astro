@@ -1,78 +1,13 @@
 ---
 interface Props { icon: string }
 const { icon } = Astro.props;
+const assets: Record<string, string> = {
+  blackhole: 'chatter.svg',
+  keyboard: 'kayber.svg',
+  youtube: 'yt-fs.png',
+};
 ---
-{icon === "blackhole" && (
-  <svg viewBox="0 0 60 60" width="36" height="36">
-    <defs>
-      <radialGradient id="bh-void2" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#000000"/>
-        <stop offset="85%" stop-color="#000000"/>
-        <stop offset="100%" stop-color="#0a0a15"/>
-      </radialGradient>
-      <radialGradient id="bh-photon-glow2" cx="50%" cy="50%" r="50%">
-        <stop offset="60%" stop-color="transparent"/>
-        <stop offset="75%" stop-color="rgba(223,97,79,0.32)"/>
-        <stop offset="90%" stop-color="rgba(110,94,132,0.5)"/>
-        <stop offset="100%" stop-color="transparent"/>
-      </radialGradient>
-      <linearGradient id="bh-disk-front2" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#df614f"/>
-        <stop offset="25%" stop-color="#ec7564"/>
-        <stop offset="55%" stop-color="#b6a6cd"/>
-        <stop offset="85%" stop-color="#72bec0"/>
-        <stop offset="100%" stop-color="#534966"/>
-      </linearGradient>
-      <linearGradient id="bh-lensed-top2" x1="0%" y1="100%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#534966" stop-opacity="0.25"/>
-        <stop offset="30%" stop-color="#b6a6cd" stop-opacity="0.9"/>
-        <stop offset="50%" stop-color="#df614f" stop-opacity="1"/>
-        <stop offset="70%" stop-color="#72bec0" stop-opacity="0.9"/>
-        <stop offset="100%" stop-color="#534966" stop-opacity="0.25"/>
-      </linearGradient>
-      <filter id="bh-glow-strong2" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="2" result="blur"/>
-        <feMerge>
-          <feMergeNode in="blur"/>
-          <feMergeNode in="blur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-      <filter id="bh-glow-soft2" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="1.2" result="blur"/>
-        <feMerge>
-          <feMergeNode in="blur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-      <clipPath id="bh-clip-back2">
-        <rect x="0" y="30" width="60" height="30"/>
-      </clipPath>
-      <clipPath id="bh-clip-front2">
-        <rect x="0" y="0" width="60" height="30"/>
-      </clipPath>
-    </defs>
-    <circle cx="8" cy="12" r="0.5" fill="#ffffff" opacity="0.6"/>
-    <circle cx="52" cy="8" r="0.4" fill="#ffffff" opacity="0.5"/>
-    <circle cx="48" cy="45" r="0.5" fill="#ffffff" opacity="0.4"/>
-    <circle cx="12" cy="48" r="0.4" fill="#ffffff" opacity="0.5"/>
-    <ellipse cx="30" cy="30" rx="22" ry="10" fill="none" stroke="#764ba2" stroke-width="8" opacity="0.15" filter="url(#bh-glow-strong2)"/>
-    <ellipse cx="30" cy="30" rx="24" ry="9" fill="none" stroke="url(#bh-disk-front2)" stroke-width="3" opacity="0.3" clip-path="url(#bh-clip-back2)"/>
-    <path d="M 10 30 Q 30 2 50 30" fill="none" stroke="url(#bh-lensed-top2)" stroke-width="2.5" filter="url(#bh-glow-soft2)" opacity="0.9"/>
-    <circle cx="30" cy="30" r="12" fill="url(#bh-photon-glow2)"/>
-    <circle cx="30" cy="30" r="8" fill="url(#bh-void2)"/>
-    <circle cx="30" cy="30" r="8.5" fill="none" stroke="#f093fb" stroke-width="0.8" opacity="0.7" filter="url(#bh-glow-soft2)"/>
-    <ellipse cx="30" cy="30" rx="24" ry="9" fill="none" stroke="url(#bh-disk-front2)" stroke-width="4" filter="url(#bh-glow-strong2)" clip-path="url(#bh-clip-front2)"/>
-    <ellipse cx="30" cy="30" rx="14" ry="5" fill="none" stroke="#f093fb" stroke-width="1.5" opacity="0.6" filter="url(#bh-glow-soft2)" clip-path="url(#bh-clip-front2)"/>
-    <ellipse cx="22" cy="29" rx="6" ry="2" fill="#ffffff" opacity="0.15" filter="url(#bh-glow-soft2)"/>
-  </svg>
-)}
-{icon === "keyboard" && (
-  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-    <rect x="1" y="5" width="22" height="14" rx="3" />
-    <path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/>
-  </svg>
-)}
+{assets[icon] && <img src={`/images/products/${assets[icon]}`} width="32" height="32" alt="" />}
 {icon === "memory" && (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
     <ellipse cx="12" cy="5" rx="8" ry="3"/>
@@ -84,11 +19,6 @@ const { icon } = Astro.props;
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
     <path d="M8 7h8M8 11h6"/>
-  </svg>
-)}
-{icon === "youtube" && (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-    <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
   </svg>
 )}
 {icon === "spotify" && (
