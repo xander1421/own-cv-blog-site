@@ -1,0 +1,22 @@
+---
+import type { Lang } from '../i18n/ui';
+interface Props { lang: Lang }
+const [shop, disclosure] = {
+  en: ['Shop Keychron', 'I may earn a commission on purchases through this link.'],
+  ro: ['Cumpără de la Keychron', 'Pot primi un comision pentru cumpărăturile făcute prin acest link.'],
+  de: ['Bei Keychron kaufen', 'Für Käufe über diesen Link erhalte ich eventuell eine Provision.'],
+  es: ['Comprar en Keychron', 'Puedo recibir una comisión por las compras realizadas con este enlace.'],
+  fr: ['Acheter chez Keychron', 'Je peux toucher une commission sur les achats effectués via ce lien.'],
+  pt: ['Comprar na Keychron', 'Posso receber uma comissão pelas compras feitas através deste link.'],
+}[Astro.props.lang];
+---
+<div class="partner">
+  <a href="https://www.keychron.com/?ref=kayber" target="_blank" rel="sponsored noopener">{shop} ↗</a>
+  <small>{disclosure}</small>
+</div>
+<style>
+  .partner {margin-top:10px;padding-top:10px;border-top:1px solid var(--color-border);display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+  .partner a {color:#ffb68b;font-size:13px;text-underline-offset:3px}
+  .partner a:focus-visible {outline:2px solid white;outline-offset:3px}
+  small {flex:1 1 180px;color:var(--color-text-secondary);font-size:12px;line-height:1.4}
+</style>

@@ -1,17 +1,18 @@
 ---
+import KeychronLink from './KeychronLink.astro';
 import ProductIcon from './ProductIcon.astro';
 import { getProjects } from '../data/projects';
 import { getHomeContent } from '../i18n/content/home';
 import { getLocalizedPath, type Lang } from '../i18n/ui';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const [title, pause, resume, shop, disclosure] = {
-  en: ['Products', 'Pause orbit', 'Resume orbit', 'Shop Keychron', 'I may earn a commission on purchases through this link.'],
-  ro: ['Produse', 'Oprește rotația', 'Reia rotația', 'Cumpără de la Keychron', 'Pot primi un comision pentru cumpărăturile făcute prin acest link.'],
-  de: ['Produkte', 'Rotation anhalten', 'Rotation fortsetzen', 'Bei Keychron kaufen', 'Für Käufe über diesen Link erhalte ich eventuell eine Provision.'],
-  es: ['Productos', 'Pausar órbita', 'Reanudar órbita', 'Comprar en Keychron', 'Puedo recibir una comisión por las compras realizadas con este enlace.'],
-  fr: ['Produits', 'Suspendre la rotation', 'Relancer la rotation', 'Acheter chez Keychron', 'Je peux toucher une commission sur les achats effectués via ce lien.'],
-  pt: ['Produtos', 'Pausar rotação', 'Retomar rotação', 'Comprar na Keychron', 'Posso receber uma comissão pelas compras feitas através deste link.'],
+const [title, pause, resume] = {
+  en: ['Products', 'Pause orbit', 'Resume orbit'],
+  ro: ['Produse', 'Oprește rotația', 'Reia rotația'],
+  de: ['Produkte', 'Rotation anhalten', 'Rotation fortsetzen'],
+  es: ['Productos', 'Pausar órbita', 'Reanudar órbita'],
+  fr: ['Produits', 'Suspendre la rotation', 'Relancer la rotation'],
+  pt: ['Produtos', 'Pausar rotação', 'Retomar rotação'],
 }[lang];
 const products = getProjects(lang);
 const home = getHomeContent(lang);
@@ -19,35 +20,35 @@ const details: Record<string,string> = {
   blackhole: home.chatterShort, keyboard: home.kayberShort, memory: home.hindsightShort,
   spotify: 'Wayland · Hyprland', youtube: 'Chrome · Firefox',
 };
-const planets: Record<string, { name: string; ring: string }> = {
-  blackhole: { name: 'Chatter', ring: 'middle' },
-  memory: { name: 'Hindsight', ring: 'outer' },
-  keyboard: { name: 'Kayber', ring: 'middle' },
-  spotify: { name: 'Spotify Tray', ring: 'outer' },
-  youtube: { name: 'YT-FS', ring: 'inner' },
-};
+// Distances in scene widths, tilted around the disk's horizontal axis.
+const rings = [
+  {radius: .34, tilt: 68},
+  {radius: .386, tilt: 66},
+  {radius: .425, tilt: 64},
+];
+const paths: Record<string, number> = {blackhole:1, memory:2, keyboard:1, spotify:2, youtube:0};
+const pathStyle = ({radius, tilt}: typeof rings[number]) => `--radius:${radius};--tilt:${tilt}deg`;
 ---
 <section id="orbit" aria-label={title}>
   <button class="motion" aria-label={pause} title={pause} data-resume={resume} data-pause={pause}>
     <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>
   </button>
   <div class="sky" role="toolbar" aria-label={title}>
-    {['inner','middle','outer'].map(ring => <div class="track" data-ring={ring}></div>)}
-    <div class="plane">
-      {products.map((product,i) => (
-        <button class="planet" data-ring={planets[product.icon]?.ring ?? 'outer'}
-          style={`--phase:${250 + (2-i) * 360 / products.length}deg`}
-          tabindex={product.icon==="keyboard" ? 0 : -1} aria-label={product.title}
-          aria-pressed={product.icon==='keyboard'} aria-controls={'view-'+product.icon}>
-          <span class="sphere" aria-hidden="true"><ProductIcon icon={product.icon} /></span>
-          <span class="name">{planets[product.icon]?.name ?? product.title}</span>
-        </button>
-      ))}
-    </div>
+    <div class="hole" aria-hidden="true"></div>
+    {rings.map((ring,index) => (
+      <div class="track" aria-hidden="true" style={pathStyle(ring)} data-ring={index}></div>
+    ))}
+    {products.map((product,i) => (
+      <button class="planet" style={`--phase:${80 + (2-i)*360/products.length}deg;${pathStyle(rings[paths[product.icon] ?? 1])}`}
+        data-ring={paths[product.icon]} tabindex={product.icon==="keyboard" ? 0 : -1}
+        aria-label={product.title} aria-expanded="false" aria-controls={'view-'+product.icon}>
+        <span class="sphere" aria-hidden="true"><ProductIcon icon={product.icon} /></span>
+      </button>
+    ))}
   </div>
-  <div class="views" aria-live="polite">
+  <div class="views" hidden aria-live="polite">
     {products.map(product => (
-      <section hidden={product.icon!=='keyboard'} id={'view-'+product.icon}>
+      <section hidden id={'view-'+product.icon}>
         <a class="action" href={product.icon==='blackhole' ? getLocalizedPath('/chatter-waitlist',lang) : product.live}>
           {product.icon==='keyboard' && <img loading="lazy" src="/images/site/kayber.jpg" alt="" />}
           {product.icon==='blackhole' && <img loading="lazy" src="/images/chatter/tablet-dark.webp" alt="" />}
@@ -64,10 +65,7 @@ const planets: Record<string, { name: string; ring: string }> = {
           <span><strong>{product.title}</strong>{details[product.icon]}</span>
           <span aria-hidden="true">↗</span>
         </a>
-        {product.icon==='keyboard' && <div class="partner">
-          <a href="https://www.keychron.com/?ref=jemnoohz" target="_blank" rel="sponsored noopener">{shop} ↗</a>
-          <small>{disclosure}</small>
-        </div>}
+        {product.icon==='keyboard' && <KeychronLink lang={lang} />}
       </section>
     ))}
   </div>
@@ -75,133 +73,214 @@ const planets: Record<string, { name: string; ring: string }> = {
 <script>
   const orbit = document.querySelector<HTMLElement>('#orbit')!;
   const planets = orbit.querySelectorAll<HTMLButtonElement>('.planet');
-  const views = orbit.querySelectorAll('section');
+  const card = orbit.querySelector<HTMLElement>('.views')!;
+  const views = card.querySelectorAll('section');
   const motion = orbit.querySelector<HTMLButtonElement>('.motion')!;
+  let active = -1;
+  let closeTimer: number;
+
+  function positionCard() {
+    if (active < 0) return;
+    const target = planets[active].getBoundingClientRect();
+    const bounds = orbit.getBoundingClientRect();
+    const center = target.left + target.width / 2 - bounds.left;
+    const left = Math.max(0, Math.min(center - card.offsetWidth / 2, bounds.width - card.offsetWidth));
+    const above = target.bottom + card.offsetHeight + 12 > innerHeight && target.top > card.offsetHeight + 12;
+    card.style.left = left + 'px';
+    card.style.top = ((above ? target.top - card.offsetHeight : target.bottom) - bounds.top) + 'px';
+    card.style.setProperty('--tip', (center - left) + 'px');
+    card.classList.toggle('above', above);
+  }
+
+  function closePreview() {
+    clearTimeout(closeTimer);
+    if (active < 0) return;
+    planets[active].setAttribute('aria-expanded','false');
+    card.hidden = true;
+    active = -1;
+    orbit.classList.remove('previewing');
+  }
+
+  function preview(i: number) {
+    clearTimeout(closeTimer);
+    if (active === i) return;
+    orbit.classList.add('previewing');
+    active = i;
+    planets.forEach((other,j) => {
+      other.tabIndex = i===j ? 0 : -1;
+      other.setAttribute('aria-expanded', String(i===j));
+      views[j].hidden = i!==j;
+    });
+    card.hidden = false;
+    positionCard();
+  }
+
+  function leave(e: PointerEvent) {
+    if (e.pointerType !== 'mouse') return;
+    closeTimer = window.setTimeout(() => {
+      if (!orbit.querySelector(':focus-visible')) closePreview();
+    }, 170);
+  }
+
   motion.addEventListener('click', () => {
+    closePreview();
     const paused = orbit.classList.toggle('paused');
     motion.ariaLabel = motion.title = (paused ? motion.dataset.resume : motion.dataset.pause)!;
   });
   planets.forEach((node, i) => {
-    function activate() {
-      if (!views[i].hidden) return;
-      planets.forEach((other,j) => {
-        other.tabIndex = i===j ? 0 : -1;
-        other.setAttribute('aria-pressed', String(i===j));
-        views[j].hidden = i!==j;
-      });
-    }
     node.addEventListener('keydown', e => {
       const delta = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (!delta) return;
       e.preventDefault();
       planets[(i + delta + planets.length) % planets.length].focus();
     });
-    // Crossing another label on the way to a link shouldn't swap the destination.
-    let hoverTimer: number;
     node.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse' && !orbit.querySelector('.views :focus')) {
-        hoverTimer = window.setTimeout(activate, 140);
-      }
+      if (e.pointerType === 'mouse' && !card.contains(document.activeElement)) preview(i);
     });
-    node.addEventListener('pointerleave', () => window.clearTimeout(hoverTimer));
-    node.addEventListener('focus', activate);
-    node.addEventListener('click', activate);
+    node.addEventListener('pointerleave', leave);
+    node.addEventListener('focus', () => preview(i));
+    node.addEventListener('click', () => preview(i));
   });
+  card.addEventListener('pointerenter', () => clearTimeout(closeTimer));
+  card.addEventListener('pointerleave', leave);
+  orbit.addEventListener('focusout', e => {
+    if (!orbit.contains(e.relatedTarget as Node) || e.relatedTarget === motion) closePreview();
+  });
+  document.addEventListener('pointerdown', e => {
+    if (active >= 0 && e.target instanceof Element &&
+        !card.contains(e.target) && !e.target.closest('.planet')) closePreview();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && active >= 0) {
+      if (card.contains(document.activeElement)) planets[active].focus({preventScroll:true});
+      closePreview();
+    }
+  });
+  const resize = new ResizeObserver(positionCard);
+  resize.observe(orbit);
+  resize.observe(card);
+  new IntersectionObserver(([entry]) => {
+    orbit.classList.toggle('offscreen', !entry.isIntersecting);
+  }).observe(orbit);
 </script>
 <style>
   button { display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:inherit;color:inherit;border:0;background:none; }
   #orbit {position:relative;width:100%;max-width:480px;min-width:0;margin:auto;container-type:inline-size}
-  .motion {position:absolute;right:0;top:-14px;z-index:1;width:40px;height:40px;color:var(--color-text-secondary);border-radius:50%}
+  .motion {position:absolute;right:0;top:-14px;z-index:3;width:40px;height:40px;color:var(--color-text-secondary);border-radius:50%}
   .motion:hover {background:#233330;color:white}
   .paused .motion svg {display:none}
   .paused .motion::before {content:'▶';font-size:14px}
   .sky {
     position:relative;
-    height:clamp(268px,78cqw,375px);
-    animation:orbiting 125s linear infinite;
+    height:clamp(268px,84cqw,400px);
+    perspective:105cqw;
+    animation:orbiting 32s linear infinite;
   }
-  .sky::before {
+  .hole {
+    position:absolute;
+    z-index:2;
+    inset:0;
+    background:center/100% auto no-repeat url('/images/site/orbit.webp');
+    mask-image:radial-gradient(ellipse 47% 49%,black 45%,transparent 100%);
+
+    pointer-events:none;
+  }
+  /* The near disk occludes the far arc for hit testing as well as painting. */
+  .sky::after {
     content:'';
     position:absolute;
-    inset:-6%;
-    background:center/87% auto no-repeat url('/images/site/orbit.webp');
-    mask-image:radial-gradient(ellipse,#000 28%,transparent 68%);
+    inset:0;
+    z-index:1;
+    clip-path:ellipse(21% 24%);
   }
-  [data-ring=inner] {--rx:32%;--ry:30%}
-  [data-ring=middle] {--rx:39%;--ry:36%}
-  [data-ring=outer] {--rx:44%;--ry:43%}
   .track {
     position:absolute;
-    inset:calc(50% - var(--ry)) calc(50% - var(--rx));
-    border:1px solid #a4d7cf65;
+    top:50%;
+    left:50%;
+    width:calc(200% * var(--radius));
+    aspect-ratio:1;
+    border:1.5px solid #94ded136;
     border-radius:50%;
-    transform:rotate(-16deg);
-    mask-image:linear-gradient(115deg,#000,#ffffff38 46%,#000);
+    transform:translate(-50%,-50%) rotateZ(-16deg) rotateX(var(--tilt));
+    pointer-events:none;
   }
-  .track[data-ring=middle] {border-color:#ffa66c78;mask-image:linear-gradient(25deg,#000,#ffffff33 55%,#000)}
+  .track[data-ring="1"] {border-color:#ffb98159}
   @property --turn {syntax:'<angle>';inherits:true;initial-value:0deg}
   @keyframes orbiting {to {--turn:360deg}}
-  .sky:has(.planet:hover,.planet:focus-visible),.paused .sky {animation-play-state:paused}
-  .plane {position:absolute;inset:0;transform:rotate(-16deg)}
+  :is(.offscreen,.paused,.previewing) .sky {animation-play-state:paused}
   .planet {
     --angle:calc(var(--phase) + var(--turn));
-    --size:clamp(32px,8.7cqw,42px);
-
+    --depth:calc(sin(var(--angle)) * sin(var(--tilt)));
     position:absolute;
-    top:calc(50% + var(--ry) * sin(var(--angle)));
-    left:calc(50% + var(--rx) * cos(var(--angle)));
-    transform:translate(-50%,-50%) rotate(16deg);
+    top:50%;
+    left:50%;
+    width:46px;
+    height:46px;
     border-radius:10px;
-    width:44px;
-    height:44px;
+    /* Revolve around the inclined disk, then counter-rotate the face toward the viewer. */
+    transform:translate(-50%,-50%) rotateZ(-16deg) rotateX(var(--tilt))
+      rotateZ(var(--angle)) translateX(calc(100cqw * var(--radius)))
+      rotateZ(calc(-1 * var(--angle))) rotateX(calc(-1 * var(--tilt))) rotateZ(16deg);
+    z-index:calc(2 + 2 * var(--depth));
   }
   .sphere {
     display:grid;
     place-items:center;
-    width:var(--size);
-    height:var(--size);
+    width:clamp(32px,8.7cqw,42px);
+    aspect-ratio:1;
     color:#97d9cf;
-    filter:drop-shadow(0 3px 6px #000);
-    transition:transform .18s;
+    transform:rotateY(calc(-26deg * cos(var(--angle)))) rotateX(calc(12deg * var(--depth)));
+    filter:brightness(calc(.87 + .24 * var(--depth))) drop-shadow(0 4px 5px #000b);
   }
   .sphere :global(img) {width:100%;height:100%}
   .sphere :global(svg) {width:80%;height:80%;background:#101215;border-radius:50%}
   [aria-controls=view-spotify] .sphere {color:#61d997}
-  .planet[aria-pressed=true] .sphere {transform:scale(1.13);filter:drop-shadow(0 0 9px #ff9c544d)}
-  .name {
+  .planet[aria-expanded=true] {z-index:6}
+  .planet[aria-expanded=true] .sphere {filter:drop-shadow(0 0 8px #ff9c5466);transform:none}
+  .views {
     position:absolute;
-    top:calc(50% + var(--size) / 2 + 6px);
-    white-space:nowrap;
-    color:var(--color-text);
-    background:#111317f5;
-    border-radius:5px;
-    padding:3px 8px;
-    font:500 13px var(--font-heading);
-    visibility:hidden;
+    z-index:5;
+    width:min(328px,100%);
+    padding:11px 15px;
+    border:1px solid #3b4449;
+    background:#161a1f;
+    border-radius:12px;
+    box-shadow:0 15px 40px #0009;
+    overflow-wrap:anywhere;
+    transform:translateY(9px);
   }
-  .planet:is(:hover,:focus-visible) {z-index:1}
-  .planet:is(:hover,:focus-visible) .name {visibility:visible}
-  .views {display:grid;margin-top:10px;border-top:1px solid var(--color-border);overflow-wrap:anywhere}
-  .views section {grid-area:1 / 1;min-width:0}
-  /* Reserve the tallest preview so the next section stays put. */
-  .views section[hidden] {display:block;visibility:hidden;pointer-events:none}
-  .action {display:grid;grid-template-columns:29% 1fr auto;align-items:center;gap:14px;padding:12px 0;color:var(--color-text-secondary);font-size:14px;text-decoration:none;line-height:1.4}
+  .views.above {transform:translateY(-9px)}
+  .views::before {
+    content:'';
+    position:absolute;
+    width:12px;
+    height:12px;
+    top:-7px;
+    left:clamp(14px, var(--tip), 100% - 14px);
+    transform:translateX(-50%) rotate(45deg);
+    background:#161a1f;
+    border:solid #3b4449;
+    border-width:1px 0 0 1px;
+  }
+  .views.above::before {top:auto;bottom:-7px;rotate:180deg;transform:translateX(50%) rotate(45deg)}
+    .action {display:grid;grid-template-columns:29% 1fr auto;align-items:center;gap:14px;padding:3px 0;color:var(--color-text-secondary);font-size:14px;text-decoration:none;line-height:1.4}
   .views img,.demo {display:flex;aspect-ratio:2.08;width:100%;object-fit:cover;border-radius:7px;border:1px solid #334340;background:#14181c}
   .demo {align-items:center;justify-content:center;color:#98e4cc;font-size:clamp(7px,2cqw,10px);text-align:center}
   strong {display:block;color:var(--color-text);font-size:18px;margin-bottom:2px}
   .action:hover strong,.action span:last-child {color:var(--color-primary)}
   .action span:last-child {font-size:20px}
-  .partner {display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
-  .partner a {color:#ffb68b;font-size:13px;text-underline-offset:3px}
-  small {flex:1 1 180px;color:var(--color-text-secondary);font-size:12px;line-height:1.4}
   :is(button,a):focus-visible {outline:2px solid white;outline-offset:3px}
-  @media(prefers-reduced-motion:reduce) {.sky {animation:none}.motion {display:none}}
-  @container (max-width:385px) {
-    [data-ring=outer] {--rx:42%}
-    [data-ring=middle] {--rx:37%}
+  /* A stopped orbit must leave every product reachable by pointer. */
+  .paused .sky [data-ring] {--tilt:25deg !important}
+  .paused .sky {perspective:250cqw}
+  .paused .planet {z-index:3}
+  @media(prefers-reduced-motion:reduce) {
+    .sky {animation:none;perspective:250cqw}
+    .planet {z-index:3}
+    .sky [data-ring] {--tilt:25deg !important}
+    .motion {display:none}
   }
   @container (max-width:320px) {
-    [data-ring=outer] {--rx:41%}
     .action {gap:8px;font-size:12px}
     strong {font-size:16px}
     .demo code {font-size:6px}

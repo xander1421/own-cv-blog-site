@@ -1,5 +1,6 @@
 ---
 import { getProjects } from '../../data/projects';
+import KeychronLink from '../KeychronLink.astro';
 import ProductIcon from '../ProductIcon.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../Breadcrumb.astro';
@@ -83,6 +84,7 @@ const projects = getProjects(lang);
               </a>
             )}
           </div>
+          {project.icon === 'keyboard' && <KeychronLink lang={lang} />}
         </article>
       ))}
     </div>
