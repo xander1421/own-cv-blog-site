@@ -1,0 +1,161 @@
+---
+import { getProjects } from '../data/projects';
+import { getLocalizedPath, type Lang } from '../i18n/ui';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const [title, close, pause, resume, shop, disclosure] = {
+  en: ['Products', 'Close', 'Pause orbit', 'Resume orbit', 'Shop Keychron', 'I may earn a commission on purchases through this link.'],
+  ro: ['Produse', 'Închide', 'Oprește rotația', 'Reia rotația', 'Cumpără de la Keychron', 'Pot primi un comision pentru cumpărăturile făcute prin acest link.'],
+  de: ['Produkte', 'Schließen', 'Rotation anhalten', 'Rotation fortsetzen', 'Bei Keychron kaufen', 'Für Käufe über diesen Link erhalte ich eventuell eine Provision.'],
+  es: ['Productos', 'Cerrar', 'Pausar órbita', 'Reanudar órbita', 'Comprar en Keychron', 'Puedo recibir una comisión por las compras realizadas con este enlace.'],
+  fr: ['Produits', 'Fermer', 'Suspendre la rotation', 'Relancer la rotation', 'Acheter chez Keychron', 'Je peux toucher une commission sur les achats effectués via ce lien.'],
+  pt: ['Produtos', 'Fechar', 'Pausar rotação', 'Retomar rotação', 'Comprar na Keychron', 'Posso receber uma comissão pelas compras feitas através deste link.'],
+}[lang];
+const products = getProjects(lang);
+const labels: Record<string, string> = {
+  blackhole: 'Chatter', memory: 'Hindsight', keyboard: 'Kayber', spotify: 'Spotify Tray', youtube: 'YT-FS',
+};
+---
+<button id="open-orbit" aria-haspopup="dialog" aria-controls="orbit">
+  <img src="/images/site/orbit-icon.webp" width="25" height="25" alt="" />
+  {title} <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor"/></svg>
+</button>
+<dialog id="orbit" aria-label={title}>
+  <div class="frame">
+    <div class="toolbar">
+      <strong>{title}</strong>
+      <button class="motion" aria-label={pause} title={pause} data-resume={resume} data-pause={pause}>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>
+      </button>
+      <button class="dismiss" aria-label={close} autofocus>×</button>
+    </div>
+    <div class="sky" role="toolbar" aria-label={title}>
+      <div class="track"></div>
+      {products.map((product,i) => (
+        <button class="planet" style={`--phase:${270 + (2-i) * 360 / products.length}deg`} tabindex={product.icon==="keyboard" ? 0 : -1} aria-label={product.title} aria-pressed={product.icon==='keyboard'} aria-controls={'view-'+product.icon}>
+          <span>{labels[product.icon] ?? product.title}</span>
+        </button>
+      ))}
+    </div>
+    <div class="views" aria-live="polite">
+      {products.map(product => (
+        <section hidden={product.icon!=='keyboard'} id={'view-'+product.icon}>
+          {product.icon==='keyboard' && <img loading="lazy" src="/images/site/kayber.jpg" alt="" />}
+          {product.icon==='blackhole' && <img loading="lazy" src="/images/chatter/tablet-dark.webp" alt="" />}
+          {product.icon==='memory' && <div class="demo" aria-hidden="true"><code>$ curl -s localhost:19867/health/ready<br/><br/>healthy &nbsp;·&nbsp; connected</code></div>}
+          {product.icon==='spotify' && <div class="demo" aria-hidden="true"><svg width="78%" viewBox="0 0 220 84" fill="#80e4b8">
+            {Array.from({length:43},(_,i)=>{const h=5+Math.abs(32*Math.sin(i*.45)*Math.cos(i*.22));return <rect x={i*5} y={23-h/2} width="3" height={h} rx="1" opacity={i>26?.35:1}/>})}
+            <path d="M74 63v14L62 70zm32 0h3v14h-3zm7 0h3v14h-3zm33 0v14l12-7z"/>
+          </svg></div>}
+          {product.icon==='youtube' && <div class="demo" aria-hidden="true"><svg width="80%" viewBox="0 0 220 92">
+            <rect x="2" y="2" width="216" height="88" rx="6" fill="#080c0e" stroke="#3a5151"/>
+            <path stroke="#91d8c6" fill="none" stroke-width="2" d="M26 13H14v12m180-12h12v12M14 65v12h12m180-12v12h-12"/>
+            <rect x="85" y="28" width="50" height="34" rx="9" fill="#e55c44"/><path fill="white" d="M105 37v16l13-8z"/>
+          </svg></div>}
+          <h2>{product.title}</h2>
+          <p>{product.description}</p>
+          <a class="action" href={product.icon==='blackhole' ? getLocalizedPath('/chatter-waitlist',lang) : product.live}>{product.liveLabel}</a>
+          {product.icon==='keyboard' && <div class="partner">
+            <a href="https://www.keychron.com/?ref=jemnoohz" target="_blank" rel="sponsored noopener">{shop} ↗</a>
+            <small>{disclosure}</small>
+          </div>}
+        </section>
+      ))}
+    </div>
+  </div>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#orbit')!;
+  const planets = dialog.querySelectorAll<HTMLButtonElement>('.planet');
+  const views = dialog.querySelectorAll('section');
+  const motion = dialog.querySelector<HTMLButtonElement>('.motion')!;
+  document.querySelector('#open-orbit')!.addEventListener('click', () => dialog.showModal());
+  dialog.querySelector('.dismiss')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  motion.addEventListener('click', () => {
+    const paused = dialog.classList.toggle('paused');
+    motion.ariaLabel = motion.title = (paused ? motion.dataset.resume : motion.dataset.pause)!;
+  });
+  planets.forEach((node, i) => {
+    function activate() {
+      if (!views[i].hidden) return;
+      planets.forEach((other,j) => {
+        other.tabIndex = i===j ? 0 : -1;
+        other.setAttribute('aria-pressed', String(i===j));
+        views[j].hidden = i!==j;
+      });
+    }
+    node.addEventListener('keydown', e => {
+      const delta = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      planets[(i + delta + planets.length) % planets.length].focus();
+    });
+    // Crossing another label on the way to a link shouldn't swap the destination.
+    let hoverTimer: number;
+    node.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse' && !dialog.querySelector('.views :focus')) {
+        hoverTimer = window.setTimeout(activate, 140);
+      }
+    });
+    node.addEventListener('pointerleave', () => window.clearTimeout(hoverTimer));
+    node.addEventListener('focus', activate);
+    node.addEventListener('click', activate);
+  });
+</script>
+<style>
+  button { display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:inherit;color:inherit;border:0;background:none; }
+  #open-orbit { gap:8px;padding:4px 11px 4px 5px;border:1px solid #39544e;background:#182927;color:#9ce3ce;border-radius:8px;font:600 12px var(--font-mono); }
+  #open-orbit img { border-radius:50% }
+  #open-orbit:hover {border-color:#8ecfb8}
+  dialog { margin:auto;width:min(970px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:#090f11;border:1px solid #364544;color:#f5f7f6;border-radius:20px;box-shadow:0 24px 110px #000b; }
+  dialog::backdrop {background:#030609c9;backdrop-filter:blur(6px)}
+  .frame { display:grid;grid-template-columns: minmax(0,1fr) 36%;background:linear-gradient(125deg,#101a1b,#0b1014); }
+  .toolbar {grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:8px 15px 8px 24px;border-bottom:1px solid #253130;}
+  strong {margin-right:auto;font-size:15px}
+  .toolbar button {width:38px;height:38px;color:#b4c3c2;border-radius:8px;font:24px system-ui}
+  .toolbar button:hover {background:#233330;color:white}
+  .paused .motion svg {display:none}
+  .paused .motion::before {content:'▶';font-size:14px}
+  .sky {position:relative;isolation:isolate;background:#010405;min-height:480px;overflow:hidden;}
+  #orbit[open] .sky::before {content:'';position:absolute;inset:0;background:center/100% auto no-repeat url('/images/site/orbit.webp');mask-image:radial-gradient(ellipse,#000 50%,transparent 75%)}
+  .track {position:absolute;inset:12% 15%;border:1px solid #a9e9d937;border-radius:50%}
+  @property --turn {syntax:'<angle>';inherits:true;initial-value:0deg}
+  @keyframes orbiting {to {--turn:360deg}}
+  .sky {animation:orbiting 95s linear infinite;}
+  .sky:has(.planet:hover,.planet:focus-visible),.paused .sky {animation-play-state:paused}
+  .planet {border-radius:24px;position:absolute;top:calc(50% + 38% * sin(var(--phase) + var(--turn)));left:calc(50% + 35% * cos(var(--phase) + var(--turn)));transform:translate(-50%,-50%);min-height:44px;white-space:nowrap;}
+  .planet span {display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #4e605e;border-radius:20px;background:#091213f5;font:500 12px var(--font-mono);box-shadow:0 3px 16px #000a}
+  .planet span::before {content:'';width:7px;height:7px;border-radius:50%;background:#7feacc;box-shadow:0 0 9px #56ffc7}
+  .planet[aria-pressed=true] span {border-color:#ff995c;background:#2c1910;color:#ffc199}
+  .planet[aria-pressed=true] span::before {background:#ff995c;box-shadow:0 0 10px #ff8937}
+  .views {display:grid;align-self:center;padding:26px;overflow-wrap:anywhere}
+  .views section {grid-area:1 / 1;align-self:center;min-width:0}
+  /* Reserve the tallest preview so the targets stay put when the text changes. */
+  .views section[hidden] {display:block;visibility:hidden;pointer-events:none}
+  .views img,.demo {display:flex;aspect-ratio:2.08;width:100%;object-fit:cover;border-radius:10px;border:1px solid #334340;background:#14181c}
+  .demo {align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#98e4cc;font-size:12px}
+  h2 {margin:18px 0 8px;font-size:24px;letter-spacing:-.04em;line-height:1.15}
+  p {color:#c0cbca;line-height:1.55;font-size:14px}
+  .action {display:inline-block;margin-top:18px;padding:10px 17px;background:#99e5cc;color:#091a16;border-radius:8px;text-decoration:none;font-weight:650;font-size:14px}
+  .action:hover {background:#bdfae7}
+  .partner {margin-top:18px;padding-top:13px;border-top:1px solid #374341}
+  .partner a {color:#ffb68b;font-size:14px;text-underline-offset:3px}
+  small {display:block;color:#a9b8b6;font-size:12px;line-height:1.45;margin-top:4px}
+  :is(button,a):focus-visible {outline:2px solid white;outline-offset:3px}
+  @media(prefers-reduced-motion:reduce) {.sky {animation:none}.motion {display:none}}
+  @media(max-width:800px) {
+    .frame {grid-template-columns:1fr}
+    .sky {min-height:0;height:clamp(265px,38dvh,370px)}
+    #orbit[open] .sky::before {background-size:auto 100%}
+    .planet span {font-size:11px;gap:5px;padding:7px}
+    .views {padding:18px 20px;align-self:start}
+    .views section {align-self:start}
+    .views img,.demo {width:36%;float:right;margin:0 0 10px 14px}
+    .demo code {font-size:9px}
+    h2 {margin-top:0;font-size:21px}
+    .partner {clear:both}
+  }
+  @media(max-width:360px) {.planet span {font-size:10px;gap:4px;padding:7px 5px}}
+  @media(max-width:460px) {.track {inset-inline:18%}.planet {left:calc(50% + 32% * cos(var(--phase) + var(--turn)))}}
+</style>

@@ -112,3 +112,9 @@ npm run check:pilot
 GitHub pushes still build the Vercel fallback. Run the Cloudflare deployment command to publish to the primary site. Verify the
 public page and inquiry links after a site release, then update any outreach
 system's destination URL. Never point an active campaign at an unpublished page.
+
+### Products menu
+
+The shared header opens `src/components/ProductOrbit.astro`. It uses the same localized product data as the Projects page in `src/data/projects.ts`. Hover or tap a product to preview it. Keyboard users can tab into the orbit, change products with the arrow keys, then tab to the selected link. Escape closes the dialog. The Kayber preview includes a separate, disclosed Keychron affiliate link.
+
+The checked-in WebP assets need no runtime renderer. To regenerate them from the site root with [Sculta](https://github.com/wrong-nebula/sculta) on PATH, a C++20 compiler with OpenMP, and ImageMagick 7, run `sh scripts/orbit/render.sh`. The offline renderer uses the horizon and disk dimensions from the Sculta scene, traces light paths for a non-rotating black hole, and applies an artistic color and glow pass. The browser animates the product labels. Reduced motion disables the orbit.

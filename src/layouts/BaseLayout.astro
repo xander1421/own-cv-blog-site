@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import ProductOrbit from '../components/ProductOrbit.astro';
 import { SERVICES } from '../data/services';
 import Analytics from '@vercel/analytics/astro';
 import '../styles/chatter-editorial.css';
@@ -191,10 +192,7 @@ const keywords = [
           <span></span><span></span><span></span>
         </button>
         <div class="nav-menu" id="primary-nav">
-          <a href={getLocalizedPath('/chatter-waitlist', lang)} data-localizable="/chatter-waitlist" class="chatter-nav-link">
-            <canvas id="mini-blackhole" class="mini-blackhole"></canvas>
-            <span>CHATTER</span>
-          </a>
+          <ProductOrbit lang={lang} />
           <div class="nav-links">
             <div class="nav-sections">
               {/* all main nav destinations are localized */}
@@ -547,46 +545,6 @@ const keywords = [
     flex-shrink: 0;
   }
 
-  /* Chatter Nav Link — smoky plum modifier keycap */
-  .chatter-nav-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.28rem 0.65rem 0.28rem 0.4rem;
-    background: var(--color-plum-surface);
-    border: 1px solid var(--color-border-plum);
-    border-radius: 7px;
-    color: var(--color-plum-text);
-    font-size: 0.72rem;
-    font-weight: 500;
-    font-family: var(--font-mono);
-    letter-spacing: 0.06em;
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-  }
-
-  .chatter-nav-link span {
-    margin-right: 0;
-  }
-
-  .chatter-nav-link:hover {
-    background: #363046;
-    border-color: rgba(236, 117, 100, 0.42);
-    color: var(--color-coral-text);
-    transform: translateY(-1px);
-  }
-
-  .mini-blackhole {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: radial-gradient(circle, #0d0e11 32%, rgba(223, 97, 79, 0.72) 58%, rgba(182, 166, 205, 0.45) 78%, transparent 100%);
-    flex-shrink: 0;
-  }
-
   .nav-links {
     display: flex;
     gap: 1.5rem;
@@ -620,7 +578,7 @@ const keywords = [
     color: var(--color-text);
   }
 
-  .nav-links a:not(.chatter-nav-link):not(.nav-cta)::after {
+  .nav-links a:not(.nav-cta)::after {
     content: '';
     position: absolute;
     bottom: -5px;
@@ -631,7 +589,7 @@ const keywords = [
     transition: width 0.2s ease;
   }
 
-  .nav-links a:not(.chatter-nav-link):not(.nav-cta):hover::after {
+  .nav-links a:not(.nav-cta):hover::after {
     width: 100%;
   }
 
@@ -1328,6 +1286,7 @@ const keywords = [
   }
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (document.querySelector('dialog[open]')) return;
     if (e.key === 'Tab' && searchModal && searchModal.style.display !== 'none') {
       const controls = Array.from(searchModal.querySelectorAll<HTMLElement>('input, button, a[href]'));
       const first = controls[0];
@@ -1480,124 +1439,6 @@ const keywords = [
     setTimeout(initMatrixRain, 400);
   }
 
-  // Mini Blackhole for Chatter nav pill — tuned to Totem plum & coral palette
-  function initMiniBlackhole() {
-    const canvas = document.getElementById('mini-blackhole') as HTMLCanvasElement;
-    if (!canvas) return;
-
-    const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-    const glCtx = canvas.getContext('webgl', { alpha: true, antialias: true });
-    if (!glCtx) return;
-    const gl = glCtx;
-
-    canvas.width = 48;
-    canvas.height = 48;
-
-    const vertexShader = gl.createShader(gl.VERTEX_SHADER);
-    if (!vertexShader) return;
-    gl.shaderSource(vertexShader, `
-      attribute vec2 a_position;
-      varying vec2 v_uv;
-      void main() {
-        v_uv = a_position;
-        gl_Position = vec4(a_position, 0.0, 1.0);
-      }
-    `);
-    gl.compileShader(vertexShader);
-
-    const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER);
-    if (!fragmentShader) return;
-    gl.shaderSource(fragmentShader, `
-      precision mediump float;
-      varying vec2 v_uv;
-      uniform float u_time;
-
-      void main() {
-        vec2 uv = v_uv;
-        float dist = length(uv);
-
-        float hole = smoothstep(0.15, 0.1, dist);
-
-        float angle = atan(uv.y, uv.x) + u_time * 1.8;
-        float disk = smoothstep(0.5, 0.2, dist) * smoothstep(0.1, 0.2, dist);
-        disk *= 0.5 + 0.5 * sin(angle * 3.0 + u_time * 3.5);
-
-        float glow = 0.018 / (dist + 0.1);
-
-        // Totem smoky plum -> coral-red accretion disk
-        vec3 diskColor = mix(
-          vec3(0.68, 0.60, 0.80),
-          vec3(0.88, 0.40, 0.32),
-          0.5 + 0.5 * sin(angle + u_time)
-        );
-
-        vec3 col = diskColor * disk * 1.45;
-        col += vec3(0.45, 0.72, 0.74) * glow;
-        col = mix(col, vec3(0.05, 0.05, 0.07), hole);
-
-        float alpha = max(max(disk, glow * 0.5), hole);
-        gl_FragColor = vec4(col, alpha * 0.92);
-      }
-    `);
-    gl.compileShader(fragmentShader);
-
-    const program = gl.createProgram();
-    if (!program) return;
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-
-    const positions = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
-
-    const posLoc = gl.getAttribLocation(program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-    const timeLoc = gl.getUniformLocation(program, 'u_time');
-    gl.useProgram(program);
-
-    const startTime = Date.now();
-    let rafId = 0;
-    let running = !reducedMotion;
-
-    function drawFrame() {
-      gl.viewport(0, 0, 48, 48);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform1f(timeLoc, (Date.now() - startTime) / 1000);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-
-    function loop() {
-      if (!running) return;
-      drawFrame();
-      rafId = requestAnimationFrame(loop);
-    }
-
-    if (reducedMotion) {
-      drawFrame();
-    } else {
-      loop();
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          running = false;
-          cancelAnimationFrame(rafId);
-        } else if (!running) {
-          running = true;
-          loop();
-        }
-      });
-    }
-  }
-
-  setTimeout(initMiniBlackhole, 300);
-
   // Mobile hamburger menu
   const navEl = document.querySelector('.site-header nav');
   const navToggle = document.getElementById('nav-toggle');
@@ -1612,7 +1453,7 @@ const keywords = [
       setOpen(!navEl.classList.contains('open'));
     });
     navMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setOpen(false); });
     document.addEventListener('click', (e) => {
       if (navEl.classList.contains('open') && !navEl.contains(e.target as Node)) setOpen(false);
     });
