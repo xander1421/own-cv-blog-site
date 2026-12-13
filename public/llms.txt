@@ -23,7 +23,7 @@
 
 ## Writing
 
-- [How I use Orca to build a change and try to break it](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
+- [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
 
 - [Blog](https://www.alexpruteanu.cloud/blog): Articles on DevOps, AWS, Kubernetes, Terraform, containers, CI/CD, and security — written from real production experience, with concrete examples.
 

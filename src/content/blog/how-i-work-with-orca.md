@@ -1,57 +1,91 @@
 ---
-title: "How I use Orca to build a change and try to break it"
-seoTitle: "Testing with Orca, Rust and PostgreSQL"
+title: "How I coordinate AI coding agents and share project memory"
+seoTitle: "AI orchestration and shared project memory"
 date: "2026-12-13"
-description: "A typing test that kept losing speed and a PostgreSQL deadlock changed how I split work between coding agents and check their answers."
-tags: ["Rust", "Orca", "Testing", "PostgreSQL", "Chatter", "Kayber"]
+description: "How I use Git worktrees, Orca and Hindsight to split work across coding agents, share decisions between sessions and check what still holds."
+tags: ["AI orchestration", "Hindsight", "Developer tools", "Orca", "Git", "Testing"]
 ---
 
-I finished a typing test in [Kayber](/kayber/), took my hands off the keyboard and watched my speed drop.
+Imagine asking an agent to make two database writes run in parallel. It finds a lock, explains why the second write has to wait and suggests narrowing the lock. Fair enough. Now imagine you spent yesterday putting that lock there because two writers could deadlock.
 
-The results panel had one number. The live counters above it had another. The longer I sat there, the slower I got. If I’d checked the screen immediately after typing the last character, I might have missed it.
+What would you want the agent to know before it started?
 
-I like this bug because the most useful part of the test is the instruction to **wait**.
+For me, the useful bit is the pair of writes that caused the deadlock and a way to run them again. If the agent can find those, it can try a different solution. If all it finds is a note saying “keep the lock”, yesterday’s workaround can become tomorrow’s design constraint.
 
-## How I got here
+That’s the problem I’m working on with AI orchestration. I want several coding sessions to benefit from the same investigation while leaving room for the next one to disagree.
 
-When I wrote about [rolling deployments](/blog/mastering-rolling-updates-zero-downtime-deployments), I was thinking about the interval when the old version and the new one are both serving traffic. Checking each version on its own tells you very little about that interval.
+## What changed as the projects grew
 
-I ran into a different version of that problem building Chatter. I’d [kept the backend together](/blog/why-i-chose-monolithic-architecture-for-chatter) so I could follow a request without chasing it through a dozen services. On the client, I [moved from React to Rust](/blog/from-react-to-rust-native-journey). That gave me a new set of things to learn.
+When I wrote about [keeping Chatter’s backend together](/blog/why-i-chose-monolithic-architecture-for-chatter), I wanted to be able to follow a request through the code. Later, [moving the client from React to Rust](/blog/from-react-to-rust-native-journey) gave me a different problem. A decision about the client could depend on something I’d learned weeks earlier while working on a particular platform.
 
-One of them was how two libraries can each work in isolation and still corrupt memory when linked into the same process. I wrote up [what happened with OpenSSL and BoringSSL](/blog/two-cryptos-one-binary-how-rust-links-with-c). The question that finally mattered was which implementation the finished binary was calling.
+Take the time [two cryptography libraries ended up in one binary](/blog/two-cryptos-one-binary-how-rust-links-with-c). If I come back to that build months later, I might remember the library names. I’m much less likely to remember which dependency pulled in the second copy or how I checked what the linker picked up.
 
-That experience influences the way I use coding agents. I want to see what happens when the pieces come back together.
+With several agents working at once, that gap can be as short as the time between opening two terminals.
 
-## What I give an Orca worker
+## How the tools fit together
 
-I use Orca to keep separate changes in separate Git worktrees. Each worker gets a directory, a question and a way to check the answer. The orchestration skill helps me specify which jobs can start immediately and which depend on someone else's result.
+I use **Orca** to give each piece of work a place to run. The orchestration skill describes how to assign a task, ask for a decision and return a result. Git worktrees let two agents edit different branches without stepping on each other’s files.
 
-For the typing bug, I’d write the task like this.
+A worktree gives a worker its own checkout. It also creates a question for the memory system. If the same repository lives in three directories, should it have three separate histories?
 
-> Finish a timed test. Record the duration, WPM and raw WPM. Wait five seconds without typing. Read all three again and compare them with the result panel. Start another test and check that the clock runs again.
+I use one shared history for the project. **Hindsight** calls that collection a bank. The coding-agent plugin resolves linked worktrees back to the main checkout. That’s the connection between the two tools. I can start a worker in a fresh directory and it can still find earlier work on the same project.
 
-That leaves room to investigate. A prompt like “fix the timer” already assumes I know which part is wrong.
+Here’s what happens in my setup.
 
-In [Kayber’s test view](https://github.com/xander1421/kayber/blob/main/crates/keybr-app/src/pages/typing_test.rs), the counters now use the saved result once the test ends. While the test is running they read the clock. The label changes from remaining time to duration. Freezing the display at zero would still have left two different answers on the screen.
+1. **I opt a project in.** The plugin uses the repository to choose a bank. I have hooks configured for both Claude Code and Codex, so switching tools can carry the project history across.
+2. **The first prompt gives memory a search query.** The plugin can bring up to three matching project pages into the session. For a question about the linker, that gives the agent a few places to look before it starts reading build scripts.
+3. **The worker checks its branch.** A page can describe a fix that landed on another branch. I want the worker to find the commit, inspect the current code and run the relevant check.
+4. **The session contributes to later searches.** The plugin retains session material and picks up new commit messages. That makes a failed experiment discoverable even if its branch never lands.
 
-## A second pass with a different job
+I run the memory service locally. The [Hindsight RS project](https://github.com/xander1421/hindsight-rs) is my Rust port of the Hindsight API. The coding-agent plugin handles the hooks and repository mapping. Starting the server alone won’t connect your editor to it.
 
-By adversarial review I mean asking someone to find a case where the proposed fix fails. I give the reviewer the behaviour I expect and ask for the smallest example that contradicts it. I can run an example. A second opinion saying the patch looks fine is harder to use.
+These are the settings that tie it together in `~/.hindsight/coding-agent.json`. I’ve substituted an example repository path and left out the server configuration.
 
-The [Rust port of Hindsight](https://github.com/xander1421/hindsight-rs) has a useful example. Hindsight stores memories in collections called banks. To compare the port with the original, the test harness sends the same requests to the Python and Rust servers, each with its own database. It checks response codes and bodies, allowing for differences such as generated IDs and timestamps.
+```json
+{
+  "optInOnly": true,
+  "optInPaths": ["~/projects/example"],
+  "resolveWorktrees": true,
+  "autoInject": "pages",
+  "pageSearchLimit": 3,
+  "gitIngest": "message"
+}
+```
 
-That comparison has a blind spot. Two writes can return exactly the expected responses when you run them one after the other.
+The last line changes how I write commits. A message like `fix locking` gives a future search very little to work with. I’d write `Lock the bank before replacing documents to avoid opposite-order entity deadlocks`. Now someone searching for the symptom has a route back to the patch.
 
-In one test, two documents mentioned the same people in opposite orders. One transaction held the queue entry for Alice while trying to acquire Bob’s. The other held Bob’s and wanted Alice’s. PostgreSQL stopped one of them.
+The three-page limit applies to search results. Session retention is separate. Before enabling a repository, I’d check which conversations the plugin can store and who has access to that bank.
 
-The [deadlock report](https://github.com/xander1421/hindsight-rs/blob/main/hindsight-rs/parity/wave5-retain-deadlock.md) includes the lock cycle, the fix and an independent rerun. Taking a lock on the bank first gave the writers a shared starting point. It also meant work on the same bank could queue up. That trade-off matters if most of your requests go to one bank.
+## What belongs in a handoff
 
-The rerun completed 800 operations with no retain retries. It used an isolated server and a mock language model. I’d still want to measure a real workload before choosing how many workers to run.
+Memory is useful for questions about the past. For a decision that affects another worker **right now**, I send it directly through Orca. I don’t want a worker waiting for a background update to discover that an interface changed.
 
-## When I keep the work together
+The [working agreement for the Rust port](https://github.com/xander1421/hindsight-rs/blob/main/RUST-REWRITE.md) gives each worker a part of the codebase. When several changes need the same shared file, one integration step brings those edits together. The workers can carry on testing their parts without each rewriting the same registration code.
 
-Splitting a task has a cost. If two workers need to change the same interface, I settle that part first. If the entire change fits in one view, I usually keep it in one place. A separate review earns its time when it can test something the first pass might miss.
+A useful handoff for the database example would look like this.
 
-For a larger change I ask for the commit, the command that reproduced the problem, the result after the fix and anything left untested. Then I run the check on the combined branch. If the only way to reproduce it is buried in a chat, I put it in a test or the project notes.
+> **Implementation** · Try to reduce the time a writer holds the bank lock. Keep the response compatible with the Python server.
+>
+> **Independent check** · Replace two documents that mention the same entities in opposite orders. Record any retries and database errors. Repeat with the documents in different banks.
+>
+> **Integration** · Run both checks on the combined branch. Return the commit, commands, observed differences and anything you couldn’t test.
 
-You can [try Kayber](/kayber/) or [run Hindsight locally](https://github.com/xander1421/hindsight-rs#run-locally). If you try the typing test, leave the results open for a bit.
+That second task is what I mean by adversarial review. The reviewer gets a way to challenge the change without having to accept the implementer’s explanation first.
+
+The [actual deadlock report](https://github.com/xander1421/hindsight-rs/blob/main/hindsight-rs/parity/wave5-retain-deadlock.md) shows why the distinction matters. One writer held Alice’s queue entry and needed Bob’s. The other held Bob’s and needed Alice’s. Comparing individual API responses against Python could miss that entirely. An independent rerun with the fix completed 800 operations without a retry. It used a mock language model on an isolated server. The cost of making writers wait on a busy bank is still worth measuring.
+
+## What I trust when memory disagrees with the code
+
+On Chatter I keep a small index of maintained notes alongside the searchable history. I use the notes for decisions I expect to revisit. A note needs a source, such as a commit, a location in the code or a dated decision. I update the existing note when the answer changes and keep the older explanation below it.
+
+There’s a reason for the extra step. An agent might propose a fix, discuss it for twenty minutes and abandon it. That conversation is worth finding. It would make a terrible record of what shipped.
+
+So I check the current code and Git history first, then the open work and maintained notes. A memory search can point me to any of those. I don’t use a generated summary as evidence for another note.
+
+## Where I’d start
+
+For a small change, I’d keep one session and write down the check that matters. In [Kayber](/kayber/), the speed counters used to keep dropping after a typing test finished. The useful instruction was to take your hands off the keyboard, wait five seconds and compare the counters with the saved result. That fits in a few lines.
+
+I’d add a second worker when there’s a question it can investigate independently. I’d add shared memory when I find myself explaining the same decision in a third session.
+
+If you’re trying this yourself, pick one old bug. Open a fresh worktree and ask the agent to find the original failure, show where the fix lives and explain how it would check for a regression. Then look at what it had to guess. That’s usually the part worth writing down.

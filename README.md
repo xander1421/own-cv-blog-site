@@ -1,6 +1,6 @@
 # alexpruteanu.cloud
 
-Personal site and engineering notes by Alexandru Pruteanu. Built with Astro. The homepage introduces my work on software and infrastructure. [How I work](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca) describes the development and review process.
+Personal site and engineering notes by Alexandru Pruteanu. Built with Astro. The homepage introduces my work on software and infrastructure. [How I work](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca) describes AI orchestration, shared project memory and independent review.
 
 ## Keeping project links current
 
