@@ -16,7 +16,7 @@
 
 ## Projects
 
-- [Kayber](https://www.alexpruteanu.cloud/kayber/) is a typing trainer for desktop and web. [Source and setup](https://github.com/xander1421/kayber).
+- [Kayber](https://www.alexpruteanu.cloud/kayber/) offers [free ad-free desktop downloads](https://github.com/xander1421/kayber/releases/latest) and browser typing practice. [Source and setup](https://github.com/xander1421/kayber).
 - [Hindsight RS](https://github.com/xander1421/hindsight-rs) is an independent Rust port of the Hindsight memory API. [Local setup](https://github.com/xander1421/hindsight-rs#run-locally).
 
 - [Chatter](https://www.alexpruteanu.cloud/projects/chatter): A messenger in closed alpha with a shared Rust/Slint client and Go backend. End-to-end encrypted private conversations, voice calls, and optional Shield metadata protection through Tor onion routing and blind-signed anonymous mailboxes. Android and Linux are the development focus; other platform builds vary in readiness. Public channels can carry service-readable content.

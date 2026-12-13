@@ -25,6 +25,7 @@ export const projects = {
     kayberDescription: "A typing trainer for desktop and browser. Lessons adapt to the letters you find difficult. Practise alone or invite friends to a race.",
     hindsightDescription: "An independent Rust port of the Hindsight memory API. I compare its responses with the Python server and document where they differ.",
     playKayber: "Play Kayber",
+    downloadKayber: "Download desktop app",
     setupGuide: "Setup guide",
     indexProject1Description:
       "A messenger for everyday conversations, with encrypted private chats, voice calls and optional Shield metadata protection through Tor onion routing and anonymous mailboxes.",
@@ -137,6 +138,7 @@ export const projects = {
     kayberDescription: "Ein Tipptrainer für Desktop und Browser. Die Übungen passen sich an schwierige Buchstaben an. Übe allein oder lade Freunde zu einem Rennen ein.",
     hindsightDescription: "Eine unabhängige Rust-Portierung der Hindsight-API. Ich vergleiche die Antworten mit dem Python-Server und dokumentiere Unterschiede.",
     playKayber: "Kayber spielen",
+    downloadKayber: "Desktop-App herunterladen",
     setupGuide: "Einrichtung",
     indexProject1Description:
       "Ein Messenger für den Alltag: verschlüsselte private Chats, Sprachanrufe und optionaler Metadatenschutz durch Shield, Tor-Onion-Routing und anonyme Postfächer.",
@@ -248,6 +250,7 @@ export const projects = {
     kayberDescription: "Un entrenador de mecanografía para escritorio y navegador. Las lecciones se adaptan a las letras más difíciles para ti. Practica a solas o invita a tus amigos a competir.",
     hindsightDescription: "Una versión independiente de la API de memoria de Hindsight en Rust. Comparo sus respuestas con las del servidor Python y documento las diferencias.",
     playKayber: "Jugar a Kayber",
+    downloadKayber: "Descargar para escritorio",
     setupGuide: "Guía de instalación",
     indexProject1Description:
       "Un mensajero para el día a día: chats privados cifrados, llamadas de voz y protección opcional de metadatos con Shield, rutas onion de Tor y buzones anónimos.",
@@ -359,6 +362,7 @@ export const projects = {
     kayberDescription: "Treino de digitação no computador e no navegador. As lições adaptam-se às letras mais difíceis. Pratica a sós ou convida amigos para uma corrida.",
     hindsightDescription: "Uma versão independente da API de memória do Hindsight em Rust. Comparo as respostas com as do servidor Python e documento as diferenças.",
     playKayber: "Jogar Kayber",
+    downloadKayber: "Transferir para computador",
     setupGuide: "Guia de instalação",
     indexProject1Description:
       "Um mensageiro para o dia a dia: chats privados criptografados, chamadas de voz e proteção opcional de metadados com Shield, roteamento onion do Tor e caixas anônimas.",
@@ -470,6 +474,7 @@ export const projects = {
     kayberDescription: "Un outil pour s’entraîner à taper sur ordinateur ou dans le navigateur. Les exercices ciblent les lettres difficiles. Entraînez-vous seul ou invitez des amis à une course.",
     hindsightDescription: "Un portage indépendant en Rust de l’API mémoire de Hindsight. Je compare ses réponses à celles du serveur Python et je documente les écarts.",
     playKayber: "Jouer à Kayber",
+    downloadKayber: "Télécharger l’application",
     setupGuide: "Guide d’installation",
     indexProject1Description:
       "Une messagerie du quotidien : échanges privés chiffrés, appels vocaux et protection optionnelle des métadonnées par Shield, routage onion Tor et boîtes anonymes.",
@@ -581,6 +586,7 @@ export const projects = {
     kayberDescription: "Un joc de tastare pentru desktop și browser. Exercițiile se adaptează la literele care îți dau de furcă. Poți exersa singur sau invita prieteni la o cursă.",
     hindsightDescription: "O portare independentă în Rust a API-ului de memorie Hindsight. Compar răspunsurile cu cele ale serverului Python și documentez diferențele.",
     playKayber: "Joacă Kayber",
+    downloadKayber: "Descarcă aplicația",
     setupGuide: "Ghid de instalare",
     indexProject1Description:
       "Un mesager pentru fiecare zi: conversații private criptate, apeluri vocale și protecție opțională a metadatelor prin Shield, rutare onion Tor și căsuțe anonime.",
