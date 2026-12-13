@@ -1,22 +1,13 @@
-# alexpruteanu.cloud :~$ - DevOps CV & Blog
+# alexpruteanu.cloud
 
-A modern, cyberpunk-styled personal website showcasing my DevOps experience, skills, and blog posts. Built with Astro for blazing-fast performance.
+Personal site and engineering notes by Alexandru Pruteanu. Built with Astro. The homepage introduces my work on software and infrastructure. [How I work](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca) describes the development and review process.
 
-## 🚀 About
+## Keeping project links current
 
-This is my personal CV website and blog where I share insights about:
-- Cloud Infrastructure (AWS, Kubernetes, Terraform)
-- DevOps Best Practices
-- CI/CD Automation
-- Real-world DevOps challenges and solutions
+The homepage and projects list live in `src/components/pages/Home.astro` and `ProjectsIndex.astro`. Update their copy for all six locales in `src/i18n/content/home.ts` and `projects.ts`. Keep `public/llms.txt` in sync. Blog posts live in `src/content/blog/`.
 
-## 🎨 Features
-
-- **Modern Cyberpunk Design**: Glitch effects, neural network backgrounds, and terminal-style UI
-- **Fully Responsive**: Works seamlessly on desktop, tablet, and mobile
-- **Blog System**: Write blog posts in Markdown with frontmatter metadata
-- **CV/About Page**: Detailed professional experience and skills
-
+- [Hindsight RS](https://github.com/xander1421/hindsight-rs#run-locally) has its own local setup and Python comparison instructions. The site links to it and runs no memory service.
+- [Kayber](https://github.com/xander1421/kayber#quick-start) is served at `/kayber/` for every locale. In the game checkout run `make setup` once, then `cargo test --locked --workspace` and `make web`. Set `KAYBER_DIST` to the absolute path of that checkout’s `dist` folder before deploying this site. The multiplayer server deploys separately.
 
 ## 📂 Project Structure
 

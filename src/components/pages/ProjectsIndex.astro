@@ -16,10 +16,27 @@ const projects = [
     title: "Chatter",
     description: c.indexProject1Description,
     tech: ["Go", "Rust", "Slint", "Signal Protocol", "LiveKit"],
-    github: "https://github.com/xander1421/chatter",
     live: "/projects/chatter",
     liveLabel: c.indexProject1LiveLabel,
     icon: "blackhole"
+  },
+  {
+    title: "Hindsight RS",
+    description: c.hindsightDescription,
+    tech: ["Rust", "PostgreSQL", "pgvector"],
+    github: "https://github.com/xander1421/hindsight-rs",
+    live: "https://github.com/xander1421/hindsight-rs#run-locally",
+    liveLabel: c.setupGuide,
+    icon: "memory"
+  },
+  {
+    title: "Kayber",
+    description: c.kayberDescription,
+    tech: ["Rust", "WebAssembly", "WebGL2"],
+    github: "https://github.com/xander1421/kayber",
+    live: "https://www.alexpruteanu.cloud/kayber/",
+    liveLabel: c.playKayber,
+    icon: "keyboard"
   },
   {
     title: "Spotify Tray for Wayland",
@@ -126,6 +143,18 @@ const projects = [
                   <ellipse cx="30" cy="30" rx="24" ry="9" fill="none" stroke="url(#bh-disk-front2)" stroke-width="4" filter="url(#bh-glow-strong2)" clip-path="url(#bh-clip-front2)"/>
                   <ellipse cx="30" cy="30" rx="14" ry="5" fill="none" stroke="#f093fb" stroke-width="1.5" opacity="0.6" filter="url(#bh-glow-soft2)" clip-path="url(#bh-clip-front2)"/>
                   <ellipse cx="22" cy="29" rx="6" ry="2" fill="#ffffff" opacity="0.15" filter="url(#bh-glow-soft2)"/>
+                </svg>
+              )}
+              {project.icon === "keyboard" && (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <rect x="1" y="5" width="22" height="14" rx="3" />
+                  <path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/>
+                </svg>
+              )}
+              {project.icon === "memory" && (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <ellipse cx="12" cy="5" rx="8" ry="3"/>
+                  <path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>
                 </svg>
               )}
               {project.icon === "book" && (

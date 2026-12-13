@@ -1,6 +1,6 @@
-# Alexandru Pruteanu — DevOps & Cloud Consultant
+# Alexandru Pruteanu — Software and infrastructure
 
-> DevOps and cloud consultant with 6+ years of experience. I make production fast, cheap, and reliable — AWS, Kubernetes, cost optimization, and zero-downtime CI/CD. I also review software architecture, audit and harden AI-built apps, take ideas to production, and provide battle-tested building blocks (auth, user, encrypted file services). Plain-spoken, outcome-first, no buzzwords. Based in Europe, working worldwide. Book a free discovery call at https://cal.eu/alexpruteanu.
+> I work on cloud infrastructure and build software in Rust and Go. I write about the projects, failures and decisions behind that work.
 
 ## Services
 
@@ -14,11 +14,16 @@
 - [Idea to production](https://www.alexpruteanu.cloud/services/idea-to-production): Take an idea or prototype to a real, shipped, production-grade app — architecture, build, security, and infrastructure.
 - [Production building blocks](https://www.alexpruteanu.cloud/services/building-blocks): Drop-in auth, user, and encrypted file services adapted from a real encrypted-messenger codebase — skip rebuilding the hard, risky parts.
 
-## Side project
+## Projects
+
+- [Kayber](https://www.alexpruteanu.cloud/kayber/) is a typing trainer for desktop and web. [Source and setup](https://github.com/xander1421/kayber).
+- [Hindsight RS](https://github.com/xander1421/hindsight-rs) is an independent Rust port of the Hindsight memory API. [Local setup](https://github.com/xander1421/hindsight-rs#run-locally).
 
 - [Chatter](https://www.alexpruteanu.cloud/projects/chatter): A messenger in closed alpha with a shared Rust/Slint client and Go backend. End-to-end encrypted private conversations, voice calls, and optional Shield metadata protection through Tor onion routing and blind-signed anonymous mailboxes. Android and Linux are the development focus; other platform builds vary in readiness. Public channels can carry service-readable content.
 
 ## Writing
+
+- [How I use Orca to build a change and try to break it](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
 
 - [Blog](https://www.alexpruteanu.cloud/blog): Articles on DevOps, AWS, Kubernetes, Terraform, containers, CI/CD, and security — written from real production experience, with concrete examples.
 

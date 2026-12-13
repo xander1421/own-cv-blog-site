@@ -12,34 +12,19 @@ import type { Lang } from '../ui';
 export const home = {
   en: {
     // SEO / <head> (passed as props to BaseLayout — plain strings, not HTML)
-    meta: {
-      title: 'Kubernetes & Cloud Cost Engineer',
-      description:
-        "I cut AWS and Kubernetes bills 30–50% without touching reliability — fixed-scope audits, no bodyshopping. A DevOps engineer who builds systems, not just hosts them.",
-    },
-
-    // Hero
-    heroKicker: 'Kubernetes &amp; Cloud Cost Engineering',
-    heroTitleA: 'Cut your cloud bill <span class="nowrap">30–50%</span>.',
-    heroTitleB: 'Without touching&nbsp;reliability.',
-    heroSubhead:
-      "For scaling teams whose AWS or Kubernetes bill is growing faster than revenue. I find the waste, cut it, and keep deploys boring — and I build the systems most engineers only host. Fixed scope, no&nbsp;bodyshopping.",
+    meta: { title: "Software and infrastructure", description: "I’m Alexandru. Most days I work with cloud infrastructure, Rust and Go. I write about the problems I run into and what I learn fixing them." },
+    heroTitle: "I build software and look after the systems it runs on.",
+    heroSubhead: "Most days I work with cloud infrastructure, Rust and Go. I write about the problems I run into and what I learn fixing them.",
+    methodLink: "How I work",
+    projectsLink: "All projects",
+    selectedWork: "Selected work",
+    chatterShort: "Private messaging",
+    kayberShort: "Typing practice",
+    hindsightShort: "Memory for AI agents",
     ctaBookCall: 'Book a free discovery call',
-    ctaNote: '30 minutes · no obligation',
-    proofStat1Value: '30–50%',
-    proofStat1Label: 'typical cloud &amp; Kubernetes cost cut',
-    proofStat2Value: '6+ yrs',
-    proofStat2Label: 'AWS, GCP &amp; Kubernetes in production',
-    proofStat3Value: 'Fixed',
-    proofStat3Label: 'scope &amp; price — approved before I start',
-    servicePill1: 'Cost optimization',
-    servicePill2: 'Kubernetes',
-    servicePill3: 'Cloud migration',
-    servicePill4: 'CI/CD &amp; IaC',
 
-    // Services
     servicesKicker: 'What I do',
-    servicesHeading: 'Consulting that pays for itself',
+    servicesHeading: "Where I can help",
     serviceCard1Title: 'Cost &amp; reliability',
     serviceCard1Body:
       'Find the line items quietly draining your budget and cut them — right-sizing, autoscaling, bin-packing, killing idle spend — then make deploys boring enough that nobody gets paged at 3am. Boring beats clever.',
@@ -74,8 +59,8 @@ export const home = {
       'I implement alongside your team, document everything, and leave you able to run it without me.',
 
     // Flagship / side project
-    flagshipKicker: 'Side project, real stakes',
-    flagshipHeading: "I'm building an end-to-end encrypted messenger, solo",
+    flagshipKicker: 'Project notes',
+    flagshipHeading: "Building Chatter, a private messenger",
     flagshipLead:
       "A messenger for everyday conversations, with encrypted private chats, voice calls and optional Shield metadata protection through Tor onion routing and anonymous mailboxes. Rust and Slint share the application core and interface across platform builds. Go, Protobuf/Connect RPC, HTTP/3/QUIC, PostgreSQL, Redis and Temporal power the service. Platform support varies; Android and Linux are the current development focus.",
     flagshipStat1Value: '1',
@@ -94,10 +79,8 @@ export const home = {
     // About
     aboutKicker: "Who you'd work with",
     aboutHeading: "Hi, I'm Alexandru",
-    aboutBody:
-      "I'm a DevOps engineer with 6+ years shipping cloud infrastructure on AWS, Kubernetes, and Terraform — and my specialty is cutting cloud and Kubernetes bills without sacrificing reliability. On my team I own security reviews and performance tuning — the same eye for risk, waste, and slow paths I bring to your stack. What sets me apart: I don't just operate systems, I build them from scratch — like Chatter, an encrypted messenger implementing the Signal Protocol that I develop solo. That depth is why I find waste and risk other people miss. I care about boring, reliable systems and explain the trade-offs in plain language, not buzzwords.",
+    aboutBody: "I started writing about deployments and infrastructure. Building Chatter gave me a reason to learn more about native clients, networking and where the two meet. I still like starting with a bug I can reproduce.",
 
-    // FAQ
     faqKicker: 'Questions',
     faqHeading: 'Before you book a call',
     faq1Q: 'What does a DevOps consultant actually do for my team?',
@@ -117,41 +100,26 @@ export const home = {
       'Usually within a week or two. I work alongside your engineers rather than over them, document everything as I go, and hand it over so nothing depends on me being around.',
 
     // Final CTA band
-    ctaBandHeading: 'Ready to cut your cloud bill?',
-    ctaBandBody:
-      "Book a free 30-minute call. We'll find the quickest wins in your infrastructure — no commitment.",
+    ctaBandHeading: "What are you working on?",
+    ctaBandBody: "Tell me where you’re stuck. We can spend half an hour looking at it together.",
 
-    // Featured posts (section header only; the post loop stays dynamic)
     latestPosts: 'Latest Posts',
     viewAllPosts: 'View all posts →',
   },
   de: {
-    meta: {
-      title: 'Kubernetes- & Cloud-Kosten-Engineer',
-      description:
-        'Ich senke AWS- und Kubernetes-Kosten um 30–50 % — ohne Einbußen bei der Zuverlässigkeit. Festpreis-Audits, kein Bodyshopping. Ein DevOps-Engineer, der Systeme baut.',
-    },
-
-    heroKicker: 'Kubernetes- &amp; Cloud-Kosten-Engineering',
-    heroTitleA: 'Senken Sie Ihre Cloud-Kosten um <span class="nowrap">30–50&nbsp;%</span>.',
-    heroTitleB: 'Ohne Einbußen bei der&nbsp;Zuverlässigkeit.',
-    heroSubhead:
-      'Für wachsende Teams, deren AWS- oder Kubernetes-Rechnung schneller steigt als der Umsatz. Ich finde die Verschwendung, streiche sie und halte Deployments langweilig — und ich baue die Systeme, die andere nur betreiben. Fester Umfang, kein&nbsp;Bodyshopping.',
+    meta: { title: "Software und Infrastruktur", description: "Ich arbeite an Cloud-Infrastruktur und schreibe Software in Rust und Go. Hier teile ich, was ich ausprobiert habe, was schiefging und was ich geändert habe." },
+    heroTitle: "Ich entwickle Software und betreue die Systeme, auf denen sie läuft.",
+    heroSubhead: "Ich arbeite an Cloud-Infrastruktur und schreibe Software in Rust und Go. Hier teile ich, was ich ausprobiert habe, was schiefging und was ich geändert habe.",
+    methodLink: "Wie ich arbeite",
+    projectsLink: "Alle Projekte",
+    selectedWork: "Ausgewählte Projekte",
+    chatterShort: "Private Nachrichten",
+    kayberShort: "Tipptraining",
+    hindsightShort: "Gedächtnis für KI-Agenten",
     ctaBookCall: 'Kostenloses Erstgespräch buchen',
-    ctaNote: '30 Minuten · unverbindlich',
-    proofStat1Value: '30–50 %',
-    proofStat1Label: 'typische Senkung der Cloud- &amp; Kubernetes-Kosten',
-    proofStat2Value: '6+ Jahre',
-    proofStat2Label: 'AWS, GCP &amp; Kubernetes in Produktion',
-    proofStat3Value: 'Festpreis',
-    proofStat3Label: 'Umfang &amp; Preis — vor Beginn freigegeben',
-    servicePill1: 'Kostenoptimierung',
-    servicePill2: 'Kubernetes',
-    servicePill3: 'Cloud-Migration',
-    servicePill4: 'CI/CD &amp; IaC',
 
     servicesKicker: 'Was ich mache',
-    servicesHeading: 'Beratung, die sich selbst bezahlt macht',
+    servicesHeading: "Wobei ich helfen kann",
     serviceCard1Title: 'Kosten &amp; Zuverlässigkeit',
     serviceCard1Body:
       'Die Posten finden, die still Ihr Budget auffressen, und sie streichen — Right-Sizing, Autoscaling, Bin-Packing, Schluss mit ungenutzten Ressourcen — und dann Deployments so langweilig machen, dass niemand um 3 Uhr nachts geweckt wird. Langweilig schlägt clever.',
@@ -203,8 +171,7 @@ export const home = {
 
     aboutKicker: 'Mit wem Sie arbeiten',
     aboutHeading: 'Hallo, ich bin Alexandru',
-    aboutBody:
-      'Ich bin DevOps-Engineer mit über 6 Jahren Erfahrung im Ausliefern von Cloud-Infrastruktur auf AWS, Kubernetes und Terraform — und meine Spezialität ist das Senken von Cloud- und Kubernetes-Kosten, ohne die Zuverlässigkeit zu opfern. In meinem Team verantworte ich Security-Reviews und Performance-Tuning — mit demselben Blick für Risiko, Verschwendung und langsame Pfade, den ich in Ihren Stack einbringe. Was mich auszeichnet: Ich betreibe Systeme nicht nur, ich baue sie von Grund auf — wie Chatter, einen verschlüsselten Messenger auf Basis des Signal-Protokolls, den ich allein entwickle. Diese Tiefe ist der Grund, warum ich Verschwendung und Risiken finde, die andere übersehen. Mir sind langweilige, zuverlässige Systeme wichtig, und ich erkläre die Kompromisse in klarer Sprache, nicht in Buzzwords.',
+    aboutBody: "Anfangs schrieb ich über Deployments und Infrastruktur. Mit Chatter begann ich, mich mit nativen Clients und Netzwerken zu beschäftigen. Am liebsten fange ich mit einem reproduzierbaren Fehler an.",
 
     faqKicker: 'Fragen',
     faqHeading: 'Bevor Sie ein Gespräch buchen',
@@ -224,40 +191,26 @@ export const home = {
     faq5A:
       'Meist innerhalb von ein bis zwei Wochen. Ich arbeite mit Ihren Entwicklern zusammen, nicht über sie hinweg, dokumentiere alles unterwegs und übergebe so, dass nichts von meiner Anwesenheit abhängt.',
 
-    ctaBandHeading: 'Bereit, Ihre Cloud-Kosten zu senken?',
-    ctaBandBody:
-      'Buchen Sie ein kostenloses 30-minütiges Gespräch. Wir finden die schnellsten Erfolge in Ihrer Infrastruktur — ganz unverbindlich.',
+    ctaBandHeading: "Woran arbeiten Sie?",
+    ctaBandBody: "Erzählen Sie mir, wo Sie gerade feststecken. Wir können uns das gemeinsam in einer halben Stunde ansehen.",
 
     latestPosts: 'Neueste Beiträge',
     viewAllPosts: 'Alle Beiträge ansehen →',
   },
   es: {
-    meta: {
-      title: 'Ingeniero de costes Kubernetes y Cloud',
-      description:
-        'Reduzco facturas de AWS y Kubernetes un 30–50 % sin sacrificar fiabilidad — auditorías de alcance cerrado, sin bodyshopping. Un ingeniero DevOps que construye sistemas.',
-    },
-
-    heroKicker: 'Ingeniería de costes Kubernetes &amp; Cloud',
-    heroTitleA: 'Reduce tu factura de la nube un <span class="nowrap">30–50&nbsp;%</span>.',
-    heroTitleB: 'Sin tocar la&nbsp;fiabilidad.',
-    heroSubhead:
-      'Para equipos en crecimiento cuya factura de AWS o Kubernetes sube más rápido que sus ingresos. Encuentro el desperdicio, lo elimino y mantengo los despliegues aburridos — y construyo los sistemas que otros solo hospedan. Alcance cerrado, sin&nbsp;bodyshopping.',
+    meta: { title: "Software e infraestructura", description: "Soy Alexandru. Trabajo con infraestructura en la nube y escribo software en Rust y Go. Aquí cuento qué probé, qué salió mal y qué cambié." },
+    heroTitle: "Desarrollo software y cuido los sistemas que lo ejecutan.",
+    heroSubhead: "Trabajo con infraestructura en la nube y escribo software en Rust y Go. Aquí cuento qué probé, qué salió mal y qué cambié.",
+    methodLink: "Cómo trabajo",
+    projectsLink: "Todos los proyectos",
+    selectedWork: "Proyectos destacados",
+    chatterShort: "Mensajería privada",
+    kayberShort: "Mecanografía",
+    hindsightShort: "Memoria para agentes de IA",
     ctaBookCall: 'Reserva una llamada gratuita',
-    ctaNote: '30 minutos · sin compromiso',
-    proofStat1Value: '30–50 %',
-    proofStat1Label: 'recorte típico de costes de nube &amp; Kubernetes',
-    proofStat2Value: '6+ años',
-    proofStat2Label: 'AWS, GCP &amp; Kubernetes en producción',
-    proofStat3Value: 'Cerrado',
-    proofStat3Label: 'alcance &amp; precio — aprobados antes de empezar',
-    servicePill1: 'Optimización de costes',
-    servicePill2: 'Kubernetes',
-    servicePill3: 'Migración a la nube',
-    servicePill4: 'CI/CD &amp; IaC',
 
     servicesKicker: 'Qué hago',
-    servicesHeading: 'Consultoría que se paga sola',
+    servicesHeading: "En qué puedo ayudar",
     serviceCard1Title: 'Costes &amp; fiabilidad',
     serviceCard1Body:
       'Encontrar las partidas que drenan tu presupuesto en silencio y eliminarlas — right-sizing, autoescalado, bin-packing, acabar con los recursos ociosos — y luego hacer los despliegues tan aburridos que nadie reciba una alerta a las 3 de la madrugada. Lo aburrido gana a lo ingenioso.',
@@ -309,8 +262,7 @@ export const home = {
 
     aboutKicker: 'Con quién trabajarías',
     aboutHeading: 'Hola, soy Alexandru',
-    aboutBody:
-      'Soy ingeniero DevOps con más de 6 años desplegando infraestructura cloud en AWS, Kubernetes y Terraform — y mi especialidad es recortar los costes de nube y Kubernetes sin sacrificar la fiabilidad. En mi equipo me encargo de las revisiones de seguridad y del ajuste de rendimiento — con el mismo ojo para el riesgo, el desperdicio y los cuellos de botella que aporto a tu stack. Lo que me distingue: no solo opero sistemas, los construyo desde cero — como Chatter, un mensajero cifrado que implementa el Protocolo Signal y que desarrollo yo solo. Esa profundidad es la razón por la que encuentro el desperdicio y los riesgos que otros pasan por alto. Me importan los sistemas aburridos y fiables, y explico los compromisos en lenguaje claro, no en palabras de moda.',
+    aboutBody: "Empecé escribiendo sobre despliegues e infraestructura. Con Chatter aprendí más sobre clientes nativos y redes. Me gusta empezar por un fallo que puedo reproducir.",
 
     faqKicker: 'Preguntas',
     faqHeading: 'Antes de reservar una llamada',
@@ -330,40 +282,26 @@ export const home = {
     faq5A:
       'Normalmente en una o dos semanas. Trabajo junto a tus ingenieros, no por encima de ellos, documento todo sobre la marcha y hago el traspaso para que nada dependa de que yo esté.',
 
-    ctaBandHeading: '¿Listo para reducir tu factura de la nube?',
-    ctaBandBody:
-      'Reserva una llamada gratuita de 30 minutos. Encontraremos las victorias más rápidas en tu infraestructura — sin compromiso.',
+    ctaBandHeading: "¿En qué estás trabajando?",
+    ctaBandBody: "Cuéntame dónde te has atascado. Podemos dedicar media hora a verlo juntos.",
 
     latestPosts: 'Últimas entradas',
     viewAllPosts: 'Ver todas las entradas →',
   },
   pt: {
-    meta: {
-      title: 'Engenheiro de custos Kubernetes e Cloud',
-      description:
-        'Reduzo contas de AWS e Kubernetes em 30–50 % sem comprometer a confiabilidade — auditorias de escopo fechado, sem bodyshopping. Um engenheiro DevOps que constrói.',
-    },
-
-    heroKicker: 'Engenharia de custos Kubernetes &amp; Cloud',
-    heroTitleA: 'Reduza sua conta de nuvem em <span class="nowrap">30–50&nbsp;%</span>.',
-    heroTitleB: 'Sem mexer na&nbsp;confiabilidade.',
-    heroSubhead:
-      'Para times em crescimento cuja conta de AWS ou Kubernetes sobe mais rápido que a receita. Encontro o desperdício, corto e mantenho os deploys sem graça — e construo os sistemas que os outros apenas hospedam. Escopo fechado, sem&nbsp;bodyshopping.',
+    meta: { title: "Software e infraestrutura", description: "Sou o Alexandru. Trabalho com infraestrutura na nuvem e escrevo software em Rust e Go. Aqui partilho o que experimentei, o que correu mal e o que mudei." },
+    heroTitle: "Desenvolvo software e cuido dos sistemas onde ele corre.",
+    heroSubhead: "Trabalho com infraestrutura na nuvem e escrevo software em Rust e Go. Aqui partilho o que experimentei, o que correu mal e o que mudei.",
+    methodLink: "Como trabalho",
+    projectsLink: "Todos os projetos",
+    selectedWork: "Projetos em destaque",
+    chatterShort: "Mensagens privadas",
+    kayberShort: "Treino de digitação",
+    hindsightShort: "Memória para agentes de IA",
     ctaBookCall: 'Agende uma conversa inicial gratuita',
-    ctaNote: '30 minutos · sem compromisso',
-    proofStat1Value: '30–50 %',
-    proofStat1Label: 'corte típico de custos de nuvem &amp; Kubernetes',
-    proofStat2Value: '6+ anos',
-    proofStat2Label: 'AWS, GCP &amp; Kubernetes em produção',
-    proofStat3Value: 'Fechado',
-    proofStat3Label: 'escopo &amp; preço — aprovados antes de começar',
-    servicePill1: 'Otimização de custos',
-    servicePill2: 'Kubernetes',
-    servicePill3: 'Migração para nuvem',
-    servicePill4: 'CI/CD &amp; IaC',
 
     servicesKicker: 'O que eu faço',
-    servicesHeading: 'Consultoria que se paga sozinha',
+    servicesHeading: "Como posso ajudar",
     serviceCard1Title: 'Custos &amp; confiabilidade',
     serviceCard1Body:
       'Encontrar os itens que drenam seu orçamento em silêncio e cortá-los — right-sizing, autoescalonamento, bin-packing, acabar com recursos ociosos — e então deixar os deploys sem graça o suficiente para ninguém ser acionado às 3 da manhã. Sem graça vence esperto.',
@@ -415,8 +353,7 @@ export const home = {
 
     aboutKicker: 'Com quem você vai trabalhar',
     aboutHeading: 'Oi, eu sou o Alexandru',
-    aboutBody:
-      'Sou engenheiro DevOps com mais de 6 anos entregando infraestrutura cloud na AWS, Kubernetes e Terraform — e minha especialidade é cortar custos de nuvem e Kubernetes sem sacrificar a confiabilidade. No meu time sou responsável pelas revisões de segurança e pelo tuning de performance — com o mesmo olho para risco, desperdício e gargalos que trago para o seu stack. O que me diferencia: não apenas opero sistemas, eu os construo do zero — como o Chatter, um mensageiro criptografado que implementa o Protocolo Signal e que desenvolvo sozinho. Essa profundidade é a razão pela qual encontro o desperdício e os riscos que os outros deixam passar. Me importo com sistemas sem graça e confiáveis, e explico os trade-offs em linguagem clara, não em jargões da moda.',
+    aboutBody: "Comecei por escrever sobre implementações e infraestrutura. Com o Chatter, aprendi mais sobre clientes nativos e redes. Gosto de começar por um erro que consigo reproduzir.",
 
     faqKicker: 'Perguntas',
     faqHeading: 'Antes de agendar uma conversa',
@@ -436,40 +373,26 @@ export const home = {
     faq5A:
       'Normalmente em uma ou duas semanas. Trabalho ao lado dos seus engenheiros, não por cima deles, documento tudo no caminho e faço a passagem para que nada dependa da minha presença.',
 
-    ctaBandHeading: 'Pronto para reduzir sua conta de nuvem?',
-    ctaBandBody:
-      'Agende uma conversa gratuita de 30 minutos. Vamos encontrar os ganhos mais rápidos na sua infraestrutura — sem compromisso.',
+    ctaBandHeading: "Em que está a trabalhar?",
+    ctaBandBody: "Conte-me onde encontrou dificuldades. Podemos analisar o problema juntos durante meia hora.",
 
     latestPosts: 'Últimos posts',
     viewAllPosts: 'Ver todos os posts →',
   },
   fr: {
-    meta: {
-      title: 'Ingénieur coûts Kubernetes et Cloud',
-      description:
-        "Je réduis vos factures AWS et Kubernetes de 30 à 50 % sans toucher à la fiabilité. Audits à périmètre fixe, sans bodyshopping, par un ingénieur DevOps.",
-    },
-
-    heroKicker: 'Ingénierie des coûts Kubernetes &amp; Cloud',
-    heroTitleA: 'Réduisez votre facture cloud de <span class="nowrap">30 à 50&nbsp;%</span>.',
-    heroTitleB: 'Sans toucher à la&nbsp;fiabilité.',
-    heroSubhead:
-      "Pour les équipes en croissance dont la facture AWS ou Kubernetes grimpe plus vite que le chiffre d'affaires. Je repère le gaspillage, je le supprime et je garde les déploiements ennuyeux — et je construis les systèmes que les autres se contentent d'héberger. Périmètre fixe, sans&nbsp;bodyshopping.",
+    meta: { title: "Logiciels et infrastructure", description: "Je m’appelle Alexandru. Je travaille sur des infrastructures cloud et je développe en Rust et en Go. Je raconte ici mes essais, mes erreurs et ce que j’ai changé." },
+    heroTitle: "Je développe des logiciels et j’entretiens les systèmes qui les font tourner.",
+    heroSubhead: "Je travaille sur des infrastructures cloud et je développe en Rust et en Go. Je raconte ici mes essais, mes erreurs et ce que j’ai changé.",
+    methodLink: "Ma façon de travailler",
+    projectsLink: "Tous les projets",
+    selectedWork: "Quelques projets",
+    chatterShort: "Messagerie privée",
+    kayberShort: "Dactylographie",
+    hindsightShort: "Mémoire pour agents IA",
     ctaBookCall: 'Réservez un appel découverte gratuit',
-    ctaNote: '30 minutes · sans engagement',
-    proofStat1Value: '30–50 %',
-    proofStat1Label: 'réduction typique des coûts cloud &amp; Kubernetes',
-    proofStat2Value: '6+ ans',
-    proofStat2Label: 'AWS, GCP &amp; Kubernetes en production',
-    proofStat3Value: 'Fixe',
-    proofStat3Label: 'périmètre &amp; prix — validés avant de commencer',
-    servicePill1: 'Optimisation des coûts',
-    servicePill2: 'Kubernetes',
-    servicePill3: 'Migration cloud',
-    servicePill4: 'CI/CD &amp; IaC',
 
     servicesKicker: 'Ce que je fais',
-    servicesHeading: 'Un conseil qui se rentabilise',
+    servicesHeading: "Comment je peux vous aider",
     serviceCard1Title: 'Coûts &amp; fiabilité',
     serviceCard1Body:
       "Repérer les postes qui vident discrètement votre budget et les supprimer — right-sizing, autoscaling, bin-packing, fin des ressources inutilisées — puis rendre les déploiements assez ennuyeux pour que personne ne soit réveillé à 3h du matin. L'ennuyeux bat l'astucieux.",
@@ -521,8 +444,7 @@ export const home = {
 
     aboutKicker: 'Avec qui vous travailleriez',
     aboutHeading: 'Bonjour, je suis Alexandru',
-    aboutBody:
-      "Je suis ingénieur DevOps avec plus de 6 ans à livrer de l'infrastructure cloud sur AWS, Kubernetes et Terraform — et ma spécialité est de réduire les coûts cloud et Kubernetes sans sacrifier la fiabilité. Dans mon équipe, je prends en charge les revues de sécurité et l'optimisation des performances — avec le même œil pour le risque, le gaspillage et les points lents que j'apporte à votre stack. Ce qui me distingue : je n'exploite pas seulement les systèmes, je les construis de zéro — comme Chatter, une messagerie chiffrée implémentant le protocole Signal que je développe seul. C'est cette profondeur qui me fait repérer le gaspillage et les risques que les autres laissent passer. Je tiens aux systèmes ennuyeux et fiables, et j'explique les compromis en langage clair, pas en mots à la mode.",
+    aboutBody: "J’ai commencé par écrire sur les déploiements et l’infrastructure. Chatter m’a amené à explorer les clients natifs et les réseaux. J’aime partir d’un bug que je peux reproduire.",
 
     faqKicker: 'Questions',
     faqHeading: 'Avant de réserver un appel',
@@ -542,40 +464,26 @@ export const home = {
     faq5A:
       "En général sous une à deux semaines. Je travaille aux côtés de vos ingénieurs, pas au-dessus d'eux, je documente tout au fur et à mesure et je transmets pour que rien ne dépende de ma présence.",
 
-    ctaBandHeading: 'Prêt à réduire votre facture cloud ?',
-    ctaBandBody:
-      "Réservez un appel gratuit de 30 minutes. Nous trouverons les gains les plus rapides dans votre infrastructure — sans engagement.",
+    ctaBandHeading: "Sur quoi travaillez-vous ?",
+    ctaBandBody: "Dites-moi ce qui vous bloque. Prenons une demi-heure pour en discuter.",
 
     latestPosts: 'Derniers articles',
     viewAllPosts: 'Voir tous les articles →',
   },
   ro: {
-    meta: {
-      title: 'Inginer costuri Kubernetes și cloud',
-      description:
-        'Reduc facturile AWS și Kubernetes cu 30–50 % fără a afecta fiabilitatea — audituri cu scop fix, fără bodyshopping. Un inginer DevOps care construiește sisteme.',
-    },
-
-    heroKicker: 'Inginerie de costuri Kubernetes &amp; cloud',
-    heroTitleA: 'Reduceți factura cloud cu <span class="nowrap">30–50&nbsp;%</span>.',
-    heroTitleB: 'Fără a afecta&nbsp;fiabilitatea.',
-    heroSubhead:
-      'Pentru echipe în creștere a căror factură AWS sau Kubernetes crește mai repede decât veniturile. Găsesc risipa, o tai și păstrez deploy-urile plictisitoare — și construiesc sistemele pe care alții doar le găzduiesc. Scop fix, fără&nbsp;bodyshopping.',
+    meta: { title: "Software și infrastructură", description: "Sunt Alexandru. Lucrez cu infrastructură cloud și scriu cod în Rust și Go. Aici povestesc ce am încercat, ce n-a mers și ce am schimbat." },
+    heroTitle: "Scriu software și am grijă de sistemele pe care rulează.",
+    heroSubhead: "Lucrez cu infrastructură cloud și scriu cod în Rust și Go. Aici povestesc ce am încercat, ce n-a mers și ce am schimbat.",
+    methodLink: "Cum lucrez",
+    projectsLink: "Toate proiectele",
+    selectedWork: "Câteva proiecte",
+    chatterShort: "Mesagerie privată",
+    kayberShort: "Exerciții de tastare",
+    hindsightShort: "Memorie pentru agenți AI",
     ctaBookCall: 'Programați o discuție gratuită de evaluare',
-    ctaNote: '30 de minute · fără obligații',
-    proofStat1Value: '30–50 %',
-    proofStat1Label: 'reducere tipică a costurilor cloud &amp; Kubernetes',
-    proofStat2Value: '6+ ani',
-    proofStat2Label: 'AWS, GCP &amp; Kubernetes în producție',
-    proofStat3Value: 'Fix',
-    proofStat3Label: 'scop &amp; preț — aprobate înainte de a începe',
-    servicePill1: 'Optimizarea costurilor',
-    servicePill2: 'Kubernetes',
-    servicePill3: 'Migrare în cloud',
-    servicePill4: 'CI/CD &amp; IaC',
 
     servicesKicker: 'Ce fac',
-    servicesHeading: 'Consultanță care se plătește singură',
+    servicesHeading: "Cu ce pot ajuta",
     serviceCard1Title: 'Costuri &amp; fiabilitate',
     serviceCard1Body:
       'Găsim liniile de cost care vă golesc discret bugetul și le eliminăm — right-sizing, autoscaling, bin-packing, gata cu resursele nefolosite — apoi facem deploy-urile suficient de plictisitoare încât nimeni să nu fie alertat la 3 dimineața. Plictisitor bate ingenios.',
@@ -627,8 +535,7 @@ export const home = {
 
     aboutKicker: 'Cu cine ați lucra',
     aboutHeading: 'Bună, sunt Alexandru',
-    aboutBody:
-      'Sunt inginer DevOps cu peste 6 ani de experiență în livrarea de infrastructură cloud pe AWS, Kubernetes și Terraform — iar specialitatea mea este reducerea costurilor cloud și Kubernetes fără a sacrifica fiabilitatea. În echipa mea mă ocup de reviziile de securitate și de optimizarea performanței — cu același ochi pentru risc, risipă și punctele lente pe care îl aduc în stack-ul dumneavoastră. Ce mă diferențiază: nu doar operez sisteme, ci le construiesc de la zero — precum Chatter, un mesager criptat care implementează Protocolul Signal, pe care îl dezvolt de unul singur. Această profunzime este motivul pentru care găsesc risipa și riscurile pe care alții le trec cu vederea. Îmi pasă de sistemele stabile și fiabile și explic compromisurile într-un limbaj clar, nu în cuvinte la modă.',
+    aboutBody: "Am început să scriu despre lansări și infrastructură. Lucrând la Chatter, am învățat mai multe despre aplicații native și rețele. Îmi place să pornesc de la o eroare pe care o pot reproduce.",
 
     faqKicker: 'Întrebări',
     faqHeading: 'Înainte să programați o discuție',
@@ -648,9 +555,8 @@ export const home = {
     faq5A:
       'De obicei în una sau două săptămâni. Lucrez alături de inginerii dumneavoastră, nu peste ei, documentez totul pe parcurs și predau totul astfel încât nimic să nu depindă de prezența mea.',
 
-    ctaBandHeading: 'Gata să reduceți factura cloud?',
-    ctaBandBody:
-      'Programați o discuție gratuită de 30 de minute. Găsim cele mai rapide câștiguri din infrastructura dumneavoastră — fără angajament.',
+    ctaBandHeading: "La ce lucrați?",
+    ctaBandBody: "Spuneți-mi unde v-ați blocat. Putem analiza problema împreună timp de o jumătate de oră.",
 
     latestPosts: 'Cele mai recente articole',
     viewAllPosts: 'Vedeți toate articolele →',

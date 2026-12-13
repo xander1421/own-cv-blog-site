@@ -16,14 +16,16 @@ import type { Lang } from '../ui';
 export const projects = {
   en: {
     // ---- projects/index.astro ----
-    indexMetaTitle: 'Projects — DevOps Tools & Open Source',
-    indexMetaDescription:
-      'Open-source projects by Alexandru Pruteanu — Chatter (an encrypted messenger), a Spotify Wayland tray, and DevOps tooling from real production work.',
+    indexMetaTitle: "Selected work — Rust & Go",
+    indexMetaDescription: "Chatter — Private messaging. Kayber — Typing practice. Hindsight RS — Memory for AI agents. Spotify Tray, YouTube Tab-Fullscreen.",
     indexBreadcrumbHome: 'Home',
     indexBreadcrumbProjects: 'Projects',
     indexHeading: 'Projects',
-    indexSubtitle: "Tools and extensions I've built",
-
+    indexSubtitle: "Software and infrastructure",
+    kayberDescription: "A typing trainer for desktop and browser. Lessons adapt to the letters you find difficult. Practise alone or invite friends to a race.",
+    hindsightDescription: "An independent Rust port of the Hindsight memory API. I compare its responses with the Python server and document where they differ.",
+    playKayber: "Play Kayber",
+    setupGuide: "Setup guide",
     indexProject1Description:
       "A messenger for everyday conversations, with encrypted private chats, voice calls and optional Shield metadata protection through Tor onion routing and anonymous mailboxes.",
     indexProject1LiveLabel: 'Read more →',
@@ -126,14 +128,16 @@ export const projects = {
   },
   de: {
     // ---- projects/index.astro ----
-    indexMetaTitle: 'Projekte — DevOps-Tools & Open Source',
-    indexMetaDescription:
-      'Open-Source-Projekte von Alexandru Pruteanu — Chatter (ein verschlüsselter Messenger), ein Spotify-Tray für Wayland und DevOps-Tooling aus echter Produktionsarbeit.',
+    indexMetaTitle: "Ausgewählte Projekte — Rust & Go",
+    indexMetaDescription: "Chatter — Private Nachrichten. Kayber — Tipptraining. Hindsight RS — Gedächtnis für KI-Agenten. Spotify Tray, YouTube Tab-Fullscreen.",
     indexBreadcrumbHome: 'Start',
     indexBreadcrumbProjects: 'Projekte',
     indexHeading: 'Projekte',
-    indexSubtitle: 'Tools und Erweiterungen, die ich gebaut habe',
-
+    indexSubtitle: "Software und Infrastruktur",
+    kayberDescription: "Ein Tipptrainer für Desktop und Browser. Die Übungen passen sich an schwierige Buchstaben an. Übe allein oder lade Freunde zu einem Rennen ein.",
+    hindsightDescription: "Eine unabhängige Rust-Portierung der Hindsight-API. Ich vergleiche die Antworten mit dem Python-Server und dokumentiere Unterschiede.",
+    playKayber: "Kayber spielen",
+    setupGuide: "Einrichtung",
     indexProject1Description:
       "Ein Messenger für den Alltag: verschlüsselte private Chats, Sprachanrufe und optionaler Metadatenschutz durch Shield, Tor-Onion-Routing und anonyme Postfächer.",
     indexProject1LiveLabel: 'Mehr erfahren →',
@@ -235,14 +239,16 @@ export const projects = {
   },
   es: {
     // ---- projects/index.astro ----
-    indexMetaTitle: 'Proyectos — DevOps y código abierto',
-    indexMetaDescription:
-      'Proyectos de código abierto de Alexandru Pruteanu — Chatter (un mensajero cifrado), una bandeja de Spotify para Wayland y herramientas DevOps de producción real.',
+    indexMetaTitle: "Proyectos destacados — Rust & Go",
+    indexMetaDescription: "Chatter — Mensajería privada. Kayber — Mecanografía. Hindsight RS — Memoria para agentes de IA. Spotify Tray, YouTube Tab-Fullscreen.",
     indexBreadcrumbHome: 'Inicio',
     indexBreadcrumbProjects: 'Proyectos',
     indexHeading: 'Proyectos',
-    indexSubtitle: 'Herramientas y extensiones que he creado',
-
+    indexSubtitle: "Software e infraestructura",
+    kayberDescription: "Un entrenador de mecanografía para escritorio y navegador. Las lecciones se adaptan a las letras más difíciles para ti. Practica a solas o invita a tus amigos a competir.",
+    hindsightDescription: "Una versión independiente de la API de memoria de Hindsight en Rust. Comparo sus respuestas con las del servidor Python y documento las diferencias.",
+    playKayber: "Jugar a Kayber",
+    setupGuide: "Guía de instalación",
     indexProject1Description:
       "Un mensajero para el día a día: chats privados cifrados, llamadas de voz y protección opcional de metadatos con Shield, rutas onion de Tor y buzones anónimos.",
     indexProject1LiveLabel: 'Leer más →',
@@ -344,14 +350,16 @@ export const projects = {
   },
   pt: {
     // ---- projects/index.astro ----
-    indexMetaTitle: 'Projetos — DevOps e código aberto',
-    indexMetaDescription:
-      'Projetos de código aberto de Alexandru Pruteanu — Chatter (um mensageiro criptografado), uma bandeja do Spotify para Wayland e ferramentas DevOps de produção real.',
+    indexMetaTitle: "Projetos em destaque — Rust & Go",
+    indexMetaDescription: "Chatter — Mensagens privadas. Kayber — Treino de digitação. Hindsight RS — Memória para agentes de IA. Spotify Tray, YouTube Tab-Fullscreen.",
     indexBreadcrumbHome: 'Início',
     indexBreadcrumbProjects: 'Projetos',
     indexHeading: 'Projetos',
-    indexSubtitle: 'Ferramentas e extensões que criei',
-
+    indexSubtitle: "Software e infraestrutura",
+    kayberDescription: "Treino de digitação no computador e no navegador. As lições adaptam-se às letras mais difíceis. Pratica a sós ou convida amigos para uma corrida.",
+    hindsightDescription: "Uma versão independente da API de memória do Hindsight em Rust. Comparo as respostas com as do servidor Python e documento as diferenças.",
+    playKayber: "Jogar Kayber",
+    setupGuide: "Guia de instalação",
     indexProject1Description:
       "Um mensageiro para o dia a dia: chats privados criptografados, chamadas de voz e proteção opcional de metadados com Shield, roteamento onion do Tor e caixas anônimas.",
     indexProject1LiveLabel: 'Saiba mais →',
@@ -453,14 +461,16 @@ export const projects = {
   },
   fr: {
     // ---- projects/index.astro ----
-    indexMetaTitle: 'Projets — Outils DevOps et open source',
-    indexMetaDescription:
-      'Projets open source d’Alexandru Pruteanu — Chatter (une messagerie chiffrée), une applet Spotify pour Wayland et des outils DevOps issus de la production.',
+    indexMetaTitle: "Quelques projets — Rust & Go",
+    indexMetaDescription: "Chatter — Messagerie privée. Kayber — Dactylographie. Hindsight RS — Mémoire pour agents IA. Spotify Tray, YouTube Tab-Fullscreen.",
     indexBreadcrumbHome: 'Accueil',
     indexBreadcrumbProjects: 'Projets',
     indexHeading: 'Projets',
-    indexSubtitle: 'Outils et extensions que j’ai créés',
-
+    indexSubtitle: "Logiciels et infrastructure",
+    kayberDescription: "Un outil pour s’entraîner à taper sur ordinateur ou dans le navigateur. Les exercices ciblent les lettres difficiles. Entraînez-vous seul ou invitez des amis à une course.",
+    hindsightDescription: "Un portage indépendant en Rust de l’API mémoire de Hindsight. Je compare ses réponses à celles du serveur Python et je documente les écarts.",
+    playKayber: "Jouer à Kayber",
+    setupGuide: "Guide d’installation",
     indexProject1Description:
       "Une messagerie du quotidien : échanges privés chiffrés, appels vocaux et protection optionnelle des métadonnées par Shield, routage onion Tor et boîtes anonymes.",
     indexProject1LiveLabel: 'En savoir plus →',
@@ -562,14 +572,16 @@ export const projects = {
   },
   ro: {
     // ---- projects/index.astro ----
-    indexMetaTitle: 'Proiecte — Instrumente DevOps și open source',
-    indexMetaDescription:
-      'Proiecte open source de Alexandru Pruteanu — Chatter (un mesager criptat), o pictogramă Spotify pentru Wayland și instrumente DevOps din muncă reală în producție.',
+    indexMetaTitle: "Câteva proiecte — Rust & Go",
+    indexMetaDescription: "Chatter — Mesagerie privată. Kayber — Exerciții de tastare. Hindsight RS — Memorie pentru agenți AI. Spotify Tray, YouTube Tab-Fullscreen.",
     indexBreadcrumbHome: 'Acasă',
     indexBreadcrumbProjects: 'Proiecte',
     indexHeading: 'Proiecte',
-    indexSubtitle: 'Instrumente și extensii pe care le-am construit',
-
+    indexSubtitle: "Software și infrastructură",
+    kayberDescription: "Un joc de tastare pentru desktop și browser. Exercițiile se adaptează la literele care îți dau de furcă. Poți exersa singur sau invita prieteni la o cursă.",
+    hindsightDescription: "O portare independentă în Rust a API-ului de memorie Hindsight. Compar răspunsurile cu cele ale serverului Python și documentez diferențele.",
+    playKayber: "Joacă Kayber",
+    setupGuide: "Ghid de instalare",
     indexProject1Description:
       "Un mesager pentru fiecare zi: conversații private criptate, apeluri vocale și protecție opțională a metadatelor prin Shield, rutare onion Tor și căsuțe anonime.",
     indexProject1LiveLabel: 'Află mai multe →',
