@@ -1,6 +1,5 @@
 ---
 import { getCollection } from 'astro:content';
-import ProductOrbit from '../components/ProductOrbit.astro';
 import { SERVICES } from '../data/services';
 import Analytics from '@vercel/analytics/astro';
 import '../styles/chatter-editorial.css';
@@ -192,7 +191,6 @@ const keywords = [
           <span></span><span></span><span></span>
         </button>
         <div class="nav-menu" id="primary-nav">
-          <ProductOrbit lang={lang} />
           <div class="nav-links">
             <div class="nav-sections">
               {/* all main nav destinations are localized */}
@@ -1286,7 +1284,6 @@ const keywords = [
   }
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (document.querySelector('dialog[open]')) return;
     if (e.key === 'Tab' && searchModal && searchModal.style.display !== 'none') {
       const controls = Array.from(searchModal.querySelectorAll<HTMLElement>('input, button, a[href]'));
       const first = controls[0];
@@ -1453,7 +1450,7 @@ const keywords = [
       setOpen(!navEl.classList.contains('open'));
     });
     navMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
     document.addEventListener('click', (e) => {
       if (navEl.classList.contains('open') && !navEl.contains(e.target as Node)) setOpen(false);
     });

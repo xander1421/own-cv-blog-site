@@ -1,4 +1,5 @@
 ---
+import ProductOrbit from '../ProductOrbit.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { SERVICES } from '../../data/services';
@@ -8,12 +9,6 @@ import { getHomeContent } from '../../i18n/content/home';
 const { lang = 'en' } = Astro.props as { lang?: Lang };
 const c = getHomeContent(lang);
 const t = useTranslations(lang);
-
-const selected = [
-  { title: 'Chatter', detail: c.chatterShort, href: getLocalizedPath('/projects/chatter', lang) },
-  { title: 'Hindsight RS', detail: c.hindsightShort, href: 'https://github.com/xander1421/hindsight-rs' },
-  { title: 'Kayber', detail: c.kayberShort, href: '/kayber/' },
-];
 
 const allPosts = await getCollection('blog');
 
@@ -186,15 +181,7 @@ const faqSchema = {
           <a href={getLocalizedPath('/projects', lang)}>{c.projectsLink} <span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <section class="selected">
-        <h2>{c.selectedWork}</h2>
-        {selected.map(({ href, title, detail }) => (
-          <a href={href}>
-            <span><strong>{title}</strong>{detail}</span>
-            <span aria-hidden="true">{href.startsWith('https:') ? '↗' : '→'}</span>
-          </a>
-        ))}
-      </section>
+      <ProductOrbit lang={lang} />
     </div>
   </section>
 
@@ -435,9 +422,9 @@ const faqSchema = {
     max-width: 1100px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: minmax(0, 1.75fr) minmax(17rem, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(21rem, 1fr);
     align-items: center;
-    gap: clamp(3rem, 7vw, 7rem);
+    gap: clamp(2rem, 4vw, 4rem);
   }
 
   /* Recessed HUD readout bar matching the keyboard status strip */
@@ -512,32 +499,11 @@ const faqSchema = {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 var(--color-coral-shadow);
   }
 
-  .byline, .selected h2 {
+  .byline {
     font: 500 0.95rem/1.5 var(--font-mono);
     color: var(--color-primary);
     margin: 0 0 1.25rem;
   }
-
-  .selected a {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    justify-content: space-between;
-    border-top: 1px solid var(--color-border);
-    padding: 1.1rem 0;
-    color: var(--color-text-secondary);
-    text-decoration: none;
-  }
-
-  .selected strong {
-    display: block;
-    color: var(--color-text);
-    font: 600 1.25rem/1.5 var(--font-heading);
-    margin-bottom: 0.15rem;
-  }
-
-  .selected a:is(:hover, :focus-visible) strong,
-  .selected a span:last-child { color: var(--color-primary); }
 
   @media (max-width: 850px) {
     .hero-content { grid-template-columns: 1fr; gap: 2.75rem; }
