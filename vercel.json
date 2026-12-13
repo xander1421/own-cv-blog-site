@@ -4,6 +4,11 @@
   "framework": "astro",
   "redirects": [
     {
+      "source": "/kayber",
+      "destination": "/kayber/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "alexpruteanu.cloud" }],
       "destination": "https://www.alexpruteanu.cloud/:path*",
@@ -11,6 +16,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/kayber/",
+      "destination": "https://kayber.vercel.app/index.html"
+    },
     {
       "source": "/kayber/:path*",
       "destination": "https://kayber.vercel.app/:path*"
