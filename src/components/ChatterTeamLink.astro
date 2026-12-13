@@ -16,10 +16,11 @@ const text = {
   <a href="/chatter-teams/">{text[2]} <span aria-hidden="true">→</span></a>
 </aside>
 <style>
-  .team-link { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 0; border-block: 1px solid #ffffff20; margin-block: 36px; }
-  h2 { font-size: 20px; font-weight: 500; color: #edf0ee; margin: 0 0 8px; }
-  p { max-width: 640px; color: #b4bcb8; line-height: 1.7; margin: 0; }
-  a { flex-shrink: 0; color: #8ed5bd; text-underline-offset: 4px; }
+  .team-link { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; border-block: 1px solid var(--color-border); margin-block: 36px; }
+  h2 { font-size: 20px; font-weight: 600; color: var(--color-text); margin: 0 0 8px; }
+  p { max-width: 640px; color: var(--color-text-secondary); line-height: 1.7; margin: 0; }
+  a { flex-shrink: 0; color: var(--color-primary); font-family: var(--font-mono); font-size: 14px; text-underline-offset: 4px; }
+  a:hover { color: var(--color-coral-text); }
   .compact { margin-block: 20px 0; padding-block: 16px; align-items: baseline; }
   .compact h2 { font-size: 15px; margin: 0; }
   @media (max-width: 700px) { .team-link { align-items: flex-start; flex-direction: column; gap: 12px; } }

@@ -104,20 +104,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <style>
   .terminal-container {
     max-width: 900px;
-    margin: 2rem auto;
-    background: rgba(0, 0, 0, 0.8);
-    border: 2px solid var(--color-primary);
-    border-radius: 8px;
-    box-shadow:
-      0 0 30px rgba(0, 255, 204, 0.3),
-      inset 0 0 50px rgba(0, 255, 204, 0.05);
+    margin: 1.5rem auto;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     overflow: hidden;
   }
 
   .terminal-header {
-    background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%);
-    padding: 0.75rem 1.5rem;
-    border-bottom: 1px solid var(--color-primary);
+    background: var(--color-surface);
+    padding: 0.8rem 1.4rem;
+    border-bottom: 1px solid var(--color-border);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -126,48 +124,34 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .terminal-title {
     margin: 0;
     color: var(--color-primary);
-    font-family: var(--font-heading);
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    font-size: 0.9rem;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-size: 0.88rem;
   }
 
   .terminal-controls {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
   }
 
-  .dot.red {
-    background: #ff5f56;
-  }
-
-  .dot.yellow {
-    background: #ffbd2e;
-  }
-
-  .dot.green {
-    background: var(--color-primary);
-  }
+  .dot.red { background: var(--color-coral); }
+  .dot.yellow { background: var(--color-sand); }
+  .dot.green { background: var(--color-primary); }
 
   .dot.pulse {
     animation: pulse-dot 2s infinite;
   }
 
   @keyframes pulse-dot {
-    0%, 100% {
-      opacity: 1;
-      box-shadow: 0 0 5px var(--color-primary);
-    }
-    50% {
-      opacity: 0.7;
-      box-shadow: 0 0 15px var(--color-primary);
-    }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
   }
 
   .terminal-content {
@@ -181,10 +165,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   .header-text {
     color: var(--color-primary);
-    font-size: 0.75rem;
-    line-height: 1.3;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.35;
     text-align: center;
-    animation: flicker-in 1s ease-in;
+    background: transparent;
+    border: none;
+    padding: 0;
   }
 
   .drive-container {
@@ -193,13 +180,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .drive-label {
-    color: var(--color-accent);
-    font-size: 0.9rem;
-    letter-spacing: 0.2em;
-    margin-bottom: 1.5rem;
-    font-family: var(--font-heading);
-    font-weight: 700;
-    text-shadow: 0 0 10px rgba(255, 183, 0, 0.5);
+    color: var(--color-sand);
+    font-size: 0.85rem;
+    letter-spacing: 0.16em;
+    margin-bottom: 1.25rem;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    background: transparent;
+    border: none;
+    padding: 0;
   }
 
   .spinning-drive {
@@ -208,47 +197,47 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     line-height: 1;
     margin: 0;
     text-align: left;
-    text-shadow: 0 0 20px rgba(0, 255, 204, 0.8);
-    min-height: 500px;
+    min-height: 460px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-body);
+    font-family: var(--font-mono);
     white-space: pre;
     letter-spacing: 0;
-    background: rgba(0, 255, 204, 0.02);
-    border: 1px solid rgba(0, 255, 204, 0.2);
-    border-radius: 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
     padding: 1rem;
     position: relative;
     overflow: hidden;
   }
 
   .drive-stats-box {
-    margin-top: 2rem;
-    padding: 1.5rem;
-    background: rgba(0, 255, 204, 0.05);
-    border: 1px solid rgba(0, 255, 204, 0.3);
-    border-radius: 4px;
+    margin-top: 1.5rem;
+    padding: 1.35rem 1.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    text-align: left;
   }
 
   .stat-line {
     display: flex;
     align-items: center;
-    margin: 0.75rem 0;
-    font-family: var(--font-body);
-    font-size: 0.85rem;
+    margin: 0.65rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
   }
 
   .stat-key {
     color: var(--color-text-dim);
-    min-width: 220px;
+    min-width: 210px;
     margin-right: 1rem;
   }
 
   .stat-val {
     color: var(--color-primary);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .stat-val.success {
@@ -258,231 +247,155 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .stat-bar {
     flex: 1;
     margin-right: 1rem;
-    color: var(--color-primary);
+    color: var(--color-coral);
   }
 
   .stat-percent {
-    color: var(--color-accent);
-    font-weight: 700;
-    min-width: 50px;
+    color: var(--color-sand);
+    font-weight: 600;
+    min-width: 48px;
   }
 
   .frequency-flicker {
+    color: var(--color-coral-text);
     animation: freq-flicker 3s infinite;
   }
 
   @keyframes freq-flicker {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.7; }
-  }
-
-  @keyframes flicker-in {
-    0% {
-      opacity: 0;
-    }
-    10% {
-      opacity: 0;
-    }
-    10.1% {
-      opacity: 1;
-    }
-    10.2% {
-      opacity: 0;
-    }
-    20% {
-      opacity: 0;
-    }
-    20.1% {
-      opacity: 1;
-    }
-    20.6% {
-      opacity: 0;
-    }
-    30% {
-      opacity: 0;
-    }
-    30.1% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 1;
-    }
+    50% { opacity: 0.65; }
   }
 
   .terminal-output {
-    font-family: var(--font-body);
-    font-size: 0.95rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
   }
 
   .line {
-    margin: 0.75rem 0;
+    margin: 0.7rem 0;
     opacity: 0;
     animation: fade-in 0.3s forwards;
   }
 
-  .delay-1 { animation-delay: 1s; }
-  .delay-2 { animation-delay: 1.5s; }
-  .delay-3 { animation-delay: 2s; }
-  .delay-4 { animation-delay: 2.5s; }
-  .delay-5 { animation-delay: 3s; }
-  .delay-6 { animation-delay: 3.5s; }
-  .delay-7 { animation-delay: 4s; }
-  .delay-8 { animation-delay: 4.5s; }
-  .delay-9 { animation-delay: 5s; }
-  .delay-10 { animation-delay: 5.5s; }
-  .delay-11 { animation-delay: 6s; }
+  .delay-1 { animation-delay: 0.4s; }
+  .delay-2 { animation-delay: 0.8s; }
+  .delay-3 { animation-delay: 1.2s; }
+  .delay-4 { animation-delay: 1.6s; }
+  .delay-5 { animation-delay: 2s; }
+  .delay-6 { animation-delay: 2.4s; }
+  .delay-7 { animation-delay: 2.8s; }
+  .delay-8 { animation-delay: 3.2s; }
+  .delay-9 { animation-delay: 3.6s; }
+  .delay-10 { animation-delay: 4s; }
+  .delay-11 { animation-delay: 4.4s; }
 
   @keyframes fade-in {
-    to {
-      opacity: 1;
-    }
+    to { opacity: 1; }
   }
 
-  .prompt {
-    color: var(--color-accent);
-    margin-right: 0.5rem;
-  }
-
-  .success {
-    color: var(--color-primary);
-    font-weight: 700;
-  }
-
-  .info {
-    color: #00d4ff;
-  }
-
-  .warning {
-    color: var(--color-accent);
-  }
-
-  .error {
-    color: var(--color-secondary);
-  }
+  .prompt { color: var(--color-amber); margin-right: 0.5rem; }
+  .success { color: var(--color-primary); font-weight: 600; }
+  .info { color: var(--color-plum-text); }
+  .warning { color: var(--color-sand); }
+  .error { color: var(--color-coral-text); }
 
   .quote {
     color: var(--color-text-dim);
     font-style: italic;
-    padding-left: 2rem;
+    padding-left: 1.5rem;
   }
 
   .secret-msg {
     color: var(--color-primary);
-    font-weight: 700;
+    font-weight: 600;
     text-align: center;
     margin: 1.5rem 0;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     line-height: 1.3;
-    font-family: var(--font-body);
-    letter-spacing: 0.05em;
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
     white-space: pre;
   }
 
   .sub-text {
-    color: var(--color-secondary);
-    font-size: 0.85rem;
+    color: var(--color-coral-text);
+    font-size: 0.84rem;
     display: block;
     margin-top: 1rem;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     font-weight: normal;
     white-space: normal;
   }
 
-  .cursor-line {
-    margin-top: 1.5rem;
-  }
+  .cursor-line { margin-top: 1.5rem; }
 
   .cursor {
     animation: blink 1s infinite;
-    color: var(--color-primary);
+    color: var(--color-coral);
   }
 
   @keyframes blink {
-    0%, 50% {
-      opacity: 1;
-    }
-    51%, 100% {
-      opacity: 0;
-    }
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
   }
 
   .fun-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-    margin-top: 3rem;
+    gap: 1.25rem;
+    margin-top: 2.5rem;
     padding-top: 2rem;
-    border-top: 1px solid rgba(0, 255, 204, 0.3);
+    border-top: 1px solid var(--color-border);
   }
 
   .stat-box {
     text-align: center;
-    padding: 1rem;
-    background: rgba(0, 255, 204, 0.05);
-    border: 1px solid rgba(0, 255, 204, 0.2);
-    border-radius: 4px;
-    transition: all 0.3s ease;
+    padding: 1.15rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    transition: border-color 0.18s ease, transform 0.18s ease;
   }
 
   .stat-box:hover {
-    background: rgba(0, 255, 204, 0.1);
-    border-color: var(--color-primary);
+    border-color: var(--color-border-strong);
     transform: translateY(-2px);
   }
 
   .stat-label {
     color: var(--color-text-dim);
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.45rem;
   }
 
   .stat-value {
     color: var(--color-primary);
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     font-weight: 700;
     font-family: var(--font-heading);
+    font-variant-numeric: tabular-nums;
   }
 
   .glitch-text {
-    position: relative;
-    color: var(--color-secondary);
-  }
-
-  .glitch-text::before,
-  .glitch-text::after {
-    content: attr(data-text);
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .glitch-text::before {
-    color: var(--color-primary);
-    animation: glitch-1 2s infinite;
-  }
-
-  .glitch-text::after {
-    color: var(--color-accent);
-    animation: glitch-2 2s infinite;
+    color: var(--color-coral-text);
   }
 
   .devops-meme-section {
-    margin-top: 3rem;
+    margin-top: 2.5rem;
     padding-top: 2rem;
-    border-top: 1px solid rgba(0, 255, 204, 0.3);
+    border-top: 1px solid var(--color-border);
   }
 
   .meme-title {
-    color: var(--color-accent);
-    font-family: var(--font-heading);
-    font-size: 1rem;
-    letter-spacing: 0.2em;
+    color: var(--color-sand);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    letter-spacing: 0.16em;
     text-align: center;
-    margin-bottom: 2rem;
-    text-shadow: 0 0 10px rgba(255, 183, 0, 0.5);
+    margin-bottom: 1.5rem;
   }
 
   .meme-container {
@@ -496,9 +409,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     width: 100%;
     height: 300px;
     display: block;
-    background: rgba(0, 255, 204, 0.02);
-    border: 1px solid rgba(0, 255, 204, 0.2);
-    border-radius: 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
   }
 
   .pepe-img {
@@ -508,149 +421,65 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     left: 20px;
     top: 30px;
     z-index: 10;
+    border-radius: 8px;
   }
 
   .pepe-label {
     position: absolute;
     left: 20px;
-    top: 240px;
+    top: 236px;
     width: 180px;
     text-align: center;
-    font-family: var(--font-body);
-    font-size: 12px;
-    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-text);
     z-index: 10;
-    background: rgba(0, 0, 0, 0.9);
-    padding: 0.5rem 0.75rem;
-    border: 1px solid rgba(0, 255, 204, 0.3);
+    background: var(--color-bg-inset);
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
     line-height: 1.4;
   }
 
   .back-link-container {
     text-align: center;
-    margin: 2rem 0 4rem;
+    margin: 2rem 0 3rem;
   }
 
   .secret-back {
-    color: var(--color-text-dim);
+    color: var(--color-primary);
     text-decoration: none;
-    padding: 0.75rem 1.5rem;
-    border: 1px solid rgba(0, 255, 204, 0.3);
-    border-radius: 4px;
-    transition: all 0.3s ease;
+    font-family: var(--font-mono);
+    padding: 0.7rem 1.4rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
     display: inline-block;
-    font-size: 0.9rem;
-    letter-spacing: 0.1em;
+    font-size: 0.86rem;
   }
 
   .secret-back:hover {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
+    background: var(--color-primary);
     border-color: var(--color-primary);
-    box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
   }
 
   @media (max-width: 768px) {
-    .terminal-container {
-      margin: 1rem;
-    }
-
-    .terminal-content {
-      padding: 1rem;
-    }
-
-    .header-text {
-      font-size: 0.6rem;
-    }
-
-    .drive-label {
-      font-size: 0.7rem;
-    }
-
-    .spinning-drive {
-      font-size: 0.3rem;
-      line-height: 0.9;
-      letter-spacing: 0;
-      min-height: 300px;
-      padding: 0.5rem;
-    }
-
-    .drive-stats-box {
-      padding: 1rem;
-    }
-
-    .stat-line {
-      flex-direction: column;
-      align-items: flex-start;
-      font-size: 0.75rem;
-    }
-
-    .stat-key {
-      min-width: auto;
-      margin-bottom: 0.25rem;
-    }
-
-    .terminal-output {
-      font-size: 0.85rem;
-    }
-
-    /* ASCII art 20% smaller on mobile */
-    .secret-msg {
-      font-size: 0.64rem;
-    }
-
-    .fun-stats {
-      grid-template-columns: 1fr;
-      gap: 1rem;
-    }
-
-    /* Fix overlapping in TYPICAL DEVOPS DAY section */
-    .meme-container {
-      height: 500px;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .pepe-img {
-      position: relative;
-      width: 140px;
-      left: auto;
-      top: auto;
-      margin: 1rem auto 0.5rem;
-      display: block;
-    }
-
-    .pepe-label {
-      position: relative;
-      left: auto;
-      top: auto;
-      width: auto;
-      max-width: 200px;
-      margin: 0 auto 1rem;
-    }
-
-    #server-rack-canvas {
-      position: relative;
-      height: 250px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .secret-msg {
-      font-size: 0.5rem;
-    }
-
-    .meme-container {
-      height: 450px;
-    }
-
-    .pepe-img {
-      width: 120px;
-    }
-
-    #server-rack-canvas {
-      height: 220px;
-    }
+    .terminal-container { margin: 0.5rem 0; }
+    .terminal-content { padding: 1.15rem; }
+    .header-text { font-size: 0.6rem; }
+    .drive-label { font-size: 0.72rem; }
+    .spinning-drive { font-size: 0.3rem; line-height: 0.9; min-height: 280px; padding: 0.5rem; }
+    .stat-line { flex-direction: column; align-items: flex-start; font-size: 0.75rem; }
+    .stat-key { min-width: auto; margin-bottom: 0.2rem; }
+    .terminal-output { font-size: 0.82rem; }
+    .secret-msg { font-size: 0.6rem; }
+    .fun-stats { grid-template-columns: 1fr; gap: 1rem; }
+    .meme-container { height: 500px; display: flex; flex-direction: column; position: relative; }
+    .pepe-img { position: relative; width: 140px; left: auto; top: auto; margin: 1rem auto 0.5rem; display: block; }
+    .pepe-label { position: relative; left: auto; top: auto; width: auto; max-width: 200px; margin: 0 auto 1rem; }
+    #server-rack-canvas { position: relative; height: 250px; }
   }
 </style>
 
@@ -978,15 +807,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     let { width, height } = setupCanvas();
 
-    // Colors
-    const CYAN = 'rgb(0, 255, 204)';
-    const PURPLE = 'rgb(150, 100, 255)';
-    const ORANGE = 'rgb(255, 150, 50)';
-    const PINK = 'rgb(255, 0, 110)';
+    // Totem hardware palette
+    const CYAN = '#72bec0';
+    const PURPLE = '#b6a6cd';
+    const ORANGE = '#cec49e';
+    const PINK = '#df614f';
 
     function drawServerRack(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
       // Main rack body
-      ctx.fillStyle = 'rgba(150, 100, 255, 0.1)';
+      ctx.fillStyle = 'rgba(78, 69, 97, 0.22)';
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = PURPLE;
       ctx.lineWidth = 2;
@@ -996,7 +825,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       const segments = 8;
       for (let i = 1; i < segments; i++) {
         const segY = y + (h / segments) * i;
-        ctx.strokeStyle = 'rgba(150, 100, 255, 0.5)';
+        ctx.strokeStyle = 'rgba(182, 166, 205, 0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x, segY);
@@ -1018,7 +847,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
 
       // Ventilation holes
-      ctx.fillStyle = 'rgba(0, 255, 204, 0.2)';
+      ctx.fillStyle = 'rgba(114, 190, 192, 0.22)';
       for (let i = 0; i < segments; i++) {
         const vY = y + (h / segments) * i + (h / segments / 2);
         for (let j = 0; j < 5; j++) {
@@ -1065,17 +894,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       drawServerRack(ctx, rackX, rackY, rackW, rackH);
 
       // Draw "us-east-1" text over the rack
-      ctx.font = `bold ${titleFontSize}px "Share Tech Mono", monospace`;
+      ctx.font = `bold ${titleFontSize}px "JetBrains Mono", monospace`;
       ctx.fillStyle = PINK;
       ctx.textAlign = 'center';
       ctx.fillText('us-east-1', rackX + rackW / 2, rackY - 10);
 
       // Draw meme text under the rack
-      ctx.font = `${textFontSize}px "Share Tech Mono", monospace`;
+      ctx.font = `${textFontSize}px "JetBrains Mono", monospace`;
       ctx.fillStyle = CYAN;
       ctx.textAlign = 'center';
       ctx.fillText('"never goes down"', rackX + rackW / 2, rackY + rackH + 20);
-      ctx.fillStyle = 'rgba(255, 150, 50, 0.9)';
+      ctx.fillStyle = ORANGE;
       ctx.fillText('- They said confidently', rackX + rackW / 2, rackY + rackH + 20 + textFontSize + 6);
 
       requestAnimationFrame(animateRack);

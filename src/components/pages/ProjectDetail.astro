@@ -121,37 +121,39 @@ const description = c.chatterMetaDescription;
   .case {
     max-width: 1000px;
     margin: 0 auto;
-    padding: 3rem 2rem 5rem;
+    padding: 1rem 0.5rem 4rem;
   }
 
   .kicker {
     display: inline-block;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.12em;
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--color-primary);
-    margin-bottom: 1rem;
+    color: var(--color-plum-text);
+    background: var(--color-plum-surface);
+    border: 1px solid var(--color-border-plum);
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    margin-bottom: 1.15rem;
   }
 
   .case-head h1 {
     font-family: var(--font-heading);
-    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-size: clamp(2.1rem, 4.5vw, 3.1rem);
     font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.12;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
     margin: 0 0 1.25rem;
-    background: linear-gradient(100deg, #e0e0e0 30%, var(--color-primary) 75%, #00bfff 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: var(--color-text);
   }
 
   .lead {
-    font-size: 1.2rem;
-    line-height: 1.65;
-    color: var(--color-text-dim);
+    font-size: 1.14rem;
+    line-height: 1.72;
+    color: var(--color-text-secondary);
+    max-width: 72ch;
     margin: 0;
   }
 
@@ -161,31 +163,33 @@ const description = c.chatterMetaDescription;
     margin: 2.5rem 0 0;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
 
   .case-stats li {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    padding: 1.25rem;
-    border: 1px solid rgba(0, 255, 204, 0.15);
-    border-radius: 10px;
-    background: rgba(0, 255, 204, 0.03);
+    gap: 0.35rem;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
   .case-stats strong {
     font-family: var(--font-heading);
-    font-size: 1.8rem;
+    font-size: 1.65rem;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     color: var(--color-primary);
-    line-height: 1;
+    line-height: 1.1;
   }
 
   .case-stats span {
     font-size: 0.85rem;
     color: var(--color-text-dim);
-    line-height: 1.4;
+    line-height: 1.45;
   }
 
   .case-block {
@@ -211,9 +215,9 @@ const description = c.chatterMetaDescription;
 
   .case-list li {
     position: relative;
-    padding-left: 1.8rem;
-    color: var(--color-text-dim);
-    line-height: 1.6;
+    padding-left: 1.75rem;
+    color: var(--color-text-secondary);
+    line-height: 1.68;
   }
 
   .case-list li::before {
@@ -221,7 +225,8 @@ const description = c.chatterMetaDescription;
     position: absolute;
     left: 0;
     color: var(--color-primary);
-    font-weight: 700;
+    font-family: var(--font-mono);
+    font-weight: 600;
   }
 
   .case-block-head {
@@ -242,19 +247,21 @@ const description = c.chatterMetaDescription;
     align-items: center;
     gap: 0.45rem;
     font-family: var(--font-mono);
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     color: var(--color-primary);
     text-decoration: none;
   }
 
   .gh-link:hover {
+    color: var(--color-coral-text);
     text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
   .case-posts {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
+    gap: 1.4rem;
   }
 
   @media (max-width: 640px) {
@@ -266,61 +273,61 @@ const description = c.chatterMetaDescription;
   .stack-grid {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
   }
 
   .stack-row {
     display: grid;
-    grid-template-columns: 140px 1fr;
+    grid-template-columns: 150px 1fr;
     gap: 1rem;
-    padding: 0.9rem 0;
-    border-bottom: 1px solid rgba(0, 255, 204, 0.08);
+    padding: 0.95rem 0;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .stack-row strong {
     font-family: var(--font-mono);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--color-primary);
+    color: var(--color-sand);
   }
 
   .stack-row span {
-    color: var(--color-text-dim);
-    line-height: 1.5;
+    color: var(--color-text-secondary);
+    line-height: 1.6;
   }
 
   .case-p {
-    color: var(--color-text-dim);
-    line-height: 1.7;
-    font-size: 1.05rem;
+    color: var(--color-text-secondary);
+    line-height: 1.75;
+    font-size: 1.03rem;
     margin: 0;
   }
 
   .case-p a {
     color: var(--color-primary);
     text-decoration: none;
+    border-bottom: 1px solid var(--color-border-strong);
   }
 
   .case-p a:hover {
-    text-decoration: underline;
+    color: var(--color-coral-text);
+    border-bottom-color: var(--color-coral-text);
   }
 
   .case-note {
     margin: 1.25rem 0 0;
     font-family: var(--font-mono);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--color-text-dim);
-    opacity: 0.8;
   }
 
   .case-cta {
     margin-top: 4rem;
     padding: 2.5rem;
     text-align: center;
-    border: 1px solid rgba(0, 255, 204, 0.15);
-    border-radius: 12px;
-    background: rgba(0, 255, 204, 0.04);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 14px;
+    background: var(--color-surface);
   }
 
   .case-cta h2 {
@@ -332,29 +339,36 @@ const description = c.chatterMetaDescription;
   }
 
   .case-cta p {
-    color: var(--color-text-dim);
+    color: var(--color-text-secondary);
     margin: 0 0 1.75rem;
   }
 
   .cta-primary {
     display: inline-block;
-    padding: 1rem 2rem;
-    background: var(--color-primary);
-    color: #06201b;
-    font-weight: 700;
-    font-size: 1.05rem;
+    padding: 0.9rem 1.85rem;
+    background: var(--color-coral);
+    color: var(--color-primary-ink);
+    font-weight: 600;
+    font-size: 1rem;
     text-decoration: none;
-    border-radius: 8px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 0 var(--color-coral-shadow), 0 10px 24px rgba(0, 0, 0, 0.32);
+    transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.12s ease;
   }
 
   .cta-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 30px rgba(0, 255, 204, 0.3);
+    background: var(--color-coral-hover);
+    color: var(--color-primary-ink);
+    transform: translateY(-1px);
+  }
+
+  .cta-primary:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 var(--color-coral-shadow);
   }
 
   @media (max-width: 768px) {
-    .case { padding: 2rem 1.5rem 3.5rem; }
+    .case { padding: 0.75rem 0.25rem 3rem; }
     .stack-row { grid-template-columns: 1fr; gap: 0.25rem; }
   }
 </style>

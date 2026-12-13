@@ -135,7 +135,7 @@ const keywords = [
     <!-- Additional SEO -->
     <meta name="robots" content="index, follow" />
     <meta name="googlebot" content="index, follow" />
-    <meta name="theme-color" content="#00ffcc" />
+    <meta name="theme-color" content="#131418" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -143,63 +143,31 @@ const keywords = [
     <!-- RSS Feed -->
     <link rel="alternate" type="application/rss+xml" title="Alexandru Pruteanu Blog" href="/rss.xml" />
 
-    <!-- Fonts - Optimized loading with font-display swap -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Fonts — Geist (UI/editorial) + JetBrains Mono (code/telemetry) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
-    >
-    <link
-      id="font-stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
-      media="print"
-    >
-    <script is:inline>
-      // Non-blocking font load
-      const fontLink = document.getElementById('font-stylesheet');
-      if (fontLink) {
-        fontLink.addEventListener('load', function() {
-          this.media = 'all';
-        });
-      }
-    </script>
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
-        rel="stylesheet"
-      >
-    </noscript>
+    />
 
     <!-- Inline critical CSS for instant above-the-fold rendering -->
     <style>
-      :root{--color-primary:#00ffcc;--color-bg:#0a0a0a;--color-surface:#121212;--color-text:#e0e0e0;--color-text-dim:#808080}
+      :root{--color-bg:#131418;--color-surface:#1b1d23;--color-border:rgba(226,230,238,0.09);--color-primary:#72bec0;--color-coral:#df614f;--color-text:#e8eaee;--color-text-dim:#87909e}
       *{margin:0;padding:0;box-sizing:border-box}
-      html{background-color:var(--color-bg);color:var(--color-text);font-family:monospace;line-height:1.6}
+      html{background-color:var(--color-bg);color:var(--color-text);font-family:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;line-height:1.6}
       body{min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
-      .site-header{background:var(--color-surface);border-bottom:1px solid var(--color-primary);position:relative;z-index:100}
-      .site-header nav{max-width:1200px;margin:0 auto;padding:0.375rem 2rem;display:flex;justify-content:space-between;align-items:center}
-      main{flex:1;max-width:1200px;width:100%;margin:0 auto;padding:3rem 2rem}
-      .site-footer{background:var(--color-surface);border-top:1px solid var(--color-primary);padding:0.5rem 2rem 1rem 2rem;text-align:center;color:var(--color-text-dim)}
-      @media(max-width:768px){.site-footer{padding:0.5rem 2rem 6rem 2rem}}
-      @media(max-width:480px){.site-footer{padding:0.5rem 1.5rem 7rem 1.5rem}}
+      .site-header{background:#181a20;border-bottom:1px solid var(--color-border);position:relative;z-index:100}
+      .site-header nav{max-width:1200px;margin:0 auto;padding:0.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center}
+      main{flex:1;max-width:1200px;width:100%;margin:0 auto;padding:2.5rem 1.5rem}
+      .site-footer{background:#16181d;border-top:1px solid var(--color-border);padding:1.5rem 2rem;text-align:center;color:var(--color-text-dim)}
     </style>
   </head>
   <body class:list={{ 'quiet-page': quiet }}>
     <!-- Reading / scroll progress bar (site-wide) -->
     <div id="reading-progress" class="reading-progress-bar"></div>
-
-    <!-- Matrix Rain Effect Canvas -->
-    <canvas id="matrix-rain" class="matrix-background"></canvas>
-
-    <div class="perspective-grid"></div>
-    <div class="data-streams"></div>
-    <div class="scanlines"></div>
-    <div class="noise"></div>
-    <div class="hologram-grid"></div>
-    <div class="glitch-overlay"></div>
+    <!-- Subtle Totem-tinted ambient matrix rain (edge-masked so prose stays crisp) -->
+    <canvas id="matrix-rain" class="matrix-background" aria-hidden="true"></canvas>
     <header class="site-header">
       <nav>
         <a href={getLocalizedPath('/', lang)} class="logo" data-localizable="/">
@@ -236,7 +204,10 @@ const keywords = [
             </div>
             <div class="nav-actions">
               <button id="search-button" class="search-btn" aria-label={t('nav.search')}>
-                <span>🔍</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
                 <span class="search-shortcut">/</span>
               </button>
               <a href="https://cal.eu/alexpruteanu" class="nav-cta">{t('nav.bookCall')}</a>
@@ -287,13 +258,22 @@ const keywords = [
     <div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label={t('search.placeholder')} style="display: none;" data-posts={JSON.stringify(searchData)} data-no-results={t('search.noResults')}>
       <div class="search-modal-content">
         <div class="search-header">
+          <svg class="search-modal-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
           <input
             type="text"
             id="search-input"
             placeholder={t('search.placeholder')}
             autocomplete="off"
           />
-          <button id="close-search" class="close-btn">✕</button>
+          <button id="close-search" class="close-btn" aria-label="Close search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
         </div>
         <div id="search-results" class="search-results"></div>
       </div>
@@ -320,7 +300,7 @@ const keywords = [
 
     <!-- Back to Top (site-wide) -->
     <button id="back-to-top" class="back-to-top-button" aria-label={t('backToTop')}>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="18 15 12 9 6 15"></polyline>
       </svg>
     </button>
@@ -330,43 +310,80 @@ const keywords = [
 
 <style is:global>
   :root {
-    --color-primary: #00ffcc;
-    --color-secondary: #ff006e;
-    --color-bg: #0a0a0a;
-    --color-surface: #121212;
-    --color-text: #e0e0e0;
-    --color-text-dim: #808080;
-    --color-accent: #ffb700;
-    --font-heading: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    --font-mono: 'Share Tech Mono', monospace;
-  }
+    /* Totem Split 38 Hardware Palette — sampled directly from keyboard */
+    --color-bg: #131418;
+    --color-bg-inset: #0d0e11;
+    --color-surface: #1b1d23;
+    --color-surface-elevated: #23262f;
+    --color-surface-raised: #2b2f3b;
 
-  /* Matrix Rain Background */
-  .matrix-background {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    opacity: 0.04;
-    pointer-events: none;
-  }
+    --color-border: rgba(226, 230, 238, 0.09);
+    --color-border-strong: rgba(114, 190, 192, 0.30);
+    --color-border-coral: rgba(223, 97, 79, 0.42);
+    --color-border-plum: rgba(182, 166, 205, 0.26);
 
-  /* Global background gradients */
-  body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background:
-      radial-gradient(ellipse at center, rgba(0, 255, 204, 0.05) 0%, transparent 70%),
-      radial-gradient(circle at 20% 80%, rgba(255, 0, 110, 0.05) 0%, transparent 50%),
-      radial-gradient(circle at 80% 20%, rgba(255, 183, 0, 0.03) 0%, transparent 50%);
-    pointer-events: none;
-    z-index: 0;
+    /* Dusty sea-teal alpha caps */
+    --color-primary: #72bec0;
+    --color-primary-hover: #89d0d2;
+    --color-primary-deep: #385c64;
+    --color-primary-soft: rgba(114, 190, 192, 0.11);
+    --color-primary-ink: #101418;
+
+    /* Signal coral-red primary thumb caps & indicator LEDs */
+    --color-coral: #df614f;
+    --color-coral-hover: #ea715f;
+    --color-coral-shadow: #983b2e;
+    --color-coral-text: #ec7564;
+    --color-coral-soft: rgba(223, 97, 79, 0.12);
+    --color-led: #ff453a;
+
+    /* Smoky plum-slate modifier caps */
+    --color-plum-surface: #2a2536;
+    --color-plum-cap: #4e4561;
+    --color-plum-text: #b6a6cd;
+
+    /* Warm sand / parchment target caps */
+    --color-sand: #cec49e;
+    --color-sand-soft: rgba(206, 196, 158, 0.11);
+
+    /* Active amber-orange control accent */
+    --color-amber: #f08434;
+    --color-amber-soft: rgba(240, 132, 52, 0.12);
+
+    /* Semantic aliases */
+    --color-secondary: var(--color-coral-text);
+    --color-accent: var(--color-sand);
+
+    /* Text hierarchy (WCAG AA/AAA calibrated) */
+    --color-text: #e8eaee;
+    --color-text-secondary: #adb5c0;
+    --color-text-dim: #87909e;
+
+    /* Tag tokens mapped to the 5 Totem keycap zones */
+    --tag-0-bg: #1a2c30;
+    --tag-0-border: rgba(114, 190, 192, 0.28);
+    --tag-0-fg: #76c2c3;
+
+    --tag-1-bg: #301f1e;
+    --tag-1-border: rgba(223, 97, 79, 0.30);
+    --tag-1-fg: #ec7564;
+
+    --tag-2-bg: #29261e;
+    --tag-2-border: rgba(206, 196, 158, 0.28);
+    --tag-2-fg: #cec49e;
+
+    --tag-3-bg: #292434;
+    --tag-3-border: rgba(182, 166, 205, 0.28);
+    --tag-3-fg: #b6a6cd;
+
+    --tag-4-bg: #2c2118;
+    --tag-4-border: rgba(240, 132, 52, 0.30);
+    --tag-4-fg: #f0883e;
+
+    /* Typography — Geist + JetBrains Mono */
+    --font-heading: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   * {
@@ -378,9 +395,12 @@ const keywords = [
   html {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: 'Share Tech Mono', monospace;
-    line-height: 1.6;
+    font-family: var(--font-body);
+    line-height: 1.65;
     min-height: 100%;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
@@ -391,189 +411,160 @@ const keywords = [
     overflow-x: hidden;
     margin: 0;
     padding: 0;
+    caret-color: var(--color-coral);
   }
 
-  /* Force hardware acceleration and 60fps */
-  .hologram-grid,
-  .scanlines,
-  .noise,
-  .glitch-overlay,
-  .perspective-grid,
-  .data-streams {
-    -webkit-backface-visibility: hidden;
-    -webkit-perspective: 1000;
-  }
-
-
-
-  /* Perspective Grid - 80s style vanishing point */
-  .perspective-grid {
+  /* Subtle edge-masked Matrix Rain — quiet in the reading center, soft in margins */
+  .matrix-background {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100vw;
-    height: 60vh;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.12;
-    background-image:
-      /* Horizontal lines converging to vanishing point */
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent calc(5vh - 1px),
-        rgba(255, 0, 110, 0.3) calc(5vh - 1px),
-        rgba(255, 0, 110, 0.3) 5vh
-      );
-    transform: perspective(400px) rotateX(45deg);
-    transform-origin: bottom center;
-  }
-
-  /* Animated Data Streams */
-  .data-streams {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.06;
-    overflow: hidden;
-  }
-
-  .data-streams::before,
-  .data-streams::after {
-    content: '';
-    position: absolute;
-    width: 2px;
-    height: 100vh;
-    background: linear-gradient(
-      180deg,
-      transparent 0%,
-      rgba(0, 255, 204, 0.6) 20%,
-      rgba(0, 255, 204, 0.8) 50%,
-      rgba(0, 255, 204, 0.6) 80%,
-      transparent 100%
-    );
-    animation: dataStreamFlow 8s linear infinite;
-  }
-
-  .data-streams::before {
-    left: 15%;
-    animation-delay: 0s;
-  }
-
-  .data-streams::after {
-    right: 25%;
-    animation-delay: 4s;
-  }
-
-  @keyframes dataStreamFlow {
-    0% {
-      transform: translateY(-100vh);
-      opacity: 0;
-    }
-    10% {
-      opacity: 1;
-    }
-    90% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(100vh);
-      opacity: 0;
-    }
-  }
-
-  /* Cyber effects (toned down) */
-  .scanlines {
-    position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
+    z-index: 0;
+    opacity: 0.13;
     pointer-events: none;
-    background: repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.05),
-      rgba(0, 0, 0, 0.05) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-    z-index: 1000;
-    opacity: 0.5;
+    -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 46%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.42) 56%, rgba(0, 0, 0, 1) 100%);
+    mask-image: radial-gradient(ellipse 68% 72% at 50% 46%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.42) 56%, rgba(0, 0, 0, 1) 100%);
   }
 
-  .noise {
-    display: none;
+  @media (max-width: 768px) {
+    .matrix-background {
+      opacity: 0.08;
+    }
+  }
+
+  /* Quiet overhead studio desk light on matte charcoal-graphite */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 72% 48% at 50% -10%, rgba(114, 190, 192, 0.055) 0%, transparent 70%),
+      radial-gradient(circle 42% at 88% 12%, rgba(78, 69, 97, 0.06) 0%, transparent 65%),
+      radial-gradient(circle 36% at 10% 90%, rgba(223, 97, 79, 0.035) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Browser surfaces themed from palette */
+  ::selection {
+    background: rgba(114, 190, 192, 0.28);
+    color: #f4f6f9;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg-inset);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2b2f3a;
+    border: 2px solid var(--color-bg-inset);
+    border-radius: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-primary-deep);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  /* Scroll progress bar — thin signal coral line matching Totem underglow wire */
+  .reading-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-led), var(--color-coral));
+    z-index: 9999;
+    transition: width 0.08s linear;
   }
 
   /* Header */
   .site-header {
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-primary);
-    box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
-    position: relative;
+    background: #181a20;
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 0;
     z-index: 100;
   }
 
   .site-header nav {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 1.5rem 1.25rem;
+    padding: 0.9rem 1.5rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.9rem;
+    gap: 1rem;
     flex-wrap: nowrap;
   }
 
   .logo {
-    display: flex;
+    display: inline-flex;
+    align-items: center;
     text-decoration: none;
-    color: var(--color-primary);
-    font-family: 'Share Tech Mono', monospace;
+    color: var(--color-text);
+    font-family: var(--font-mono);
     line-height: 1;
     flex-shrink: 0;
+    transition: color 0.2s ease;
+  }
+
+  .logo:hover {
+    color: var(--color-primary);
   }
 
   .terminal-prompt {
-    font-size: 1.1rem;
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: inherit;
     white-space: nowrap;
   }
 
+  /* Square crimson indicator LED — mirrors the Totem corner LEDs */
   .terminal-prompt::before {
     content: '';
     display: inline-block;
     width: 8px;
     height: 8px;
-    background: var(--color-primary);
-    border-radius: 50%;
-    margin-right: 0.5rem;
-    animation: blink 1.5s infinite;
+    background: var(--color-led);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255, 69, 58, 0.45);
+    flex-shrink: 0;
   }
 
-  /* Chatter Nav Link with Mini Blackhole */
+  /* Chatter Nav Link — smoky plum modifier keycap */
   .chatter-nav-link {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.25rem 0.55rem 0.25rem 0.4rem;
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
-    border: 1px solid rgba(102, 126, 234, 0.3);
-    border-radius: 16px;
-    color: #a5b4fc;
+    gap: 0.35rem;
+    padding: 0.28rem 0.65rem 0.28rem 0.4rem;
+    background: var(--color-plum-surface);
+    border: 1px solid var(--color-border-plum);
+    border-radius: 7px;
+    color: var(--color-plum-text);
     font-size: 0.72rem;
-    font-family: 'Share Tech Mono', monospace;
-    letter-spacing: 0.04em;
+    font-weight: 500;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
-    transition: all 0.3s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   }
 
   .chatter-nav-link span {
@@ -581,104 +572,51 @@ const keywords = [
   }
 
   .chatter-nav-link:hover {
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.25) 0%, rgba(118, 75, 162, 0.25) 100%);
-    border-color: rgba(102, 126, 234, 0.5);
-    color: #c4b5fd;
-    text-shadow: 0 0 10px rgba(167, 139, 250, 0.5);
+    background: #363046;
+    border-color: rgba(236, 117, 100, 0.42);
+    color: var(--color-coral-text);
     transform: translateY(-1px);
   }
 
   .mini-blackhole {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-  }
-
-  @keyframes blink {
-    0%, 50% {
-      opacity: 1;
-    }
-    51%, 100% {
-      opacity: 0;
-    }
-  }
-
-  /* Removed heavy glitch effects for better readability */
-
-
-  /* Reduce effects on mobile for performance */
-  @media (max-width: 768px) {
-    .hologram-grid {
-      opacity: 0.02;
-    }
-
-    .perspective-grid {
-      opacity: 0.05;
-    }
-
-    .data-streams {
-      display: none;
-    }
-
-    .site-header nav {
-      padding: 1rem 1.5rem;
-    }
-
-    .terminal-prompt {
-      font-size: 0.85rem;
-    }
-  }
-
-  /* Holographic Grid Effect - Global (subtle) */
-  .hologram-grid {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background:
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 3px,
-        rgba(0, 255, 204, 0.015) 3px,
-        rgba(0, 255, 204, 0.015) 4px
-      );
-    pointer-events: none;
-    z-index: 2;
+    background: radial-gradient(circle, #0d0e11 32%, rgba(223, 97, 79, 0.72) 58%, rgba(182, 166, 205, 0.45) 78%, transparent 100%);
+    flex-shrink: 0;
   }
 
   .nav-links {
-    display: flex;
-    gap: 1.25rem;
-    align-items: center;
-  }
-
-  .nav-sections {
     display: flex;
     gap: 1.5rem;
     align-items: center;
   }
 
+  .nav-sections {
+    display: flex;
+    gap: 1.4rem;
+    align-items: center;
+  }
+
   .nav-actions {
     display: flex;
-    gap: 1rem;
+    gap: 0.85rem;
     align-items: center;
   }
 
   .nav-links a {
-    color: var(--color-text-dim);
+    color: var(--color-text-secondary);
     text-decoration: none;
     font-size: 0.9rem;
-    letter-spacing: 0.05em;
+    font-weight: 500;
+    letter-spacing: -0.005em;
     white-space: nowrap;
-    transition: all 0.3s ease;
+    transition: color 0.2s ease;
     position: relative;
   }
 
   .nav-links a:hover {
-    color: var(--color-primary);
-    text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+    color: var(--color-text);
   }
 
   .nav-links a:not(.chatter-nav-link):not(.nav-cta)::after {
@@ -687,117 +625,141 @@ const keywords = [
     bottom: -5px;
     left: 0;
     width: 0;
-    height: 1px;
+    height: 1.5px;
     background: var(--color-primary);
-    transition: width 0.3s ease;
+    transition: width 0.2s ease;
   }
 
   .nav-links a:not(.chatter-nav-link):not(.nav-cta):hover::after {
     width: 100%;
   }
 
-  /* Primary nav CTA (far-right action slot) */
+  /* Primary nav CTA — Signal Coral PBT thumb keycap */
   .nav-links a.nav-cta {
-    background: var(--color-primary);
-    color: #06201b;
-    padding: 0.45rem 0.8rem;
-    border-radius: 6px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
+    background: var(--color-coral);
+    color: var(--color-primary-ink);
+    padding: 0.46rem 0.9rem;
+    border-radius: 7px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
     white-space: nowrap;
     flex-shrink: 0;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 var(--color-coral-shadow);
+    transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.12s ease;
   }
 
   .nav-links a.nav-cta:hover {
-    color: #06201b;
+    background: var(--color-coral-hover);
+    color: var(--color-primary-ink);
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(0, 255, 204, 0.35);
-    text-shadow: none;
   }
 
-  /* Language switcher — native <details> dropdown, no JS */
+  .nav-links a.nav-cta:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 0 var(--color-coral-shadow);
+  }
+
+  /* Language switcher — tactile keycap dropdown */
   .lang-switch {
     position: relative;
   }
+
   .lang-switch summary {
     list-style: none;
     cursor: pointer;
-    color: var(--color-text-dim);
-    font-size: 0.85rem;
-    letter-spacing: 0.1em;
-    padding: 0.35rem 0.5rem;
-    border: 1px solid rgba(0, 255, 204, 0.25);
-    border-radius: 6px;
-    transition: color 0.2s ease, border-color 0.2s ease;
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    padding: 0.38rem 0.58rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 7px;
+    transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
   }
+
   .lang-switch summary::-webkit-details-marker { display: none; }
+
   .lang-switch summary:hover,
   .lang-switch[open] summary {
-    color: var(--color-primary);
-    border-color: var(--color-primary);
+    color: var(--color-text);
+    background: var(--color-surface-elevated);
+    border-color: var(--color-border-strong);
   }
+
   .lang-switch ul {
     position: absolute;
     right: 0;
-    top: calc(100% + 0.4rem);
+    top: calc(100% + 0.45rem);
     margin: 0;
     padding: 0.35rem;
     list-style: none;
     background: var(--color-surface);
-    border: 1px solid var(--color-primary);
-    border-radius: 8px;
-    min-width: 9rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 10px;
+    min-width: 9.5rem;
     z-index: 220;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
   }
+
   .lang-switch li { margin: 0; }
+
   .lang-switch ul a {
     display: block;
-    padding: 0.4rem 0.6rem;
-    border-radius: 5px;
-    color: var(--color-text);
-    font-size: 0.85rem;
-    letter-spacing: 0.05em;
+    padding: 0.42rem 0.65rem;
+    border-radius: 6px;
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+    letter-spacing: 0;
   }
-  .lang-switch ul a:hover { background: rgba(0, 255, 204, 0.1); color: var(--color-primary); }
-  .lang-switch ul a[aria-current="true"] { color: var(--color-primary); font-weight: 700; }
 
-  /* Bar variant: mobile-only, so switching language never requires the hamburger.
-     Desktop shows the .nav-actions instance instead. */
+  .lang-switch ul a:hover {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .lang-switch ul a[aria-current="true"] {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    font-weight: 600;
+  }
+
   .lang-switch--bar { display: none; }
 
-  /* On desktop the menu's children flow as direct nav items (logo · chatter · links) */
   .nav-menu {
     display: contents;
   }
 
-  /* Hamburger toggle — hidden on desktop, shown on small screens */
+  /* Hamburger toggle — hidden on desktop */
   .nav-toggle {
     display: none;
     flex-direction: column;
     justify-content: center;
     gap: 5px;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     padding: 0;
-    background: none;
-    border: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 7px;
     cursor: pointer;
     z-index: 210;
   }
 
   .nav-toggle span {
     display: block;
-    width: 22px;
-    height: 2px;
+    width: 18px;
+    height: 1.75px;
     margin: 0 auto;
-    background: var(--color-primary);
-    transition: transform 0.25s ease, opacity 0.2s ease;
+    background: var(--color-text);
+    border-radius: 1px;
+    transition: transform 0.22s ease, opacity 0.18s ease;
   }
 
   .site-header nav.open .nav-toggle span:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
+    transform: translateY(6.75px) rotate(45deg);
   }
 
   .site-header nav.open .nav-toggle span:nth-child(2) {
@@ -805,45 +767,48 @@ const keywords = [
   }
 
   .site-header nav.open .nav-toggle span:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
+    transform: translateY(-6.75px) rotate(-45deg);
   }
 
-  /* Search Button — plain icon, sits among the text links */
+  /* Search button — recessed keycap trigger */
   .search-btn {
-    background: none;
-    border: none;
-    color: var(--color-text-dim);
-    padding: 0.25rem;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+    border-radius: 7px;
+    color: var(--color-text-secondary);
+    padding: 0.36rem 0.52rem;
     cursor: pointer;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.95rem;
-    display: flex;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    transition: color 0.3s ease;
+    gap: 0.4rem;
+    transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
   }
 
   .search-btn:hover {
     color: var(--color-primary);
+    border-color: var(--color-border-strong);
+    background: var(--color-surface);
   }
 
   .search-shortcut {
     font-size: 0.7rem;
-    opacity: 0.5;
-    border: 1px solid currentColor;
-    border-radius: 3px;
-    padding: 0 0.3rem;
-    line-height: 1.4;
+    color: var(--color-text-dim);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0 0.32rem;
+    line-height: 1.45;
   }
 
   /* Search Modal */
   .search-modal {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.85);
+    background: rgba(11, 12, 16, 0.82);
     backdrop-filter: blur(8px);
     z-index: 9999;
     display: flex;
@@ -853,21 +818,27 @@ const keywords = [
   }
 
   .search-modal-content {
-    width: 90%;
-    max-width: 600px;
+    width: 92%;
+    max-width: 620px;
     background: var(--color-surface);
-    border: 2px solid var(--color-primary);
-    border-radius: 8px;
-    box-shadow: 0 0 40px rgba(0, 255, 204, 0.3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
     overflow: hidden;
   }
 
   .search-header {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1rem;
-    border-bottom: 1px solid rgba(0, 255, 204, 0.2);
+    gap: 0.8rem;
+    padding: 0.95rem 1.1rem;
+    background: var(--color-bg-inset);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .search-modal-icon {
+    color: var(--color-primary);
+    flex-shrink: 0;
   }
 
   #search-input {
@@ -875,8 +846,8 @@ const keywords = [
     background: transparent;
     border: none;
     color: var(--color-text);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 1.1rem;
+    font-family: var(--font-body);
+    font-size: 1rem;
     outline: none;
   }
 
@@ -888,76 +859,95 @@ const keywords = [
     background: transparent;
     border: none;
     color: var(--color-text-dim);
-    font-size: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    padding: 0.25rem 0.5rem;
-    transition: color 0.3s ease;
+    padding: 0.35rem;
+    border-radius: 6px;
+    transition: color 0.18s ease, background-color 0.18s ease;
   }
 
   .close-btn:hover {
-    color: var(--color-primary);
+    color: var(--color-text);
+    background: var(--color-surface-elevated);
   }
 
   .search-results {
     max-height: 60vh;
     overflow-y: auto;
-    padding: 1rem;
+    padding: 0.9rem;
   }
 
   .search-result-item {
     display: block;
     color: inherit;
     text-decoration: none;
-    padding: 1rem;
-    border: 1px solid rgba(0, 255, 204, 0.2);
-    margin-bottom: 0.75rem;
-    border-radius: 4px;
+    padding: 0.95rem 1rem;
+    border: 1px solid var(--color-border);
+    margin-bottom: 0.65rem;
+    border-radius: 8px;
     cursor: pointer;
-    transition: all 0.3s ease;
-    background: rgba(0, 0, 0, 0.3);
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+    background: var(--color-bg-inset);
+  }
+
+  .search-result-item:last-child {
+    margin-bottom: 0;
   }
 
   .search-result-item:hover {
-    border-color: var(--color-primary);
-    background: rgba(0, 255, 204, 0.05);
-    transform: translateX(4px);
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    transform: translateX(3px);
   }
 
-  .search-result-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+  .search-result-item:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 
   .search-result-title {
-    color: var(--color-primary);
-    font-size: 1.1rem;
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    font-size: 1rem;
     font-weight: 600;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .search-result-item:hover .search-result-title {
+    color: var(--color-primary);
   }
 
   .search-result-description {
-    color: var(--color-text-dim);
-    font-size: 0.9rem;
-    margin-bottom: 0.5rem;
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin-bottom: 0.6rem;
   }
 
   .search-result-tags {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.4rem;
     flex-wrap: wrap;
   }
 
   .search-result-tag {
-    font-size: 0.75rem;
-    padding: 0.25rem 0.5rem;
-    background: rgba(0, 255, 204, 0.1);
-    border: 1px solid rgba(0, 255, 204, 0.3);
-    border-radius: 3px;
-    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.18rem 0.5rem;
+    background: var(--tag-0-bg);
+    border: 1px solid var(--tag-0-border);
+    border-radius: 4px;
+    color: var(--tag-0-fg);
   }
 
   .search-no-results {
     text-align: center;
     color: var(--color-text-dim);
     padding: 2rem;
-    font-family: 'Share Tech Mono', monospace;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
   }
 
   /* Main content */
@@ -966,128 +956,46 @@ const keywords = [
     max-width: 1200px;
     width: 100%;
     margin: 0 auto;
-    padding: 3rem 2rem;
+    padding: 2.5rem 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
   }
 
   /* Footer */
   .site-footer {
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-primary);
-    padding: 0.5rem 2rem 1rem 2rem;
+    background: #16181d;
+    border-top: 1px solid var(--color-border);
+    padding: 2rem 2rem 2.25rem;
     text-align: center;
     color: var(--color-text-dim);
-    font-size: 0.9rem;
-  }
-
-  /* Scroll progress bar (site-wide) */
-  .reading-progress-bar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 0%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
-    box-shadow: 0 0 10px var(--color-primary);
-    z-index: 9999;
-    transition: width 0.1s ease-out;
-  }
-
-  /* Back to Top (site-wide) */
-  .back-to-top-button {
-    position: fixed;
-    bottom: 2rem;
-    right: 2rem;
-    width: 50px;
-    height: 50px;
-    background: rgba(0, 255, 204, 0.15);
-    border: 2px solid var(--color-primary);
-    color: var(--color-primary);
-    cursor: pointer;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-    opacity: 0;
-    visibility: hidden;
-    z-index: 9998;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-
-  .back-to-top-button.visible {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .back-to-top-button:hover {
-    background: var(--color-primary);
-    color: var(--color-bg);
-    transform: translateY(-3px);
-    box-shadow: 0 0 25px rgba(0, 255, 204, 0.5), 0 6px 20px rgba(0, 0, 0, 0.4);
-  }
-
-  .back-to-top-button:active {
-    transform: translateY(-1px);
-  }
-
-  .back-to-top-button svg {
-    transition: transform 0.3s ease;
-  }
-
-  .back-to-top-button:hover svg {
-    transform: translateY(-2px);
-  }
-
-  @media (max-width: 768px) {
-    .back-to-top-button {
-      width: 45px;
-      height: 45px;
-      bottom: 1.5rem;
-      right: 1.5rem;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .back-to-top-button {
-      width: 40px;
-      height: 40px;
-      bottom: 1rem;
-      right: 1rem;
-    }
-    .back-to-top-button svg {
-      width: 20px;
-      height: 20px;
-    }
+    font-size: 0.88rem;
+    position: relative;
+    z-index: 1;
   }
 
   .site-footer > p:first-child {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
   }
 
   .site-footer > p:last-child {
-    margin-top: 1.5rem;
-  }
-
-  .reliability {
-    margin-top: 0.5rem;
-    color: var(--color-primary);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.85rem;
+    margin-top: 1.25rem;
   }
 
   .footer-links {
     display: flex;
-    gap: 1.5rem;
+    gap: 1.25rem;
     justify-content: center;
     align-items: center;
-    margin: 1.5rem 0 2rem 0;
+    margin: 1rem 0 1.25rem;
   }
 
   .footer-links a {
     color: var(--color-text-dim);
-    transition: all 0.3s ease;
+    transition: color 0.2s ease, transform 0.18s ease;
     display: inline-flex;
     align-items: center;
+    padding: 0.35rem;
+    border-radius: 6px;
   }
 
   .footer-links a:hover {
@@ -1101,13 +1009,50 @@ const keywords = [
   }
 
   .secret-hint {
-    margin-top: 0;
-    margin-bottom: 0;
-    padding-bottom: 0;
-    color: rgba(150, 150, 150, 0.7);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.7rem;
-    letter-spacing: 0.05em;
+    margin: 0;
+    color: var(--color-text-dim);
+    opacity: 0.75;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* Back to Top — tactile charcoal keycap */
+  .back-to-top-button {
+    position: fixed;
+    bottom: 1.75rem;
+    right: 1.75rem;
+    width: 44px;
+    height: 44px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-primary);
+    cursor: pointer;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, opacity 0.2s ease, visibility 0.2s ease;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 9998;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .back-to-top-button.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .back-to-top-button:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-primary-ink);
+    transform: translateY(-2px);
+  }
+
+  .back-to-top-button:active {
+    transform: translateY(0);
   }
 
   /* Screen reader only text */
@@ -1123,73 +1068,74 @@ const keywords = [
     border-width: 0;
   }
 
-  /* Typography */
+  /* Base Typography */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    color: var(--color-primary);
-    line-height: 1.2;
+    color: var(--color-text);
+    line-height: 1.18;
+    letter-spacing: -0.025em;
     margin-bottom: 1rem;
+    text-wrap: balance;
   }
 
   h1 {
-    font-size: 3rem;
-    font-weight: 900;
+    font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+    font-weight: 800;
   }
 
   h2 {
-    font-size: 2rem;
+    font-size: clamp(1.55rem, 3vw, 2.15rem);
     font-weight: 700;
   }
 
   h3 {
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 1.35rem;
+    font-weight: 600;
   }
 
   p {
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
-    line-height: 1.8;
+    line-height: 1.75;
   }
 
   a {
     color: var(--color-primary);
-    transition: all 0.3s ease;
+    transition: color 0.2s ease;
   }
 
   a:hover {
-    color: var(--color-accent);
-    text-shadow: 0 0 5px currentColor;
+    color: var(--color-primary-hover);
   }
 
   /* Blockquotes */
   blockquote {
-    border-left: 3px solid var(--color-secondary);
-    padding-left: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-coral);
+    border-radius: 0 8px 8px 0;
     margin: 2rem 0;
     font-style: italic;
-    color: var(--color-text-dim);
-    background: linear-gradient(90deg, rgba(255, 0, 110, 0.1) 0%, transparent 100%);
-    padding: 1rem 1.5rem;
+    color: var(--color-text-secondary);
+    background: var(--color-surface);
+    padding: 1.15rem 1.5rem;
   }
 
   /* Code blocks */
   pre {
-    background: var(--color-surface);
-    border: 1px solid rgba(0, 255, 204, 0.2);
-    padding: 1rem;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+    padding: 1.25rem;
     overflow-x: auto;
-    margin: 1rem 0;
-    border-radius: 4px;
+    margin: 1.5rem 0;
+    border-radius: 10px;
   }
 
   code {
-    font-family: 'Share Tech Mono', monospace;
-    color: var(--color-accent);
+    font-family: var(--font-mono);
+    color: var(--color-sand);
   }
 
-  /* Responsive */
-  /* Hamburger / collapsible menu: small tablets and phones */
+  /* Responsive navigation */
   @media (max-width: 1024px) {
     .site-header nav {
       position: relative;
@@ -1212,9 +1158,9 @@ const keywords = [
       align-items: center;
       gap: 1.25rem;
       padding: 1.75rem 1.5rem;
-      background: var(--color-surface);
-      border-bottom: 1px solid var(--color-primary);
-      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5);
+      background: #181a20;
+      border-bottom: 1px solid var(--color-border-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
       z-index: 200;
     }
 
@@ -1227,15 +1173,13 @@ const keywords = [
     .nav-actions {
       flex-direction: column;
       align-items: center;
-      gap: 1.25rem;
+      gap: 1.1rem;
     }
 
     .search-shortcut {
       display: none;
     }
 
-    /* Language switcher lives in the bar on mobile (one tap, no hamburger);
-       hide the in-menu instance so it isn't duplicated. */
     .lang-switch--bar {
       display: block;
       margin-left: auto;
@@ -1246,27 +1190,27 @@ const keywords = [
   }
 
   @media (max-width: 768px) {
-    h1 {
-      font-size: 2rem;
-    }
-    h2 {
-      font-size: 1.5rem;
-    }
-
     .site-header nav {
-      padding: 1rem 1.5rem;
+      padding: 0.85rem 1.25rem;
     }
 
     .terminal-prompt {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
 
     main {
-      padding: 2rem 1rem;
+      padding: 1.75rem 1rem 3rem;
+    }
+
+    .back-to-top-button {
+      width: 40px;
+      height: 40px;
+      bottom: 1.25rem;
+      right: 1.25rem;
     }
 
     .site-footer {
-      padding: 0.5rem 2rem 6rem 2rem;
+      padding: 1.5rem 1.5rem 5rem;
     }
   }
 
@@ -1276,40 +1220,18 @@ const keywords = [
     }
 
     .terminal-prompt {
-      font-size: 0.7rem;
+      font-size: 0.76rem;
     }
 
     .site-footer {
-      padding: 0.5rem 1.5rem 7rem 1.5rem;
+      padding: 1.5rem 1rem 5.5rem;
     }
   }
 </style>
 
 <script>
   // Easter egg hint
-  console.log("🎮 Some say the old ways still work...");
-
-  // Random system messages
-  const messages = [
-    'AWS_DEPLOYMENT_COMPLETE',
-    'KUBERNETES_CLUSTER_SCALING',
-    'TERRAFORM_APPLY_SUCCESS',
-    'CI/CD_PIPELINE_RUNNING',
-    'DOCKER_CONTAINERS_HEALTHY',
-    'INFRASTRUCTURE_AS_CODE_ACTIVE',
-    'MONITORING_SYSTEMS_ONLINE',
-    'AUTOMATION_PROTOCOLS_ENGAGED'
-  ];
-
-  setInterval(() => {
-    const corruption = document.querySelector('.data-corruption');
-    if (corruption && Math.random() > 0.7) {
-      const spans = corruption.querySelectorAll('span');
-      const randomSpan = spans[Math.floor(Math.random() * spans.length)];
-      const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-      randomSpan.textContent = randomMessage;
-    }
-  }, 3000);
+  console.log("Some say the old ways still work...");
 
   // Konami Code easter egg
   const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -1322,19 +1244,12 @@ const keywords = [
       konamiIndex++;
 
       if (konamiIndex === konamiCode.length) {
-        // Success! Flash effect and redirect
         const body = document.body;
         body.style.transition = 'opacity 0.2s';
         body.style.opacity = '0.3';
 
-        setTimeout(() => {
-          body.style.opacity = '1';
-        }, 100);
-
-        setTimeout(() => {
-          body.style.opacity = '0.3';
-        }, 200);
-
+        setTimeout(() => { body.style.opacity = '1'; }, 100);
+        setTimeout(() => { body.style.opacity = '0.3'; }, 200);
         setTimeout(() => {
           body.style.opacity = '1';
           window.location.href = '/neural-link';
@@ -1354,22 +1269,18 @@ const keywords = [
   const searchInput = document.getElementById('search-input') as HTMLInputElement;
   const searchResults = document.getElementById('search-results');
 
-  // Get search data from data attribute
   const postsData = searchModal?.getAttribute('data-posts');
   const posts = postsData ? JSON.parse(postsData) : [];
 
-  // Open search modal
   function openSearch() {
     if (searchModal && searchInput) {
       searchModal.style.display = 'flex';
-      // Use setTimeout to ensure the modal is rendered before focusing
       setTimeout(() => {
         searchInput.focus();
       }, 10);
     }
   }
 
-  // Close search modal
   function closeSearchModal() {
     if (searchModal) {
       searchModal.style.display = 'none';
@@ -1379,7 +1290,6 @@ const keywords = [
     }
   }
 
-  // Search function
   function performSearch(query: string) {
     if (!query.trim()) {
       if (searchResults) searchResults.innerHTML = '';
@@ -1416,7 +1326,6 @@ const keywords = [
     }
   }
 
-  // Keyboard shortcut - Register with capture phase to prevent browser default
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Tab' && searchModal && searchModal.style.display !== 'none') {
       const controls = Array.from(searchModal.querySelectorAll<HTMLElement>('input, button, a[href]'));
@@ -1428,14 +1337,12 @@ const keywords = [
         e.preventDefault(); first.focus();
       }
     }
-    // Open search with "/" (unless typing in an input)
     if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
       e.preventDefault();
       openSearch();
       return;
     }
 
-    // Also support Ctrl+K or Cmd+K
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       e.stopPropagation();
@@ -1444,144 +1351,135 @@ const keywords = [
       return false;
     }
 
-    // Close on Escape
     if (e.key === 'Escape') {
       closeSearchModal();
     }
   }, { capture: true });
 
-  // Event listeners
   searchButton?.addEventListener('click', openSearch);
   closeSearch?.addEventListener('click', closeSearchModal);
 
-  // Search input handler
   searchInput?.addEventListener('input', (e) => {
     performSearch((e.target as HTMLInputElement).value);
   });
 
-  // Close when clicking outside modal
   searchModal?.addEventListener('click', (e) => {
     if (e.target === searchModal) {
       closeSearchModal();
     }
   });
 
-  // Matrix Rain Effect - Defer to not block initial render
+  // Subtle Totem-palette Matrix Rain — sparse, slow, edge-masked
   function initMatrixRain() {
-    // Respect reduced-motion: skip the animation entirely (a11y + Core Web Vitals)
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const canvas = document.getElementById('matrix-rain') as HTMLCanvasElement;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Cap the canvas backing resolution. The element is CSS-stretched to the full
-    // viewport, so the backing store can be much smaller and still cover the screen.
-    // Without this, a 4K display renders an 8.3M-pixel full-screen fillRect 20×/sec
-    // (≈90% CPU). The matrix is decorative (opacity 0.04) so low-res is invisible.
-    const MAX_W = 1600;
+    const MAX_W = 1440;
+    const colPitch = 28;
+    const fontSize = 12;
+    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF/<>{}[]'.split('');
+
+    // Totem keycap glyph weights: mostly dusty slate-teal, occasional warm sand, rare plum/coral
+    const pickColor = () => {
+      const r = Math.random();
+      if (r < 0.78) return '#5fa8aa'; // dusty sea-teal alpha
+      if (r < 0.91) return '#cec49e'; // warm sand highlight
+      if (r < 0.97) return '#a493be'; // smoky plum modifier
+      return '#df614f';               // rare coral thumb spark
+    };
+
     const sizeCanvas = () => {
       const scale = Math.min(1, MAX_W / window.innerWidth);
       canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
       canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
     };
 
-    // Set canvas size - batch read operation
     requestAnimationFrame(() => {
       sizeCanvas();
+      const makeDrops = (count: number) =>
+        Array.from({ length: count }, () => ({
+          y: Math.random() * -45,
+          speed: 0.45 + Math.random() * 0.45,
+          active: Math.random() < 0.65,
+        }));
 
-      // Matrix characters - katakana, latin letters, and numbers
-      const matrixChars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
-      const chars = matrixChars.split('');
+      let drops = makeDrops(Math.ceil(canvas.width / colPitch));
 
-      const fontSize = 14;
-      const columns = Math.floor(canvas.width / fontSize);
-
-      // Array to store y-position of each column
-      const drops: number[] = [];
-      for (let i = 0; i < columns; i++) {
-        drops[i] = Math.random() * -100; // Start at random heights
-      }
-
-      // Draw function
-      function draw() {
+      // Seed a few soft frames immediately so initial paint isn't completely blank
+      const step = () => {
         if (!ctx || !canvas) return;
-
-        // Fade effect - creates the trail
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+        // Fade existing glyphs to true alpha=0 so canvas never tints the page backdrop
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.font = `${fontSize}px 'JetBrains Mono', monospace`;
 
-        // Set text style
-        ctx.fillStyle = '#00ffcc'; // Your primary cyan color
-        ctx.font = `${fontSize}px 'Share Tech Mono', monospace`;
-
-        // Draw characters
         for (let i = 0; i < drops.length; i++) {
-          // Random character
-          const char = chars[Math.floor(Math.random() * chars.length)];
-          const x = i * fontSize;
-          const y = drops[i] * fontSize;
-
-          ctx.fillText(char, x, y);
-
-          // Reset drop to top randomly after it crosses the screen
-          if (y > canvas.height && Math.random() > 0.975) {
-            drops[i] = 0;
+          const d = drops[i];
+          if (!d.active) {
+            if (Math.random() > 0.992) {
+              d.active = true;
+              d.y = 0;
+            }
+            continue;
           }
 
-          // Move drop down
-          drops[i]++;
-        }
-      }
+          const x = i * colPitch + 6;
+          const y = Math.floor(d.y) * (fontSize + 6);
+          if (y >= 0 && y < canvas.height) {
+            ctx.fillStyle = pickColor();
+            ctx.fillText(chars[Math.floor(Math.random() * chars.length)], x, y);
+          }
 
-      // Animation loop — paused while the tab is hidden to stop background CPU churn
-      let interval: ReturnType<typeof setInterval> | null = setInterval(draw, 50);
+          d.y += d.speed;
+          if (y > canvas.height && Math.random() > 0.96) {
+            d.y = Math.random() * -20;
+            d.active = Math.random() < 0.6;
+          }
+        }
+      };
+
+      // Pre-warm subtle ambient trails so visitors see calm texture right away
+      for (let f = 0; f < 36; f++) step();
+
+      let interval: ReturnType<typeof setInterval> | null = setInterval(step, 95);
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           if (interval) { clearInterval(interval); interval = null; }
         } else if (!interval) {
-          interval = setInterval(draw, 50);
+          interval = setInterval(step, 95);
         }
       });
 
-      // Debounced resize handler to prevent forced reflows
       let resizeTimeout: ReturnType<typeof setTimeout>;
       window.addEventListener('resize', () => {
         clearTimeout(resizeTimeout);
         resizeTimeout = setTimeout(() => {
           requestAnimationFrame(() => {
             sizeCanvas();
-
-            // Recalculate columns
-            const newColumns = Math.floor(canvas.width / fontSize);
-            drops.length = newColumns;
-            for (let i = 0; i < newColumns; i++) {
-              if (drops[i] === undefined) {
-                drops[i] = Math.random() * -100;
-              }
-            }
+            drops = makeDrops(Math.ceil(canvas.width / colPitch));
           });
-        }, 150);
+        }, 180);
       });
 
-      // Clean up on page unload
       window.addEventListener('beforeunload', () => {
         if (interval) clearInterval(interval);
       });
-    }); // Close requestAnimationFrame
-  } // Close initMatrixRain function
-
-  // Defer matrix rain initialization until browser is idle
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(initMatrixRain, { timeout: 2000 });
-  } else {
-    // Fallback for browsers that don't support requestIdleCallback
-    setTimeout(initMatrixRain, 1000);
+    });
   }
 
-  // Mini Blackhole for nav
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(initMatrixRain, { timeout: 1200 });
+  } else {
+    setTimeout(initMatrixRain, 400);
+  }
+
+  // Mini Blackhole for Chatter nav pill — tuned to Totem plum & coral palette
   function initMiniBlackhole() {
     const canvas = document.getElementById('mini-blackhole') as HTMLCanvasElement;
     if (!canvas) return;
@@ -1618,30 +1516,27 @@ const keywords = [
         vec2 uv = v_uv;
         float dist = length(uv);
 
-        // Black hole center
         float hole = smoothstep(0.15, 0.1, dist);
 
-        // Accretion disk
-        float angle = atan(uv.y, uv.x) + u_time * 2.0;
+        float angle = atan(uv.y, uv.x) + u_time * 1.8;
         float disk = smoothstep(0.5, 0.2, dist) * smoothstep(0.1, 0.2, dist);
-        disk *= 0.5 + 0.5 * sin(angle * 3.0 + u_time * 4.0);
+        disk *= 0.5 + 0.5 * sin(angle * 3.0 + u_time * 3.5);
 
-        // Glow
-        float glow = 0.02 / (dist + 0.1);
+        float glow = 0.018 / (dist + 0.1);
 
-        // Colors - purple/pink gradient
+        // Totem smoky plum -> coral-red accretion disk
         vec3 diskColor = mix(
-          vec3(0.4, 0.3, 0.9),
-          vec3(0.9, 0.3, 0.8),
+          vec3(0.68, 0.60, 0.80),
+          vec3(0.88, 0.40, 0.32),
           0.5 + 0.5 * sin(angle + u_time)
         );
 
-        vec3 col = diskColor * disk * 1.5;
-        col += vec3(0.5, 0.3, 0.7) * glow;
-        col = mix(col, vec3(0.0), hole);
+        vec3 col = diskColor * disk * 1.45;
+        col += vec3(0.45, 0.72, 0.74) * glow;
+        col = mix(col, vec3(0.05, 0.05, 0.07), hole);
 
         float alpha = max(max(disk, glow * 0.5), hole);
-        gl_FragColor = vec4(col, alpha * 0.9);
+        gl_FragColor = vec4(col, alpha * 0.92);
       }
     `);
     gl.compileShader(fragmentShader);
@@ -1685,11 +1580,9 @@ const keywords = [
     }
 
     if (reducedMotion) {
-      // One static frame — no continuous loop
       drawFrame();
     } else {
       loop();
-      // Pause the render loop while the tab is hidden
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           running = false;
@@ -1702,8 +1595,7 @@ const keywords = [
     }
   }
 
-  // Init mini blackhole after a short delay
-  setTimeout(initMiniBlackhole, 500);
+  setTimeout(initMiniBlackhole, 300);
 
   // Mobile hamburger menu
   const navEl = document.querySelector('.site-header nav');
@@ -1718,9 +1610,7 @@ const keywords = [
       e.stopPropagation();
       setOpen(!navEl.classList.contains('open'));
     });
-    // Close when a menu link is tapped
     navMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
-    // Close on Escape or outside click
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
     document.addEventListener('click', (e) => {
       if (navEl.classList.contains('open') && !navEl.contains(e.target as Node)) setOpen(false);

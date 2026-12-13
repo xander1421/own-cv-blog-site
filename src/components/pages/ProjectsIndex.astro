@@ -73,23 +73,23 @@ const projects = [
                     </radialGradient>
                     <radialGradient id="bh-photon-glow2" cx="50%" cy="50%" r="50%">
                       <stop offset="60%" stop-color="transparent"/>
-                      <stop offset="75%" stop-color="rgba(240,147,251,0.3)"/>
-                      <stop offset="90%" stop-color="rgba(118,75,162,0.5)"/>
+                      <stop offset="75%" stop-color="rgba(223,97,79,0.32)"/>
+                      <stop offset="90%" stop-color="rgba(110,94,132,0.5)"/>
                       <stop offset="100%" stop-color="transparent"/>
                     </radialGradient>
                     <linearGradient id="bh-disk-front2" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#f093fb"/>
-                      <stop offset="20%" stop-color="#ec4899"/>
-                      <stop offset="50%" stop-color="#a855f7"/>
-                      <stop offset="80%" stop-color="#667eea"/>
-                      <stop offset="100%" stop-color="#764ba2"/>
+                      <stop offset="0%" stop-color="#df614f"/>
+                      <stop offset="25%" stop-color="#ec7564"/>
+                      <stop offset="55%" stop-color="#b6a6cd"/>
+                      <stop offset="85%" stop-color="#72bec0"/>
+                      <stop offset="100%" stop-color="#534966"/>
                     </linearGradient>
                     <linearGradient id="bh-lensed-top2" x1="0%" y1="100%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#764ba2" stop-opacity="0.2"/>
-                      <stop offset="30%" stop-color="#f093fb" stop-opacity="0.9"/>
-                      <stop offset="50%" stop-color="#ec4899" stop-opacity="1"/>
-                      <stop offset="70%" stop-color="#f093fb" stop-opacity="0.9"/>
-                      <stop offset="100%" stop-color="#667eea" stop-opacity="0.2"/>
+                      <stop offset="0%" stop-color="#534966" stop-opacity="0.25"/>
+                      <stop offset="30%" stop-color="#b6a6cd" stop-opacity="0.9"/>
+                      <stop offset="50%" stop-color="#df614f" stop-opacity="1"/>
+                      <stop offset="70%" stop-color="#72bec0" stop-opacity="0.9"/>
+                      <stop offset="100%" stop-color="#534966" stop-opacity="0.25"/>
                     </linearGradient>
                     <filter id="bh-glow-strong2" x="-50%" y="-50%" width="200%" height="200%">
                       <feGaussianBlur stdDeviation="2" result="blur"/>
@@ -206,72 +206,78 @@ const projects = [
 
 <style>
   .projects-container {
-    max-width: 900px;
+    max-width: 880px;
     margin: 0 auto;
-    padding: 2rem 1.5rem;
+    padding: 1rem 1rem 2rem;
   }
 
   .projects-header {
-    text-align: center;
-    margin-bottom: 4rem;
-    padding-bottom: 2.5rem;
-    border-bottom: 2px solid rgba(0, 255, 204, 0.2);
+    text-align: left;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .projects-header h1 {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    color: var(--color-primary);
+    font-size: clamp(2.25rem, 4.5vw, 3rem);
+    margin-bottom: 0.75rem;
+    color: var(--color-text);
   }
 
   .subtitle {
-    font-size: 1.2rem;
-    color: var(--color-text-dim);
-    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    margin: 0;
   }
 
   .projects-grid {
     display: grid;
-    gap: 2.5rem;
+    gap: 1.75rem;
   }
 
   .project-card {
-    background: rgba(18, 18, 18, 0.5);
-    border: 2px solid rgba(0, 255, 204, 0.15);
-    border-left: 4px solid var(--color-primary);
-    padding: 2.5rem;
-    transition: all 0.3s ease;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 2rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
     position: relative;
     overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
   .project-card:hover {
-    border-color: var(--color-primary);
-    background: rgba(18, 18, 18, 0.7);
-    transform: translateX(5px);
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    transform: translateY(-2px);
   }
 
   .project-header {
     display: flex;
     align-items: center;
     gap: 1rem;
-    margin-bottom: 1.2rem;
+    margin-bottom: 1.15rem;
   }
 
   .project-icon {
     flex-shrink: 0;
-    opacity: 0.9;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
   }
 
   .project-icon.youtube {
-    color: #ff0000;
+    color: var(--color-coral);
   }
 
   .project-icon.spotify {
-    color: #1db954;
+    color: var(--color-primary);
   }
 
   .project-icon.book {
@@ -279,34 +285,37 @@ const projects = [
   }
 
   .project-icon.blackhole {
-    color: #a78bfa;
-  }
-
-  .project-card:hover .project-icon {
-    opacity: 1;
+    color: var(--color-plum-text);
+    border-color: var(--color-border-plum);
+    background: var(--color-plum-surface);
   }
 
   .project-title {
-    font-size: 1.8rem;
+    font-size: 1.55rem;
     margin: 0;
-    color: var(--color-primary);
-    line-height: 1.3;
+    color: var(--color-text);
+    line-height: 1.25;
   }
 
   .project-description {
-    color: var(--color-text-dim);
+    color: var(--color-text-secondary);
     line-height: 1.7;
-    margin-bottom: 1.5rem;
-    font-size: 1.05rem;
+    margin-bottom: 1.4rem;
+    font-size: 1rem;
   }
 
   .project-stats-wrap {
     margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
   }
 
   .project-stats-asof {
-    margin: 0.5rem 0 0;
-    font-size: 0.7rem;
+    margin: 0.45rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
     color: var(--color-text-dim);
   }
 
@@ -316,7 +325,7 @@ const projects = [
     margin: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
+    gap: 0.85rem 1.75rem;
   }
 
   .project-stats li {
@@ -325,9 +334,11 @@ const projects = [
   }
 
   .project-stats strong {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 1.4rem;
-    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 1.3rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-sand);
   }
 
   .project-stats span {
@@ -338,113 +349,81 @@ const projects = [
   .project-tech {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-bottom: 2rem;
+    gap: 0.5rem;
+    margin-bottom: 1.75rem;
   }
 
   .tech-tag {
-    padding: 0.3rem 0.8rem;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.75rem;
-    letter-spacing: 0.03em;
-    transition: all 0.3s ease;
+    padding: 0.28rem 0.68rem;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
   }
 
-  .tag-0 {
-    background: rgba(0, 255, 204, 0.08);
-    border: 1px solid rgba(0, 255, 204, 0.3);
-    color: #00ffcc;
-  }
-
-  .tag-1 {
-    background: rgba(255, 0, 110, 0.08);
-    border: 1px solid rgba(255, 0, 110, 0.3);
-    color: #ff006e;
-  }
-
-  .tag-2 {
-    background: rgba(255, 183, 0, 0.08);
-    border: 1px solid rgba(255, 183, 0, 0.3);
-    color: #ffb700;
-  }
-
-  .tag-3 {
-    background: rgba(168, 85, 247, 0.08);
-    border: 1px solid rgba(168, 85, 247, 0.3);
-    color: #b580ff;
-  }
-
-  .tag-4 {
-    background: rgba(0, 191, 255, 0.08);
-    border: 1px solid rgba(0, 191, 255, 0.3);
-    color: #00bfff;
-  }
+  .tag-0 { background: var(--tag-0-bg); border: 1px solid var(--tag-0-border); color: var(--tag-0-fg); }
+  .tag-1 { background: var(--tag-1-bg); border: 1px solid var(--tag-1-border); color: var(--tag-1-fg); }
+  .tag-2 { background: var(--tag-2-bg); border: 1px solid var(--tag-2-border); color: var(--tag-2-fg); }
+  .tag-3 { background: var(--tag-3-bg); border: 1px solid var(--tag-3-border); color: var(--tag-3-fg); }
+  .tag-4 { background: var(--tag-4-bg); border: 1px solid var(--tag-4-border); color: var(--tag-4-fg); }
 
   .project-links {
     display: flex;
-    gap: 1rem;
+    gap: 0.85rem;
     flex-wrap: wrap;
   }
 
   .project-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.95rem;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 500;
     text-decoration: none;
-    padding: 0.6rem 1.2rem;
+    padding: 0.58rem 1.1rem;
     border: 1px solid;
-    transition: all 0.3s ease;
+    border-radius: 8px;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
   }
 
   .github-link {
-    color: var(--color-text);
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-text-secondary);
+    border-color: var(--color-border);
+    background: var(--color-bg-inset);
   }
 
   .github-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.4);
-    transform: translateY(-2px);
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+    border-color: var(--color-border-strong);
+    transform: translateY(-1px);
   }
 
   .live-link {
     color: var(--color-primary);
-    border-color: rgba(0, 255, 204, 0.3);
-    background: rgba(0, 255, 204, 0.05);
+    border-color: var(--color-border-strong);
+    background: var(--tag-0-bg);
   }
 
   .live-link:hover {
-    background: rgba(0, 255, 204, 0.15);
+    background: var(--color-primary);
     border-color: var(--color-primary);
-    transform: translateY(-2px);
+    color: var(--color-primary-ink);
+    transform: translateY(-1px);
   }
 
   @media (max-width: 768px) {
     .projects-container {
-      padding: 1.5rem 1rem;
-    }
-
-    .projects-header h1 {
-      font-size: 2.5rem;
-    }
-
-    .subtitle {
-      font-size: 1.1rem;
+      padding: 0.5rem 0.25rem 1.5rem;
     }
 
     .project-title {
-      font-size: 1.5rem;
+      font-size: 1.38rem;
     }
 
     .project-card {
-      padding: 2rem 1.5rem;
-    }
-
-    .project-card:hover {
-      transform: translateX(3px);
+      padding: 1.5rem;
     }
 
     .project-links {
