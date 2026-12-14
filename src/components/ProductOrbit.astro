@@ -43,34 +43,8 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
 <section id="orbit" aria-label={title}>
   <div class="sky" role="toolbar" aria-label={title}>
-    <svg class="tracks" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="orbit-grad-warm" x1="0%" y1="50%" x2="100%" y2="50%">
-          <stop offset="0%" stop-color="#ffaa5c" stop-opacity="0.32" />
-          <stop offset="45%" stop-color="#df614f" stop-opacity="0.20" />
-          <stop offset="100%" stop-color="#72bec0" stop-opacity="0.24" />
-        </linearGradient>
-        <linearGradient id="orbit-grad-teal" x1="0%" y1="50%" x2="100%" y2="50%">
-          <stop offset="0%" stop-color="#df614f" stop-opacity="0.16" />
-          <stop offset="55%" stop-color="#72bec0" stop-opacity="0.22" />
-          <stop offset="100%" stop-color="#72bec0" stop-opacity="0.12" />
-        </linearGradient>
-        <radialGradient id="bh-hole-fade">
-          <stop offset="0%" stop-color="black" />
-          <stop offset="82%" stop-color="black" />
-          <stop offset="100%" stop-color="white" />
-        </radialGradient>
-        <mask id="bh-track-mask" maskUnits="userSpaceOnUse" x="-800" y="-800" width="1600" height="1600">
-          <rect x="-800" y="-800" width="1600" height="1600" fill="white" />
-          <circle class="track-mask-hole" cx="0" cy="0" r="112" fill="url(#bh-hole-fade)" />
-        </mask>
-      </defs>
-      <g class="tracks-group" mask="url(#bh-track-mask)">
-        <polygon class="track-el track-0" fill="none" stroke="url(#orbit-grad-teal)" stroke-width="1" />
-        <polygon class="track-el track-1" fill="none" stroke="url(#orbit-grad-warm)" stroke-width="1.15" />
-        <polygon class="track-el track-2" fill="none" stroke="url(#orbit-grad-teal)" stroke-width="1" stroke-dasharray="3 6" />
-      </g>
-    </svg>
+    <canvas class="orrery-back" aria-hidden="true"></canvas>
+    <canvas class="orrery-front" aria-hidden="true"></canvas>
     <canvas class="planets-gl" aria-hidden="true"></canvas>
 
     {products.map((product) => {
@@ -222,6 +196,13 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
 <script>
   import { ScultaPlanetRenderer, type PlanetRenderItem, type ImpactRing } from '../scripts/scultaPlanets';
+  import {
+    OrreryMechanismRenderer,
+    projectOrreryPoint,
+    RING_HEIGHT_FACTORS,
+    type OrreryArmTarget,
+    type OrreryCamera,
+  } from '../scripts/orreryMechanism';
 
   (() => {
     const hero = document.getElementById('hero') as (HTMLElement & {
@@ -246,25 +227,20 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     const sky = orbit.querySelector<HTMLElement>('.sky')!;
     const bhCanvas = document.getElementById('bh-canvas') as HTMLCanvasElement | null;
+    const orreryBackCanvas = orbit.querySelector<HTMLCanvasElement>('.orrery-back')!;
+    const orreryFrontCanvas = orbit.querySelector<HTMLCanvasElement>('.orrery-front')!;
     const planetsCanvas = orbit.querySelector<HTMLCanvasElement>('.planets-gl')!;
     const resetBtn = document.getElementById('reset-orbits') as HTMLButtonElement | null;
-    const tracksSvg = orbit.querySelector<SVGSVGElement>('.tracks')!;
-    const tracksGroup = orbit.querySelector<SVGGElement>('.tracks-group')!;
-    const trackMaskHole = orbit.querySelector<SVGCircleElement>('.track-mask-hole')!;
-    const trackEls = [
-      orbit.querySelector<SVGPolygonElement>('.track-0')!,
-      orbit.querySelector<SVGPolygonElement>('.track-1')!,
-      orbit.querySelector<SVGPolygonElement>('.track-2')!,
-    ];
     const planets = Array.from(orbit.querySelectorAll<HTMLButtonElement>('.planet'));
     const card = orbit.querySelector<HTMLElement>('.views')!;
     const views = Array.from(card.querySelectorAll<HTMLElement>('section'));
     const motionBtn = orbit.querySelector<HTMLButtonElement>('.motion')!;
 
-    // Portal full-viewport WebGL2 planet overlay + planet icon layer + preview card + reset button to body
-    // so icons always sit cleanly above the photoreal WebGL planets AND dragged/smashed planets can fly
-    // and collide freely across the ENTIRE web page.
+    // Mount full-hero clockwork mechanism layer inside #hero (zero clipping at .sky edges, behind hero text)
+    // and portal full-viewport WebGL2 planets + front brass horizon lip + interactive icon layer to body.
+    hero.appendChild(orreryBackCanvas);
     document.body.appendChild(planetsCanvas);
+    document.body.appendChild(orreryFrontCanvas);
     const planetLayer = document.createElement('div');
     planetLayer.className = 'planets-free-layer';
     document.body.appendChild(planetLayer);
@@ -276,24 +252,18 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     document.body.appendChild(card);
     if (resetBtn) document.body.appendChild(resetBtn);
 
+    const orreryRenderer = new OrreryMechanismRenderer(orreryBackCanvas, orreryFrontCanvas);
+
     const sync = (hero.__bhSync ??= {});
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = reducedMotionQuery.matches;
 
-    const RING_FACTORS_DESKTOP = [0.74, 0.87, 1.0];
-    const RING_FACTORS_MOBILE  = [0.74, 0.87, 1.0];
-    // Single phase-locked orbital angular velocity keeps all 6 planets at exact 60-degree spacing forever
+    const RING_FACTORS_DESKTOP = [0.68, 0.86, 1.04];
+    const RING_FACTORS_MOBILE  = [0.68, 0.86, 1.04];
+    // Single phase-locked orbital angular velocity keeps all 6 planets & brass arms at exact 60-degree spacing forever
     const ORBIT_SPEED = 0.165;
-    const BASE_ROLL_RAD = -0.22;
+    const BASE_ROLL_RAD = 0.0;
     const TAU = Math.PI * 2;
-    const TRACK_SEGMENTS = 72;
-    const TRACK_COS = new Float64Array(TRACK_SEGMENTS);
-    const TRACK_SIN = new Float64Array(TRACK_SEGMENTS);
-    for (let k = 0; k < TRACK_SEGMENTS; k++) {
-      const a = (k / TRACK_SEGMENTS) * TAU;
-      TRACK_COS[k] = Math.cos(a);
-      TRACK_SIN[k] = Math.sin(a);
-    }
 
     interface PlanetPhysSpec {
       mass: number;
@@ -536,24 +506,23 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       isMobile = heroRect.width <= 900;
 
       cxSky = skyW * 0.5;
-      cySky = skyH * 0.5;
+      cySky = skyH * (isMobile ? 0.39 : 0.40);
       cxHero = skyRect.left - heroRect.left + cxSky;
       cyHero = skyRect.top - heroRect.top + cySky;
 
       if (isMobile) {
-        maxRingR = Math.max(106, Math.min(skyW * 0.45 - 16, skyH * 0.43));
-        shadowR = Math.min(maxRingR * 0.35, 50);
+        maxRingR = Math.max(96, Math.min(skyW * 0.36, skyH * 0.36));
+        shadowR = Math.min(maxRingR * 0.35, 44);
       } else {
-        const rightAvail = Math.max(180, heroRect.width - cxHero - 34);
-        const leftAvail = Math.max(180, cxSky - 16);
-        const horizBound = Math.min(rightAvail, leftAvail + 44);
-        const vertBound = Math.max(170, heroRect.height * 0.43);
-        maxRingR = Math.min(horizBound, vertBound * 1.18, 264);
-        shadowR = Math.max(66, Math.min(maxRingR * 0.34, heroRect.height * 0.135, 90));
+        const rightAvail = Math.max(160, (heroRect.width - cxHero - 24) / 1.36);
+        const leftAvail = Math.max(160, (cxSky + 40) / 1.36);
+        const horizBound = Math.min(rightAvail, leftAvail);
+        const vertBound = Math.max(150, heroRect.height * 0.36);
+        maxRingR = Math.min(horizBound, vertBound * 1.15, 224);
+        shadowR = Math.max(60, Math.min(maxRingR * 0.35, heroRect.height * 0.125, 82));
       }
 
-      tracksSvg.setAttribute('viewBox', `0 0 ${skyW} ${skyH}`);
-      trackMaskHole.setAttribute('r', (shadowR * 0.86).toFixed(1));
+      orreryRenderer.resize(heroRect.width, heroRect.height, vpW, vpH);
       sync.resize?.();
     }
 
@@ -585,7 +554,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       }
 
       const sunVisible = sunVpY > -shadowR * 1.2 && sunVpY < vpH + shadowR * 1.2;
-      const sunColR = shadowR * 0.88;
+      const sunColR = shadowR * 0.68;
 
       // Integrate free & returning planets + wall bounces + solar bounce
       for (let i = 0; i < planetStates.length; i++) {
@@ -835,71 +804,90 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       }
 
       const skyRect = skyRectNow;
+      const heroRectNow = hero!.getBoundingClientRect();
       const sunVpX = skyRect.left + cxSky;
       const sunVpY = skyRect.top + cySky;
 
-      const roll = BASE_ROLL_RAD + tiltX * 0.025;
+      const roll = BASE_ROLL_RAD + tiltX * 0.018;
       const cosRoll = Math.cos(roll);
       const sinRoll = Math.sin(roll);
-      const baseInc = 0.46 + tiltY * 0.055 + pauseLift * 0.32;
+      const baseInc = 0.35 + tiltY * 0.045 + pauseLift * 0.24;
       const sinInc = Math.sin(baseInc);
       const cosInc = Math.cos(baseInc);
       const camD = shadowR * 14.0;
 
       const ringFactors = isMobile ? RING_FACTORS_MOBILE : RING_FACTORS_DESKTOP;
-      // Project SVG orbit tracks through the exact same 3D perspective camera as the planets
-      tracksGroup.setAttribute('transform', `translate(${cxSky.toFixed(1)}, ${cySky.toFixed(1)})`);
-      for (let rIdx = 0; rIdx < 3; rIdx++) {
-        const ringR = maxRingR * ringFactors[rIdx];
-        let pts = '';
-        for (let k = 0; k < TRACK_SEGMENTS; k++) {
-          const xr = ringR * TRACK_COS[k];
-          const zr = ringR * TRACK_SIN[k];
-          const y1 = zr * sinInc;
-          const z1 = zr * cosInc;
-          const sx = xr * cosRoll - y1 * sinRoll;
-          const sy = xr * sinRoll + y1 * cosRoll;
-          const persp = camD / Math.max(camD - z1, shadowR * 4);
-          pts += `${(sx * persp).toFixed(1)},${(sy * persp).toFixed(1)} `;
-        }
-        trackEls[rIdx].setAttribute('points', pts.trim());
-      }
+      const backCam: OrreryCamera = {
+        cx: cxHero,
+        cy: cyHero,
+        shadowR,
+        maxRingR,
+        sinInc,
+        cosInc,
+        sinRoll,
+        cosRoll,
+        camD,
+        isMobile,
+      };
+      const frontCam: OrreryCamera = {
+        ...backCam,
+        cx: sunVpX,
+        cy: sunVpY,
+      };
 
       const btnSize = isMobile ? 54 : 66;
       const halfBtn = btnSize * 0.5;
-      const baseRadiusPx = isMobile ? 28 : 37;
+      const baseRadiusPx = isMobile ? 26 : 34;
 
       // Advance shared phase-locked orbital angle (wrapped in [0, 2pi) -> zero drift forever)
       const dOrbit = dt * ORBIT_SPEED * orbitSpeedMult + spinStep;
       orbitPhase = (((orbitPhase + dOrbit) % TAU) + TAU) % TAU;
       spinTotal += dOrbit;
 
-      // 1. Update orbital positions for every planet (also used as return targets)
+      // 1. Update orbital positions for every planet & brass cantilevered arm tip using the EXACT shared 3D projection
+      const armTargets: OrreryArmTarget[] = [];
       for (let i = 0; i < planetStates.length; i++) {
         const st = planetStates[i];
         st.angle = (((st.basePhase + orbitPhase) % TAU) + TAU) % TAU;
 
         const ringR = maxRingR * ringFactors[st.ring];
+        const planetH = RING_HEIGHT_FACTORS[st.ring] * shadowR;
         const xr = ringR * Math.cos(st.angle);
         const zr = ringR * Math.sin(st.angle);
 
-        const y1 = zr * sinInc;
-        const z1 = zr * cosInc;
-
-        const sx = xr * cosRoll - y1 * sinRoll;
-        const sy = xr * sinRoll + y1 * cosRoll;
-
-        const persp = camD / Math.max(camD - z1, shadowR * 4);
-        const px = cxSky + sx * persp;
-        const py = cySky + sy * persp;
-        const zNorm = z1 / Math.max(ringR, 1);
+        const proj = projectOrreryPoint(xr, planetH, zr, frontCam);
+        const zNorm = proj.z / Math.max(ringR, 1);
 
         const isExpanded = active === i;
-        st.orbitX = skyRect.left + px;
-        st.orbitY = skyRect.top + py;
-        st.orbitScale = isExpanded ? Math.max(1.12, persp * 1.08) : persp;
-        st.orbitZ1 = z1;
+        st.orbitX = proj.x;
+        st.orbitY = proj.y;
+        st.orbitScale = isExpanded ? Math.max(1.12, proj.persp * 1.08) : proj.persp;
+        st.orbitZ1 = proj.z;
         st.orbitZNorm = zNorm;
+
+        armTargets.push({
+          ring: st.ring,
+          angle: st.angle,
+          ringR,
+          planetH,
+          planetRadius: baseRadiusPx * st.colMult,
+          attached: st.mode === 'orbit',
+          accent: (st.el.dataset.accent as 'teal' | 'coral' | 'sand') || 'teal',
+        });
+      }
+
+      // Render 3D Brass & Sapphire Clockwork Orrery (back gears/plinth/arms + front brass horizon rim)
+      if (!offscreen) {
+        orreryRenderer.render(
+          backCam,
+          frontCam,
+          { left: heroRectNow.left, top: heroRectNow.top, width: heroRectNow.width, height: heroRectNow.height },
+          armTargets,
+          spinTotal,
+          bhTime,
+        );
+      } else {
+        orreryRenderer.clearFront();
       }
 
       // 2. Step full-page billiard physics & collisions
@@ -957,14 +945,14 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
             const localCx = (cxSky - px) / scale + halfBtn;
             const localCy = (cySky - py) / scale + halfBtn;
-            const rInner = (shadowR * 0.85) / scale;
-            const rOuter = (shadowR * 0.96) / scale;
+            const rInner = (shadowR * 0.65) / scale;
+            const rOuter = (shadowR * 0.74) / scale;
             const mask = `radial-gradient(circle at ${localCx.toFixed(1)}px ${localCy.toFixed(1)}px, transparent 0px, transparent ${rInner.toFixed(1)}px, rgba(0,0,0,0.65) ${((rInner + rOuter) * 0.5).toFixed(1)}px, black ${rOuter.toFixed(1)}px)`;
             st.el.style.maskImage = mask;
             st.el.style.webkitMaskImage = mask;
 
             const distFromHole = Math.hypot(px - cxSky, py - cySky);
-            st.el.style.pointerEvents = distFromHole < shadowR * 0.85 ? 'none' : 'auto';
+            st.el.style.pointerEvents = distFromHole < shadowR * 0.66 ? 'none' : 'auto';
           }
 
           // Only draw orbiting planets when hero is visible on screen
@@ -1017,7 +1005,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         color: imp.color,
       }));
 
-      planetRenderer.render(renderItems, sunVpX, sunVpY, shadowR, isMobile, undefined, impactPayload);
+      planetRenderer.render(renderItems, sunVpX, sunVpY, shadowR * 0.76, isMobile, undefined, impactPayload);
 
       if (active >= 0) {
         positionCard();
@@ -1417,25 +1405,32 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         const skyRect = sky.getBoundingClientRect();
         const sunX = skyRect.left + cxSky;
         const sunY = skyRect.top + cySky;
-        const roll = BASE_ROLL_RAD + tiltX * 0.025;
+        const roll = BASE_ROLL_RAD + tiltX * 0.018;
         const cosRoll = Math.cos(roll);
         const sinRoll = Math.sin(roll);
-        const baseInc = 0.46 + tiltY * 0.055 + pauseLift * 0.32;
+        const baseInc = 0.35 + tiltY * 0.045 + pauseLift * 0.24;
         const sinInc = Math.sin(baseInc);
         const cosInc = Math.cos(baseInc);
         const camD = shadowR * 14.0;
         const ringFactors = isMobile ? RING_FACTORS_MOBILE : RING_FACTORS_DESKTOP;
+        const snapCam: OrreryCamera = {
+          cx: sunX,
+          cy: sunY,
+          shadowR,
+          maxRingR,
+          sinInc,
+          cosInc,
+          sinRoll,
+          cosRoll,
+          camD,
+          isMobile,
+        };
         const list = planetStates.map((st) => {
           const ringR = maxRingR * ringFactors[st.ring];
+          const planetH = RING_HEIGHT_FACTORS[st.ring] * shadowR;
           const xr = ringR * Math.cos(st.angle);
           const zr = ringR * Math.sin(st.angle);
-          const y1 = zr * sinInc;
-          const z1 = zr * cosInc;
-          const sx = xr * cosRoll - y1 * sinRoll;
-          const sy = xr * sinRoll + y1 * cosRoll;
-          const persp = camD / Math.max(camD - z1, shadowR * 4);
-          const expX = skyRect.left + cxSky + sx * persp;
-          const expY = skyRect.top + cySky + sy * persp;
+          const proj = projectOrreryPoint(xr, planetH, zr, snapCam);
           return {
             icon: st.icon,
             ring: st.ring,
@@ -1443,7 +1438,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
             x: st.orbitX,
             y: st.orbitY,
             z1: st.orbitZ1,
-            trackErrPx: Math.hypot(st.orbitX - expX, st.orbitY - expY),
+            trackErrPx: Math.hypot(st.orbitX - proj.x, st.orbitY - proj.y),
           };
         });
         let minPairDistPx = Infinity;
@@ -1452,7 +1447,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
             minPairDistPx = Math.min(minPairDistPx, Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y));
           }
         }
-        return { bhTime, orbitPhase, sun: { x: sunX, y: sunY, r: shadowR * 0.88 }, planets: list, minPairDistPx };
+        return { bhTime, orbitPhase, sun: { x: sunX, y: sunY, r: shadowR * 0.68 }, planets: list, minPairDistPx };
       },
     };
 
@@ -1501,14 +1496,22 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     cursor: grabbing;
   }
 
-  .tracks {
+  :global(.orrery-back) {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    overflow: visible;
-    z-index: 1;
+    z-index: 2;
+  }
+
+  :global(.orrery-front) {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 108;
   }
 
   .planets-gl {
@@ -1517,7 +1520,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     width: 100vw;
     height: 100vh;
     pointer-events: none;
-    z-index: 108;
+    z-index: 107;
   }
 
   :global(.planets-free-layer) {

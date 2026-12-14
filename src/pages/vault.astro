@@ -9,7 +9,7 @@ const pageSchema = {
   applicationCategory: 'GameApplication',
   operatingSystem: 'Web',
   description:
-    'Earn points playing Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, and Kayber 3D to open chests and mint post-quantum NIST FIPS 204 ML-DSA-65 + Ed25519 signed Mega Skin NFTs.',
+    'Inspect 11 pure-Rust WebGL2 Mega Skins live in 3D, earn points across 5 games, and mint NIST FIPS 204 ML-DSA-65 post-quantum NFTs.',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: {
     '@type': 'Person',
@@ -20,302 +20,371 @@ const pageSchema = {
 ---
 
 <BaseLayout
-  title="Mega Skin Chests & Post-Quantum NFT Vault"
-  description="Earn points in Tetris 3D, Racing, Snake, Bowling, and Kayber to open chests and mint FIPS 204 ML-DSA-65 post-quantum signed 3D Mega Skin NFTs."
+  title="Mega Skin Vault — Post-Quantum NFTs"
+  description="Inspect 11 pure-Rust WebGL2 Mega Skins live in 3D, earn points across 5 games, and mint NIST FIPS 204 ML-DSA-65 post-quantum NFTs."
 >
   <script is:inline type="application/ld+json" set:html={JSON.stringify(pageSchema)} />
 
-  <div class="vault-page">
+  <div class="fv-page">
     <!-- Unified Arcade Route Strip -->
-    <nav class="arcade-strip" aria-label="Arcade & Vault Navigation">
-      <a href="/kayber/" class="strip-tab">Kayber 3D</a>
-      <a href="/classic" class="strip-tab">Classic 9999</a>
-      <a href="/tetris" class="strip-tab">Tetris 100k</a>
-      <a href="/racing" class="strip-tab">Racing 3D</a>
-      <a href="/snake" class="strip-tab">Snake 3D</a>
-      <a href="/bowling" class="strip-tab">Bowling 3D</a>
-      <a href="/benchmarks" class="strip-tab">AI Bench</a>
-      <a href="/vault" class="strip-tab strip-tab--active" aria-current="page">⬡ Chests &amp; NFT Vault</a>
+    <nav class="fv-nav" aria-label="Arcade & Vault Navigation">
+      <a href="/kayber/" class="fv-nav-link">Kayber 3D</a>
+      <a href="/classic" class="fv-nav-link">Classic 9999</a>
+      <a href="/tetris" class="fv-nav-link">Tetris 100k</a>
+      <a href="/racing" class="fv-nav-link">Racing 3D</a>
+      <a href="/snake" class="fv-nav-link">Snake 3D</a>
+      <a href="/bowling" class="fv-nav-link">Bowling 3D</a>
+      <a href="/benchmarks" class="fv-nav-link">AI Bench</a>
+      <a href="/vault" class="fv-nav-link fv-nav-link--active" aria-current="page">NFT Vault</a>
     </nav>
 
-    <!-- Hero Wallet + Balance Summary -->
-    <header class="vault-hero">
-      <div class="vault-hero-left">
-        <div class="pq-badge">
-          <span class="pq-dot" aria-hidden="true"></span>
-          <span>POST-QUANTUM · NIST FIPS 204 ML-DSA-65 + ED25519</span>
-        </div>
-        <h1>Mega Skin Chests &amp; Post-Quantum NFT Vault</h1>
-        <p class="vault-lead">
-          Play any of our 5 pure-Rust WebGL2 games to bank Arcade Points. Open chests to mint
-          serialized ERC-721 Mega Skins signed with <strong>NIST FIPS 204 ML-DSA-65 (3,309-byte lattice signature)</strong> + Ed25519,
-          and equip them live across every 3D engine.
+    <!-- Precision Ledger Bar -->
+    <header class="fv-ledger" aria-label="Vault balance and status">
+      <div class="fv-ledger-title">
+        <h1>Hardware Foundry &amp; NFT Vault</h1>
+        <p class="fv-ledger-sub">
+          Play any of 5 Rust WebGL2 games to bank points, unlock achievements, and mint NIST FIPS 204 ML-DSA-65 signed 3D skins.
         </p>
-        <div class="earn-pills" aria-label="Play games to earn points">
-          <a href="/tetris" class="earn-pill"><strong>Tetris 3D</strong><span>15–400 pts</span></a>
-          <a href="/racing" class="earn-pill"><strong>Racing 3D</strong><span>15–400 pts</span></a>
-          <a href="/snake" class="earn-pill"><strong>Snake 3D</strong><span>15–400 pts</span></a>
-          <a href="/bowling" class="earn-pill"><strong>Bowling 3D</strong><span>25–450 pts</span></a>
-          <a href="/kayber/" class="earn-pill"><strong>Kayber 3D</strong><span>15–250 pts</span></a>
+      </div>
+
+      <div class="fv-ledger-metrics">
+        <div class="fv-metric fv-metric--points">
+          <span class="fv-metric-label">Saved Points</span>
+          <strong class="fv-metric-val"><span id="v-points">0</span> <small>pts</small></strong>
+        </div>
+        <div class="fv-metric">
+          <span class="fv-metric-label">Lifetime</span>
+          <strong class="fv-metric-val" id="v-lifetime">0</strong>
+        </div>
+        <div class="fv-metric">
+          <span class="fv-metric-label">Certificates</span>
+          <strong class="fv-metric-val" id="v-nft-count">0</strong>
+        </div>
+        <div class="fv-metric fv-metric--equipped">
+          <span class="fv-metric-label">Equipped Finish</span>
+          <div class="fv-equipped-row">
+            <strong id="v-equipped-name">Classic Graphite</strong>
+            <button type="button" class="fv-link-btn" id="v-unequip-btn" hidden>Reset</button>
+          </div>
         </div>
       </div>
 
-      <aside class="wallet-card" aria-label="Vault balance and account status">
-        <div class="wallet-top">
-          <span class="wallet-label">SAVED POINTS</span>
-          <span class="wallet-mode" id="v-mode-badge">Loading…</span>
+      <div class="fv-ledger-foot">
+        <div class="fv-earn-strip" aria-label="Play games to earn points">
+          <span class="fv-earn-label">Earn points:</span>
+          <a href="/tetris">Tetris <span>15–400</span></a>
+          <a href="/bowling">Bowling <span>25–450</span></a>
+          <a href="/racing">Racing <span>15–400</span></a>
+          <a href="/snake">Snake <span>15–400</span></a>
+          <a href="/kayber/">Kayber <span>15–250</span></a>
         </div>
-        <div class="wallet-points-row">
-          <span class="wallet-hex" aria-hidden="true">⬡</span>
-          <strong class="wallet-points" id="v-points">0</strong>
-          <span class="wallet-unit">pts</span>
+        <div class="fv-account-bar">
+          <span class="fv-mode-dot" id="v-mode-dot" aria-hidden="true"></span>
+          <span class="fv-mode-text" id="v-mode-badge">Loading…</span>
+          <span class="fv-account-note" id="v-account-note">
+            <a href="/kayber/#account">Sign in with Kayber account →</a>
+          </span>
         </div>
-        <div class="wallet-stats">
-          <div><span>Lifetime</span><strong id="v-lifetime">0</strong></div>
-          <div><span>Chests</span><strong id="v-chests-opened">0</strong></div>
-          <div><span>NFTs</span><strong id="v-nft-count">0</strong></div>
-        </div>
-        <div class="wallet-equipped">
-          <span>Active 3D Skin:</span>
-          <strong id="v-equipped-name">Classic Graphite</strong>
-          <button type="button" class="v-btn-ghost" id="v-unequip-btn" hidden>Reset</button>
-        </div>
-        <div class="wallet-account-note" id="v-account-note">
-          Play any game to earn points. <a href="/kayber/#account">Sign in with Kayber account →</a> to sync across devices &amp; mint permanent PQ-signed global serial NFTs.
-        </div>
-      </aside>
+      </div>
     </header>
 
-    <!-- Section 1: Open Chests -->
-    <section class="vault-section" aria-labelledby="chests-heading">
-      <div class="sec-head">
-        <div>
-          <span class="sec-kicker">CRYPTOGRAPHIC CSPRNG DROPS</span>
-          <h2 id="chests-heading">Open a Mega Skin Chest</h2>
+    <!-- Band 1: Above-the-Fold Interactive 3D Hardware Inspector -->
+    <section class="fv-inspector" aria-label="Interactive 3D Mega Skin Inspector">
+      <div class="fv-stage-wrap">
+        <canvas
+          id="skin-preview-gl"
+          width="880"
+          height="540"
+          aria-label="Live WebGL2 3D Mega Skin Inspector — drag to orbit"
+        ></canvas>
+
+        <div class="fv-stage-controls">
+          <div class="fv-model-switch" role="tablist" aria-label="Select 3D game specimen">
+            <button type="button" role="tab" aria-selected="true" class="fv-seg-btn fv-seg-btn--active" data-model="0">
+              Tetris Blocks
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="fv-seg-btn" data-model="1">
+              Kayber Keycap
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="fv-seg-btn" data-model="2">
+              Bowling Alley
+            </button>
+          </div>
+          <span class="fv-orbit-hint" aria-hidden="true">Drag to orbit</span>
         </div>
-        <p class="sec-sub">Every pull mints a unique serial edition. Pulling a skin you already own also grants a <strong>+25% Collector Bonus</strong> in points.</p>
+
+        <div class="fv-stage-meta-pill" id="stage-shader-tag">SHADER 00 · BASELINE</div>
       </div>
 
-      <div class="chest-grid" id="chest-grid">
-        <article class="chest-card chest-card--bronze" data-chest="bronze">
-          <div class="chest-art" aria-hidden="true">
-            <svg viewBox="0 0 120 100" fill="none">
-              <rect x="14" y="34" width="92" height="54" rx="10" fill="#1c1917" stroke="#d97706" stroke-width="2.5"/>
-              <path d="M14 48h92" stroke="#f59e0b" stroke-width="2.5"/>
-              <path d="M20 34l8-16h64l8 16" fill="#292524" stroke="#d97706" stroke-width="2.5"/>
-              <rect x="50" y="40" width="20" height="18" rx="4" fill="#f59e0b"/>
-              <circle cx="60" cy="49" r="3" fill="#1c1917"/>
-            </svg>
-          </div>
-          <div class="chest-head">
-            <h3>Bronze Crate</h3>
-            <span class="chest-cost">⬡ 150 pts</span>
-          </div>
-          <p class="chest-desc">Fast starter drop — 1 to 2 games to unlock your first live 3D Mega Skin.</p>
-          <div class="odds-bar" aria-label="Drop rates">
-            <span class="odd-rare">Rare 70%</span>
-            <span class="odd-epic">Epic 25%</span>
-            <span class="odd-leg">Leg 4.5%</span>
-            <span class="odd-myth">Mythic 0.5%</span>
-          </div>
-          <button type="button" class="open-chest-btn" data-open-chest="bronze">Open Bronze Crate</button>
-        </article>
+      <aside class="fv-spec-panel">
+        <div class="fv-spec-top">
+          <span class="fv-rarity-tag" id="stage-rarity">BASELINE</span>
+          <span class="fv-supply-tag" id="stage-supply">Standard Edition</span>
+        </div>
 
-        <article class="chest-card chest-card--quantum" data-chest="quantum">
-          <div class="chest-art" aria-hidden="true">
-            <svg viewBox="0 0 120 100" fill="none">
-              <rect x="14" y="34" width="92" height="54" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
-              <path d="M14 48h92" stroke="#818cf8" stroke-width="2.5"/>
-              <path d="M20 34l8-16h64l8 16" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.5"/>
-              <polygon points="60,36 72,49 60,62 48,49" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-            </svg>
-          </div>
-          <div class="chest-head">
-            <h3>Quantum Vault</h3>
-            <span class="chest-cost">⬡ 500 pts</span>
-          </div>
-          <p class="chest-desc">Heavy Epic &amp; Legendary odds with 8× higher Mythic lattice drop rate.</p>
-          <div class="odds-bar" aria-label="Drop rates">
-            <span class="odd-rare">Rare 25%</span>
-            <span class="odd-epic">Epic 50%</span>
-            <span class="odd-leg">Leg 21%</span>
-            <span class="odd-myth">Mythic 4%</span>
-          </div>
-          <button type="button" class="open-chest-btn open-chest-btn--quantum" data-open-chest="quantum">Open Quantum Vault</button>
-        </article>
+        <h2 class="fv-spec-name" id="stage-name">Classic Graphite</h2>
+        <p class="fv-spec-finish" id="stage-finish">Bead-Blasted Anodized Aluminum</p>
+        <p class="fv-spec-desc" id="stage-desc">
+          Calibrated matte graphite studio baseline shared across all 5 pure-Rust WebGL2 engines.
+        </p>
 
-        <article class="chest-card chest-card--singularity" data-chest="singularity">
-          <div class="chest-art" aria-hidden="true">
-            <svg viewBox="0 0 120 100" fill="none">
-              <ellipse cx="60" cy="52" rx="50" ry="22" stroke="#ffaa5c" stroke-opacity="0.45" stroke-width="2" transform="rotate(-14 60 52)"/>
-              <rect x="14" y="34" width="92" height="54" rx="10" fill="#090a0f" stroke="#e879f9" stroke-width="2.5"/>
-              <path d="M14 48h92" stroke="#ffaa5c" stroke-width="2.5"/>
-              <path d="M20 34l8-16h64l8 16" fill="#181226" stroke="#e879f9" stroke-width="2.5"/>
-              <circle cx="60" cy="49" r="10" fill="#05060a" stroke="#ffaa5c" stroke-width="2.5"/>
-              <circle cx="60" cy="49" r="14" stroke="#72bec0" stroke-opacity="0.65" stroke-width="1.2"/>
-            </svg>
+        <div class="fv-palette-row" id="stage-palette" aria-label="Material palette swatches"></div>
+
+        <dl class="fv-spec-table">
+          <div>
+            <dt>Playfield Floor</dt>
+            <dd id="stage-floor-note">Calm obsidian negative space</dd>
           </div>
-          <div class="chest-head">
-            <h3>Singularity Chest</h3>
-            <span class="chest-cost">⬡ 1,500 pts</span>
+          <div>
+            <dt>Compatibility</dt>
+            <dd>Tetris · Racing · Snake · Bowling · Kayber</dd>
           </div>
-          <p class="chest-desc">Zero Rares — guaranteed Epic+ and massive 20% Mythic (capped at 100 editions).</p>
-          <div class="odds-bar" aria-label="Drop rates">
-            <span class="odd-epic">Epic 25%</span>
-            <span class="odd-leg">Leg 55%</span>
-            <span class="odd-myth">Mythic 20%</span>
+          <div>
+            <dt>Assay Standard</dt>
+            <dd>NIST FIPS 204 ML-DSA-65 + Ed25519</dd>
           </div>
-          <button type="button" class="open-chest-btn open-chest-btn--mythic" data-open-chest="singularity">Open Singularity Chest</button>
-        </article>
-      </div>
-      <p class="chest-status" id="chest-status" role="status" aria-live="polite"></p>
+        </dl>
+
+        <div class="fv-spec-actions">
+          <button type="button" class="fv-btn fv-btn--primary" id="stage-equip-btn" disabled>
+            Currently Equipped
+          </button>
+          <a href="/tetris" class="fv-btn fv-btn--ghost" id="stage-play-link">Test Live in Tetris ↗</a>
+        </div>
+        <p class="fv-unlock-hint" id="stage-unlock-hint" hidden></p>
+      </aside>
     </section>
 
-    <!-- Section 1B: Achievements -> Crystal Glass Mega Skin + Exclusive Patron / Founder NFTs -->
-    <section class="vault-section" id="achievements-section" aria-labelledby="ach-heading">
-      <div class="sec-head">
-        <div>
-          <span class="sec-kicker">FREE MEGA SKIN MILESTONE · FIRST 3 ACHIEVEMENTS</span>
-          <h2 id="ach-heading">Achievements &amp; Exclusive Mega Skins</h2>
-        </div>
-        <p class="sec-sub">Each achievement pays bonus points. Unlock any <strong>3 achievements</strong> to automatically mint the transparent <strong>Crystal Glass Mega Skin</strong> for all 5 games.</p>
-      </div>
-
-      <div class="glass-milestone-bar" id="glass-milestone-bar">
-        <div class="gm-left">
-          <span class="gm-badge">✦ CRYSTAL GLASS MEGA SKIN</span>
-          <strong id="gm-status-title">0 / 3 Achievements Unlocked</strong>
-          <div class="gm-track" aria-hidden="true"><div class="gm-fill" id="gm-fill" style="width:0%"></div></div>
-        </div>
-        <div class="gm-actions">
-          <button type="button" class="v-btn-ghost" id="gm-preview-btn">Preview 3D Glass</button>
-          <button type="button" class="v-btn-primary" id="gm-equip-btn" disabled>Unlock 3 Achievements</button>
-        </div>
-      </div>
-
-      <div class="ach-grid" id="ach-grid"></div>
-
-      <div class="perks-grid" aria-label="Exclusive Patron and Lifetime Founder Mega Skins">
-        <article class="perk-card perk-card--genesis">
-          <div class="perk-top">
-            <span class="skin-rar rarity-one-of-one">ONE-OF-ONE · #1 / 1</span>
-            <span class="perk-live-tag" id="genesis-live-status">UNCLAIMED · OPEN</span>
-          </div>
-          <h3>Genesis Patron</h3>
-          <p>Minted <strong>exactly once in history</strong> to the very first person ever to activate a Kayber Pro subscription ($2.99/mo or $24/yr). Liquid imperial platinum + solar-gold filigree across all 5 games.</p>
-          <div class="perk-actions">
-            <button type="button" class="v-btn-sm" data-preview-exclusive="genesis-patron">Preview 3D</button>
-            <a href="/kayber/#support" class="v-btn-sm v-btn-sm--gold">Claim via Kayber Pro ↗</a>
-          </div>
-        </article>
-
-        <article class="perk-card perk-card--founder">
-          <div class="perk-top">
-            <span class="skin-rar rarity-founder">FOUNDER · LIFETIME</span>
-            <span class="perk-live-tag perk-live-tag--founder" id="founder-live-status">LIFETIME PERK</span>
-          </div>
-          <h3>Eternal Founder</h3>
-          <p>Automatically minted as a Post-Quantum FIPS 204 ML-DSA-65 NFT for every holder of the <strong>Kayber Lifetime Supporter ($39 once)</strong> license. Forged astral titanium + sapphire-gold starlight core.</p>
-          <div class="perk-actions">
-            <button type="button" class="v-btn-sm" data-preview-exclusive="eternal-founder">Preview 3D</button>
-            <a href="/kayber/#support" class="v-btn-sm v-btn-sm--blue">Get Lifetime License ↗</a>
-            <button type="button" class="v-btn-sm" id="sync-perks-btn">Verify License &amp; Claim</button>
-          </div>
-        </article>
-      </div>
-      <p class="chest-status" id="perk-status" role="status" aria-live="polite"></p>
+    <!-- Tactile Material Swatch Strip (All 11 Mega Skins + Baseline) -->
+    <section class="fv-swatches-band" aria-label="Select a Mega Skin finish to inspect">
+      <div class="fv-swatches-groups" id="skin-grid"></div>
     </section>
 
-    <!-- Section 2: Live WebGL2 Mega Skin Showcase & Armory -->
-    <section class="vault-section" aria-labelledby="armory-heading">
-      <div class="sec-head">
-        <div>
-          <span class="sec-kicker">LIVE WEBGL2 PBR SHADERS · ALL 5 GAMES</span>
-          <h2 id="armory-heading">Mega Skin Armory</h2>
-        </div>
-        <p class="sec-sub">Click any Mega Skin to inspect its real-time WebGL2 shader. Equip unlocked skins to transform Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, and Kayber 3D simultaneously.</p>
+    <!-- Band 2: Collector Crates -->
+    <section class="fv-band" id="crates-section" aria-labelledby="crates-heading">
+      <div class="fv-band-head">
+        <h2 id="crates-heading">Collector Crates</h2>
+        <p>
+          CSPRNG-rolled drops honoring hard edition caps. Pulling an edition you already own refunds a <strong>+25% Collector Bonus</strong> in points.
+        </p>
       </div>
 
-      <div class="armory-layout">
-        <div class="shader-stage">
-          <canvas id="skin-preview-gl" width="520" height="420" aria-label="Live WebGL2 Mega Skin 3D shader preview"></canvas>
-          <div class="stage-overlay">
-            <span class="stage-rarity" id="stage-rarity">DEFAULT</span>
-            <h3 id="stage-name">Classic Graphite</h3>
-            <p id="stage-desc">Kayber anodized studio graphite baseline shader.</p>
-            <div class="stage-actions">
-              <button type="button" class="v-btn-primary" id="stage-equip-btn" disabled>Active</button>
-              <span class="stage-supply" id="stage-supply">Baseline</span>
+      <div class="fv-crate-grid" id="chest-grid">
+        <article class="fv-crate" data-chest="bronze">
+          <div class="fv-crate-head">
+            <svg class="fv-crate-svg" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+              <rect x="5" y="14" width="34" height="24" rx="3" stroke="#d97706" stroke-width="1.5"/>
+              <path d="M5 22h34M9 14l4-7h18l4 7" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"/>
+              <rect x="18" y="19" width="8" height="6" rx="1" fill="#d97706"/>
+            </svg>
+            <div>
+              <h3>Bronze Crate</h3>
+              <span class="fv-crate-cost">150 pts</span>
             </div>
           </div>
-        </div>
+          <p class="fv-crate-desc">1 to 2 quick runs to unlock your first live 3D Mega Skin.</p>
+          <div class="fv-odds-bar" aria-hidden="true">
+            <span style="width:70%;background:#38bdf8"></span>
+            <span style="width:25%;background:#a78bfa"></span>
+            <span style="width:4.5%;background:#fbbf24"></span>
+            <span style="width:0.5%;background:#f472b6"></span>
+          </div>
+          <div class="fv-odds-legend">
+            <span>Rare 70%</span>
+            <span>Epic 25%</span>
+            <span>Leg 4.5%</span>
+            <span>Mythic 0.5%</span>
+          </div>
+          <button type="button" class="fv-btn fv-btn--crate" data-open-chest="bronze">Open Bronze Crate</button>
+        </article>
 
-        <div class="skin-grid" id="skin-grid" role="list"></div>
+        <article class="fv-crate" data-chest="quantum">
+          <div class="fv-crate-head">
+            <svg class="fv-crate-svg" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+              <rect x="5" y="14" width="34" height="24" rx="3" stroke="#38bdf8" stroke-width="1.5"/>
+              <path d="M5 22h34M9 14l4-7h18l4 7" stroke="#38bdf8" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="22,17 27,22 22,27 17,22" fill="#38bdf8"/>
+            </svg>
+            <div>
+              <h3>Quantum Vault</h3>
+              <span class="fv-crate-cost">500 pts</span>
+            </div>
+          </div>
+          <p class="fv-crate-desc">Weighted toward Epic and Legendary alloys with 8× higher Mythic odds.</p>
+          <div class="fv-odds-bar" aria-hidden="true">
+            <span style="width:25%;background:#38bdf8"></span>
+            <span style="width:50%;background:#a78bfa"></span>
+            <span style="width:21%;background:#fbbf24"></span>
+            <span style="width:4%;background:#f472b6"></span>
+          </div>
+          <div class="fv-odds-legend">
+            <span>Rare 25%</span>
+            <span>Epic 50%</span>
+            <span>Leg 21%</span>
+            <span>Mythic 4%</span>
+          </div>
+          <button type="button" class="fv-btn fv-btn--crate" data-open-chest="quantum">Open Quantum Vault</button>
+        </article>
+
+        <article class="fv-crate fv-crate--singularity" data-chest="singularity">
+          <div class="fv-crate-head">
+            <svg class="fv-crate-svg" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+              <rect x="5" y="14" width="34" height="24" rx="3" stroke="#ffaa5c" stroke-width="1.5"/>
+              <path d="M5 22h34M9 14l4-7h18l4 7" stroke="#ffaa5c" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="22" cy="22" r="4.5" stroke="#ffaa5c" stroke-width="1.5"/>
+              <circle cx="22" cy="22" r="1.5" fill="#72bec0"/>
+            </svg>
+            <div>
+              <h3>Singularity Chest</h3>
+              <span class="fv-crate-cost">1,500 pts</span>
+            </div>
+          </div>
+          <p class="fv-crate-desc">Zero Rares — guaranteed Epic+ and a 20% pull on capped 100-edition Mythics.</p>
+          <div class="fv-odds-bar" aria-hidden="true">
+            <span style="width:25%;background:#a78bfa"></span>
+            <span style="width:55%;background:#fbbf24"></span>
+            <span style="width:20%;background:#f472b6"></span>
+          </div>
+          <div class="fv-odds-legend">
+            <span>Epic 25%</span>
+            <span>Leg 55%</span>
+            <span>Mythic 20%</span>
+          </div>
+          <button type="button" class="fv-btn fv-btn--primary" data-open-chest="singularity">Open Singularity Chest</button>
+        </article>
       </div>
+      <p class="fv-status-msg" id="chest-status" role="status" aria-live="polite"></p>
     </section>
 
-    <!-- Section 3: My Minted NFT Vault -->
-    <section class="vault-section" aria-labelledby="mynfts-heading">
-      <div class="sec-head">
-        <div>
-          <span class="sec-kicker">ERC-721 COMPATIBLE · HYBRID PQ SIGNATURES</span>
-          <h2 id="mynfts-heading">My Minted Mega Skin NFTs</h2>
-        </div>
-        <p class="sec-sub">Each chest pull produces a verifiable ERC-721 metadata certificate signed with both <strong>NIST FIPS 204 ML-DSA-65</strong> and <strong>RFC 8032 Ed25519</strong>.</p>
+    <!-- Band 3: Achievements & Crystal Glass Milestone -->
+    <section class="fv-band" id="achievements-section" aria-labelledby="ach-heading">
+      <div class="fv-band-head">
+        <h2 id="ach-heading">Achievements &amp; Crystal Glass Unlock</h2>
+        <p>
+          Complete any <strong>3 achievements</strong> across the site to automatically mint the transparent <strong>Crystal Glass</strong> Mega Skin for all 5 games.
+        </p>
       </div>
 
-      <div class="nft-grid" id="nft-grid">
-        <div class="nft-empty">Open your first chest above to mint a Post-Quantum Mega Skin NFT.</div>
+      <div class="fv-glass-rail" id="glass-milestone-bar">
+        <div class="fv-glass-info">
+          <div class="fv-glass-title-row">
+            <strong>Crystal Glass · Optical Refractive Finish</strong>
+            <span class="fv-glass-count" id="gm-status-title">0 / 3 Complete</span>
+          </div>
+          <div class="fv-rail-track" aria-hidden="true">
+            <div class="fv-rail-fill" id="gm-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="fv-glass-actions">
+          <button type="button" class="fv-btn fv-btn--ghost" id="gm-preview-btn">Inspect in 3D</button>
+          <button type="button" class="fv-btn fv-btn--primary" id="gm-equip-btn" disabled>Unlock 3 Achievements</button>
+        </div>
       </div>
+
+      <div class="fv-ach-list" id="ach-grid"></div>
     </section>
 
-    <!-- Section 4: Independent Post-Quantum Certificate Verifier -->
-    <section class="vault-section verify-section" id="verifier" aria-labelledby="verify-heading">
-      <div class="sec-head">
-        <div>
-          <span class="sec-kicker">ZERO-TRUST BROWSER VERIFICATION</span>
-          <h2 id="verify-heading">Verify Any Post-Quantum NFT Certificate</h2>
-        </div>
-        <p class="sec-sub">Runs genuine <strong>NIST FIPS 204 ML-DSA-65</strong> (1,952 B pubkey / 3,309 B signature) + <strong>Ed25519</strong> + <strong>SHA-256</strong> locally in your browser against our public root key.</p>
+    <!-- Band 4: Foundry Exclusive Editions (Genesis Patron 1/1 & Eternal Founder) -->
+    <section class="fv-band" id="exclusives-section" aria-labelledby="excl-heading">
+      <div class="fv-band-head">
+        <h2 id="excl-heading">Patron &amp; Founder Editions</h2>
+        <p>
+          Direct-minted Post-Quantum certificates reserved for early Kayber supporters — never dropped from random crates.
+        </p>
       </div>
 
-      <form class="verify-bar" id="verify-form">
-        <input
-          type="text"
-          id="verify-token-input"
-          placeholder="Paste Token ID (e.g. KBR-000001-a1b2)"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button type="submit" class="v-btn-primary">Verify PQ Signature</button>
-        <a href="/kayber/api/nft/public-key" target="_blank" rel="noopener" class="v-btn-ghost">View Issuer PQ Public Key ↗</a>
-      </form>
+      <div class="fv-exclusives-split">
+        <article class="fv-excl-col">
+          <div class="fv-excl-meta">
+            <span class="fv-excl-serial">EDITION #1 / 1</span>
+            <span class="fv-excl-status" id="genesis-live-status">UNCLAIMED · OPEN</span>
+          </div>
+          <h3>Genesis Patron</h3>
+          <p class="fv-excl-finish">Brushed 950 Imperial Platinum &amp; 24K Crown-Gold Bevels</p>
+          <p class="fv-excl-copy">
+            Minted exactly once in history to the first person ever to activate a Kayber Pro subscription ($2.99/mo or $24/yr). Enforced strictly at the Cloudflare SQLite Durable Object layer.
+          </p>
+          <div class="fv-excl-actions">
+            <button type="button" class="fv-btn fv-btn--ghost" data-preview-exclusive="genesis-patron">Inspect in 3D</button>
+            <a href="/kayber/#support" class="fv-btn fv-btn--primary">Kayber Pro ↗</a>
+          </div>
+        </article>
 
-      <div class="verify-result" id="verify-result" hidden></div>
+        <article class="fv-excl-col">
+          <div class="fv-excl-meta">
+            <span class="fv-excl-serial">LIFETIME LICENSE PERK</span>
+            <span class="fv-excl-status fv-excl-status--blue" id="founder-live-status">ACTIVE PERK</span>
+          </div>
+          <h3>Eternal Founder</h3>
+          <p class="fv-excl-finish">Forged Midnight-Sapphire Titanium &amp; Aventurine Gold</p>
+          <p class="fv-excl-copy">
+            Automatically minted as a NIST FIPS 204 ML-DSA-65 + Ed25519 certificate for every holder of the Kayber Lifetime Supporter ($39 once) license across all 5 games.
+          </p>
+          <div class="fv-excl-actions">
+            <button type="button" class="fv-btn fv-btn--ghost" data-preview-exclusive="eternal-founder">Inspect in 3D</button>
+            <a href="/kayber/#support" class="fv-btn fv-btn--ghost">Lifetime License ↗</a>
+            <button type="button" class="fv-btn fv-btn--primary" id="sync-perks-btn">Verify License &amp; Mint</button>
+          </div>
+        </article>
+      </div>
+      <p class="fv-status-msg" id="perk-status" role="status" aria-live="polite"></p>
+    </section>
 
-      <div class="issuer-key-box" id="issuer-key-box">
-        <span class="ik-label">ISSUER ROOT KEY (LIVE FROM CLOUDFLARE DO)</span>
-        <code id="issuer-key-text">Loading NIST FIPS 204 ML-DSA-65 + Ed25519 public key…</code>
+    <!-- Band 5: Assay Certificates & Independent PQ Verifier -->
+    <section class="fv-band" id="certificates-section" aria-labelledby="mynfts-heading">
+      <div class="fv-band-head">
+        <h2 id="mynfts-heading">Assay Certificates</h2>
+        <p>
+          Every minted finish is issued as a canonical ERC-721 metadata record signed with both <strong>NIST FIPS 204 ML-DSA-65</strong> (3,309 B) and <strong>RFC 8032 Ed25519</strong>.
+        </p>
+      </div>
+
+      <div class="fv-cert-grid" id="nft-grid">
+        <div class="fv-empty">Open a crate or complete 3 achievements to issue your first Post-Quantum assay certificate.</div>
+      </div>
+
+      <!-- Independent Zero-Trust Verifier Bar -->
+      <div class="fv-verifier" id="verifier">
+        <div class="fv-verifier-head">
+          <h3>Independent Browser Verification</h3>
+          <a href="/kayber/api/nft/public-key" target="_blank" rel="noopener" class="fv-link-inline">Issuer Root Key JSON ↗</a>
+        </div>
+        <form class="fv-verify-form" id="verify-form">
+          <input
+            type="text"
+            id="verify-token-input"
+            placeholder="Enter Token Serial (e.g. KBR-000001-a1b2)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="fv-btn fv-btn--primary">Verify FIPS 204 Signature</button>
+        </form>
+        <div class="fv-verify-result" id="verify-result" hidden></div>
+        <div class="fv-root-key">
+          <span>Issuer Root Key:</span>
+          <code id="issuer-key-text">Loading NIST FIPS 204 ML-DSA-65 + Ed25519 public key…</code>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- Dramatic Chest Opening Reveal Modal -->
-  <dialog id="reveal-modal" class="reveal-modal" aria-labelledby="reveal-title">
-    <div class="reveal-inner" id="reveal-inner">
-      <div class="reveal-beam" aria-hidden="true"></div>
-      <span class="reveal-rarity" id="reveal-rarity">MYTHIC</span>
-      <h2 id="reveal-title">Event Horizon Singularity</h2>
-      <p class="reveal-edition" id="reveal-edition">#1 / 100 · KBR-000001</p>
-      <div class="reveal-orb-wrap">
-        <canvas id="reveal-gl" width="320" height="320" aria-hidden="true"></canvas>
+  <!-- Clean Gallery Reveal Modal -->
+  <dialog id="reveal-modal" class="fv-modal" aria-labelledby="reveal-title">
+    <div class="fv-modal-inner" id="reveal-inner">
+      <div class="fv-modal-top">
+        <span class="fv-rarity-tag" id="reveal-rarity">MYTHIC</span>
+        <span class="fv-modal-edition" id="reveal-edition">#1 / 100 · KBR-000001</span>
       </div>
-      <p class="reveal-tagline" id="reveal-tagline"></p>
-      <div class="reveal-crypto" id="reveal-crypto"></div>
-      <div class="reveal-bonus" id="reveal-bonus" hidden></div>
-      <div class="reveal-actions">
-        <button type="button" class="v-btn-primary" id="reveal-equip-btn">Equip Across All 5 Games</button>
-        <button type="button" class="v-btn-ghost" id="reveal-close-btn">Keep in Vault</button>
+      <h2 id="reveal-title">Event Horizon Singularity</h2>
+      <div class="fv-modal-stage">
+        <canvas id="reveal-gl" width="420" height="320" aria-hidden="true"></canvas>
+      </div>
+      <p class="fv-modal-tagline" id="reveal-tagline"></p>
+      <div class="fv-modal-crypto" id="reveal-crypto"></div>
+      <div class="fv-modal-bonus" id="reveal-bonus" hidden></div>
+      <div class="fv-modal-actions">
+        <button type="button" class="fv-btn fv-btn--primary" id="reveal-equip-btn">Equip Across All 5 Games</button>
+        <button type="button" class="fv-btn fv-btn--ghost" id="reveal-close-btn">Keep in Vault</button>
       </div>
     </div>
   </dialog>
@@ -336,9 +405,40 @@ const pageSchema = {
       verifyNftCertificate,
     } from '/brick/vault-client.js';
 
-    // --- Procedural WebAudio Chest Open Fanfare ---
+    // Unified 1.5px stroke monochrome achievement icons (zero emoji)
+    const ACH_SVGS = {
+      bolt: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2L4.5 11h5.5l-1 7L15.5 9H10l1-7z"/></svg>',
+      trophy: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8v5a4 4 0 0 1-8 0V3z"/><path d="M6 5H3.5v1.5A2.5 2.5 0 0 0 6 9M14 5h2.5v1.5A2.5 2.5 0 0 1 14 9M10 12v4M7 16h6"/></svg>',
+      bowling: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7.2"/><circle cx="8.5" cy="7.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="11.5" cy="7.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="10" cy="10.2" r="0.9" fill="currentColor" stroke="none"/></svg>',
+      keyboard: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8.5h1M9.5 8.5h1M13.5 8.5h1M6.5 12h7"/></svg>',
+      layers: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l7 4-7 4-7-4 7-4z"/><path d="M3 10.5l7 4 7-4M3 14l7 4 7-4"/></svg>',
+      crate: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="14" height="10.5" rx="1.8"/><path d="M3 10.5h14M5.5 6.5l1.5-3h6l1.5 3"/></svg>',
+    };
+
+    const PLAY_LINKS = [
+      { label: 'Test Live in Tetris ↗', href: '/tetris' },
+      { label: 'Test Live in Kayber ↗', href: '/kayber/' },
+      { label: 'Test Live in Bowling ↗', href: '/bowling' },
+    ];
+
+    const FLOOR_NOTES = {
+      0: 'Calibrated #0c0d10 matte studio graphite bed',
+      1: 'Deep glacial obsidian bed · frosted Nordic ash alley',
+      2: 'Calm dark carbon-jade bed · emerald bezel framing',
+      3: 'Midnight indigo bed · mirror PVD vapor chassis',
+      4: 'Deep royal anthracite bed · acid-etched Damasteel chassis',
+      5: 'Matte volcanic basalt bed · restrained chassis ember seams',
+      6: 'Museum obsidian velvet bed · brushed 24K bullion chassis',
+      7: 'Dark sapphire-slate bed · AR-coated spectral titanium',
+      8: 'Cosmic void bed · amber-to-teal Doppler photon rim',
+      9: 'Smoked optical glass bed · translucent refractive pieces',
+      10: 'Imperial obsidian bed · 950 platinum & 24K gold chassis',
+      11: 'Midnight sapphire bed · aventurine gold starlight titanium',
+    };
+
+    // --- Procedural WebAudio Tactile Reveal Chime ---
     let audioCtx = null;
-    function playChestSound(rarity) {
+    function playRevealTone(rarity) {
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
@@ -346,31 +446,35 @@ const pageSchema = {
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const now = audioCtx.currentTime;
         const chords = {
-          Rare: [392, 493.88, 587.33],
-          Epic: [440, 554.37, 659.25, 880],
+          Rare: [392, 587.33],
+          Epic: [440, 659.25, 880],
           Legendary: [523.25, 659.25, 783.99, 1046.5],
-          Mythic: [440, 554.37, 659.25, 880, 1108.73, 1318.5],
+          Mythic: [440, 659.25, 880, 1108.73, 1318.5],
         };
         const notes = chords[rarity] || chords.Rare;
         notes.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = rarity === 'Mythic' ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-          gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
-          gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.065 + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.65);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.065, now + idx * 0.06 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.55);
           osc.connect(gain).connect(audioCtx.destination);
-          osc.start(now + idx * 0.065);
-          osc.stop(now + idx * 0.065 + 0.68);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.58);
         });
       } catch {}
     }
 
-    // --- Live WebGL2 PBR Mega Skin Preview Renderer (exact same 8 shader materials as the 5 games!) ---
-    function createSkinStageRenderer(canvas) {
-      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
-      if (!gl) return { setSkin: () => {}, destroy: () => {} };
+    // --- Live WebGL2 4-Layer Hardware Inspector Renderer ---
+    // Renders 3 real interactive game specimens:
+    //   model 0: Tetris sculpted beveled tetromino cluster on recessed playfield slab
+    //   model 1: Kayber sculpted concave mechanical keycap mounted on CNC switch base
+    //   model 2: Bowling faceted ball (with finger holes) + neck-ring pin on oiled maple alley
+    function createHardwareInspector(canvas, { interactive = true, defaultModel = 0 } = {}) {
+      const gl = canvas.getContext('webgl2', { alpha: false, antialias: true });
+      if (!gl) return { setSkin: () => {}, setModel: () => {}, destroy: () => {} };
 
       const vsSrc = `#version 300 es
       precision highp float;
@@ -389,31 +493,125 @@ const pageSchema = {
       uniform vec2 uRes;
       uniform float uTime;
       uniform float uSkin;
+      uniform float uModel;
+      uniform vec2 uOrbit;
 
       mat3 rotY(float a) { float c=cos(a), s=sin(a); return mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
       mat3 rotX(float a) { float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,-s, 0.,s,c); }
 
-      // Rounded beveled totem polyhedron SDF (keycap + brick cube hybrid!)
-      float sdRoundBox(vec3 p, vec3 b, float r) {
+      float sdBox(vec3 p, vec3 b, float r) {
         vec3 q = abs(p) - b;
         return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
       }
-      float mapScene(vec3 p) {
-        vec3 q = rotX(0.38) * rotY(uTime * 0.62) * p;
-        float box = sdRoundBox(q, vec3(0.68), 0.14);
-        // Sculpted spherical top dish like Kayber keycap + Brick bevel
-        float dish = length(q - vec3(0.0, 1.38, 0.0)) - 0.72;
-        return max(box, -dish * 0.65);
+
+      float sdCylinder(vec3 p, float h, float r) {
+        vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+        return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
       }
-      vec3 calcNormal(vec3 p) {
-        vec2 e = vec2(0.0025, -0.0025);
+
+      // Returns vec2(dist, matId)
+      // matId: 1 = calm playfield bed / bowling wood lane
+      //        2 = machined CNC chassis / bezel frame
+      //        3 = hero game object (Tetris block / keycap top / bowling ball)
+      //        4 = hardware screw / keycap chamfer / pin ivory
+      //        5 = hero secondary piece / pin collar / emissive trim
+      vec2 opU(vec2 a, vec2 b) { return (a.x < b.x) ? a : b; }
+
+      vec2 mapScene(vec3 p, int model) {
+        vec2 res = vec2(1e5, 0.0);
+        if (model == 0) {
+          // Specimen 0: Sculpted Tetris blocks resting on a calm recessed playfield slab
+          float slab = sdBox(p - vec3(0.0, -0.58, 0.0), vec3(1.18, 0.10, 0.92), 0.05);
+          res = opU(res, vec2(slab, 2.0));
+          float bed = sdBox(p - vec3(0.0, -0.45, 0.0), vec3(1.02, 0.03, 0.76), 0.01);
+          res = opU(res, vec2(bed, 1.0));
+          // 4 corner hardware screws
+          for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+              float scr = sdCylinder(p - vec3(float(sx) * 1.09, -0.45, float(sz) * 0.83), 0.03, 0.045);
+              res = opU(res, vec2(scr, 4.0));
+            }
+          }
+          // T-Tetromino hero piece (4 sculpted beveled blocks)
+          float b1 = sdBox(p - vec3(-0.38, -0.18, 0.06), vec3(0.155), 0.032);
+          float b2 = sdBox(p - vec3( 0.00, -0.18, 0.06), vec3(0.155), 0.032);
+          float b3 = sdBox(p - vec3( 0.38, -0.18, 0.06), vec3(0.155), 0.032);
+          float b4 = sdBox(p - vec3( 0.00,  0.20, 0.06), vec3(0.155), 0.032);
+          float heroT = min(min(b1, b2), min(b3, b4));
+          res = opU(res, vec2(heroT, 3.0));
+          // Secondary O-block pair tucked cleanly beside it
+          float s1 = sdBox(p - vec3(-0.56, -0.18, -0.34), vec3(0.155), 0.032);
+          float s2 = sdBox(p - vec3(-0.18, -0.18, -0.34), vec3(0.155), 0.032);
+          res = opU(res, vec2(min(s1, s2), 5.0));
+          // Front trim accent strip
+          float strip = sdBox(p - vec3(0.0, -0.58, 0.96), vec3(0.84, 0.025, 0.025), 0.008);
+          res = opU(res, vec2(strip, 6.0));
+        } else if (model == 1) {
+          // Specimen 1: Kayber CNC Split-Keyboard Housing + Sculpted Concave Keycap
+          float cnc = sdBox(p - vec3(0.0, -0.52, 0.0), vec3(1.06, 0.16, 1.06), 0.07);
+          res = opU(res, vec2(cnc, 2.0));
+          float plate = sdBox(p - vec3(0.0, -0.33, 0.0), vec3(0.86, 0.04, 0.86), 0.02);
+          res = opU(res, vec2(plate, 1.0));
+          // 4 CNC corner Torx screws
+          for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+              float scr = sdCylinder(p - vec3(float(sx) * 0.94, -0.33, float(sz) * 0.94), 0.028, 0.05);
+              res = opU(res, vec2(scr, 4.0));
+            }
+          }
+          // Tapered mechanical keycap skirt + top concave dish
+          vec3 kp = p - vec3(0.0, 0.06, 0.0);
+          float taper = clamp((kp.y + 0.34) * 0.24, 0.0, 0.18);
+          float cap = sdBox(kp, vec3(0.56 - taper, 0.34, 0.56 - taper), 0.08);
+          float dish = length(kp - vec3(0.0, 1.02, 0.0)) - 0.76;
+          cap = max(cap, -dish * 0.75);
+          // Chamfer collar ring around top bevel
+          float matCap = (kp.y > 0.20 && length(kp.xz) > 0.33) ? 4.5 : 3.0;
+          res = opU(res, vec2(cap, matCap));
+          // Front status LED bar
+          float led = sdBox(p - vec3(0.0, -0.52, 1.11), vec3(0.46, 0.024, 0.024), 0.01);
+          res = opU(res, vec2(led, 6.0));
+        } else {
+          // Specimen 2: Bowling Alley Plank + Faceted Ball (with finger holes) + Regulation Pin
+          float curb = sdBox(p - vec3(0.0, -0.64, 0.0), vec3(1.16, 0.09, 0.92), 0.04);
+          res = opU(res, vec2(curb, 2.0));
+          float lane = sdBox(p - vec3(0.0, -0.52, 0.0), vec3(0.96, 0.04, 0.86), 0.012);
+          res = opU(res, vec2(lane, 1.0));
+          // Side trim rails
+          float r1 = sdBox(p - vec3(-1.02, -0.50, 0.0), vec3(0.025, 0.022, 0.84), 0.006);
+          float r2 = sdBox(p - vec3( 1.02, -0.50, 0.0), vec3(0.025, 0.022, 0.84), 0.006);
+          res = opU(res, vec2(min(r1, r2), 6.0));
+          // Bowling ball with 3 real carved recessed finger holes
+          vec3 bp = p - vec3(-0.34, -0.04, 0.14);
+          float ball = length(bp) - 0.44;
+          float h1 = length(bp - vec3(-0.08, 0.39, 0.16)) - 0.062;
+          float h2 = length(bp - vec3( 0.08, 0.39, 0.16)) - 0.062;
+          float h3 = length(bp - vec3( 0.00, 0.28, 0.33)) - 0.070;
+          float holes = min(h1, min(h2, h3));
+          float ballCarved = max(ball, -holes);
+          float ballMat = (holes < 0.015) ? 7.0 : 3.0;
+          res = opU(res, vec2(ballCarved, ballMat));
+          // Regulation turned bowling pin beside the ball
+          vec3 pp = p - vec3(0.46, -0.02, -0.14);
+          float py = clamp((pp.y + 0.46) / 0.94, 0.0, 1.0);
+          float pinR = 0.14 + 0.08 * sin(py * 3.14159) - 0.10 * exp(-pow((py - 0.68) * 5.2, 2.0)) + 0.04 * exp(-pow((py - 0.88) * 7.5, 2.0));
+          float pin = max(length(pp.xz) - pinR, abs(pp.y) - 0.47);
+          float isCollar = step(0.60, py) * (1.0 - step(0.73, py)) * step(0.4, sin(py * 90.0));
+          res = opU(res, vec2(pin * 0.85, (isCollar > 0.5) ? 6.0 : 5.0));
+        }
+        return res;
+      }
+
+      vec3 calcNormal(vec3 p, int model) {
+        vec2 e = vec2(0.0022, -0.0022);
         return normalize(
-          e.xyy * mapScene(p + e.xyy) +
-          e.yyx * mapScene(p + e.yyx) +
-          e.yxy * mapScene(p + e.yxy) +
-          e.xxx * mapScene(p + e.xxx)
+          e.xyy * mapScene(p + e.xyy, model).x +
+          e.yyx * mapScene(p + e.yyx, model).x +
+          e.yxy * mapScene(p + e.yxy, model).x +
+          e.xxx * mapScene(p + e.xxx, model).x
         );
       }
+
       float ggx(vec3 N, vec3 V, vec3 L, float rough) {
         vec3 H = normalize(L + V);
         float NoH = max(dot(N, H), 0.0);
@@ -423,203 +621,433 @@ const pageSchema = {
         return a2 / max(3.14159 * d * d, 0.001);
       }
 
+      void skinAccents(int sk, out vec3 pri, out vec3 sec) {
+        pri = vec3(0.976, 0.451, 0.086); sec = vec3(0.220, 0.740, 0.970);
+        if (sk == 1)      { pri = vec3(0.220, 0.745, 0.973); sec = vec3(0.729, 0.902, 0.992); }
+        else if (sk == 2) { pri = vec3(0.063, 0.725, 0.506); sec = vec3(0.431, 0.906, 0.718); }
+        else if (sk == 3) { pri = vec3(0.957, 0.247, 0.557); sec = vec3(0.133, 0.827, 0.933); }
+        else if (sk == 4) { pri = vec3(0.840, 0.650, 0.310); sec = vec3(0.506, 0.549, 0.973); }
+        else if (sk == 5) { pri = vec3(1.000, 0.302, 0.110); sec = vec3(0.961, 0.620, 0.043); }
+        else if (sk == 6) { pri = vec3(0.984, 0.749, 0.141); sec = vec3(0.996, 0.941, 0.541); }
+        else if (sk == 7) { pri = vec3(0.910, 0.475, 0.976); sec = vec3(0.220, 0.741, 0.973); }
+        else if (sk == 8) { pri = vec3(1.000, 0.667, 0.361); sec = vec3(0.447, 0.745, 0.753); }
+        else if (sk == 9) { pri = vec3(0.729, 0.902, 0.992); sec = vec3(0.941, 0.976, 1.000); }
+        else if (sk == 10){ pri = vec3(0.980, 0.800, 0.082); sec = vec3(0.945, 0.961, 0.976); }
+        else if (sk == 11){ pri = vec3(0.376, 0.647, 0.980); sec = vec3(0.984, 0.749, 0.141); }
+      }
+
       void main() {
         vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
         int sk = int(floor(uSkin + 0.5));
+        int model = int(floor(uModel + 0.5));
+        vec3 accPri, accSec;
+        skinAccents(sk, accPri, accSec);
 
-        vec3 bgA = vec3(0.05, 0.055, 0.075);
-        vec3 bgB = vec3(0.14, 0.12, 0.10);
-        if (sk == 1) { bgA = vec3(0.03, 0.07, 0.11); bgB = vec3(0.10, 0.28, 0.38); }
-        else if (sk == 2) { bgA = vec3(0.02, 0.07, 0.05); bgB = vec3(0.06, 0.25, 0.16); }
-        else if (sk == 3) { bgA = vec3(0.07, 0.03, 0.12); bgB = vec3(0.28, 0.08, 0.30); }
-        else if (sk == 4) { bgA = vec3(0.05, 0.06, 0.12); bgB = vec3(0.18, 0.18, 0.34); }
-        else if (sk == 5) { bgA = vec3(0.08, 0.03, 0.02); bgB = vec3(0.32, 0.09, 0.04); }
-        else if (sk == 6) { bgA = vec3(0.08, 0.06, 0.02); bgB = vec3(0.30, 0.22, 0.07); }
-        else if (sk == 7) { bgA = vec3(0.06, 0.05, 0.11); bgB = vec3(0.24, 0.16, 0.34); }
-        else if (sk == 8) { bgA = vec3(0.02, 0.022, 0.032); bgB = vec3(0.20, 0.13, 0.10); }
-        else if (sk == 9) { bgA = vec3(0.04, 0.07, 0.10); bgB = vec3(0.18, 0.28, 0.36); }
-        else if (sk == 10) { bgA = vec3(0.06, 0.06, 0.08); bgB = vec3(0.28, 0.24, 0.14); }
-        else if (sk == 11) { bgA = vec3(0.03, 0.04, 0.10); bgB = vec3(0.14, 0.18, 0.36); }
+        // Calibrated studio photography cyclorama backdrop
+        float rad = length(uv * vec2(0.82, 1.05));
+        vec3 bg = mix(vec3(0.068, 0.074, 0.090), vec3(0.034, 0.037, 0.046), smoothstep(0.0, 0.95, rad));
+        bg += accPri * exp(-rad * rad * 3.8) * 0.055;
 
-        vec3 col = mix(bgA, bgB, exp(-dot(uv, uv) * 2.8));
+        // Orbitable camera (framed with generous headroom for Tetris, Keycap, and Bowling Pin)
+        mat3 camRot = rotY(uOrbit.x) * rotX(uOrbit.y);
+        vec3 ro = camRot * vec3(0.0, 0.34, 3.68);
+        vec3 target = vec3(0.0, -0.06, 0.0);
+        vec3 fwd = normalize(target - ro);
+        vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
+        vec3 up = cross(fwd, right);
+        vec3 rd = normalize(fwd * 1.55 + right * uv.x + up * uv.y);
 
-        vec3 ro = vec3(0.0, 0.14, 4.15);
-        vec3 rd = normalize(vec3(uv, -1.65));
         float t = 0.0;
+        vec2 h = vec2(0.0);
         bool hit = false;
-        for (int i = 0; i < 64; i++) {
-          float d = mapScene(ro + rd * t);
-          if (d < 0.002) { hit = true; break; }
-          t += d;
-          if (t > 6.5) break;
-        }
-
-        if (hit) {
+        for (int i = 0; i < 72; i++) {
           vec3 p = ro + rd * t;
-          vec3 N = calcNormal(p);
-          vec3 V = -rd;
-          float NoV = max(dot(N, V), 0.0);
-          float rim = pow(1.0 - NoV, 2.6);
-          vec3 wp = rotX(0.38) * rotY(uTime * 0.62) * p;
-
-          vec3 albedo = vec3(0.18, 0.20, 0.24);
-          vec3 emissive = vec3(0.0);
-          float metallic = 0.45;
-          float rough = 0.34;
-
-          if (sk == 0) {
-            emissive = vec3(0.976, 0.451, 0.086) * rim * 0.22;
-          } else if (sk == 1) {
-            float facet = 0.5 + 0.5 * sin(wp.x * 7.0 + wp.y * 6.0 - wp.z * 7.5);
-            albedo = mix(vec3(0.16, 0.58, 0.80), vec3(0.76, 0.97, 1.0), facet * 0.65);
-            metallic = 0.62; rough = 0.16;
-            emissive = vec3(0.22, 0.82, 1.0) * rim * 0.65;
-          } else if (sk == 2) {
-            vec2 cg = abs(fract(wp.xy * 3.2 + wp.z * 1.4) - 0.5);
-            float bus = smoothstep(0.41, 0.48, max(cg.x, cg.y));
-            float scan = 0.55 + 0.45 * sin(wp.y * 5.0 - uTime * 3.4 + wp.z * 4.0);
-            albedo = vec3(0.05, 0.17, 0.11);
-            metallic = 0.48; rough = 0.24;
-            emissive = vec3(0.08, 0.96, 0.56) * (bus * 0.85 * scan + rim * 0.55);
-          } else if (sk == 3) {
-            vec3 R = reflect(-V, N);
-            float h = smoothstep(-0.35, 0.45, R.y + 0.14 * sin(uTime + wp.x));
-            vec3 ch = mix(vec3(0.98, 0.20, 0.58), vec3(0.14, 0.88, 0.98), h);
-            albedo = ch; metallic = 0.95; rough = 0.10;
-            emissive = ch * rim * 0.55;
-          } else if (sk == 4) {
-            float wv = sin(wp.x * 11.0 + wp.z * 8.0 + sin(wp.y * 8.0 - wp.x * 5.0) * 2.4);
-            float b = smoothstep(-0.2, 0.65, wv);
-            albedo = mix(vec3(0.14, 0.16, 0.36), vec3(0.90, 0.66, 0.28), b * 0.78);
-            metallic = 0.88; rough = mix(0.28, 0.13, b);
-            emissive = vec3(0.52, 0.56, 0.98) * rim * 0.42;
-          } else if (sk == 5) {
-            float n1 = sin(wp.x * 5.5 + sin(wp.y * 4.8 + wp.z * 4.2) * 1.8);
-            float n2 = cos(wp.y * 6.2 - sin(wp.z * 5.2 - wp.x * 3.8) * 1.6);
-            float crack = 1.0 - smoothstep(0.0, 0.25, abs(n1 + n2 * 0.7));
-            float pm = 0.74 + 0.26 * sin(uTime * 2.5 + wp.y * 3.0);
-            albedo = vec3(0.07, 0.06, 0.07);
-            metallic = 0.30; rough = 0.42;
-            emissive = mix(vec3(1.2, 0.24, 0.04), vec3(1.4, 0.82, 0.14), crack) * (crack * 1.3 * pm + rim * 0.45);
-          } else if (sk == 6) {
-            float br = 0.91 + 0.09 * sin(wp.x * 68.0 + wp.z * 24.0);
-            albedo = vec3(1.0, 0.78, 0.24) * br;
-            metallic = 0.96; rough = 0.13;
-            emissive = vec3(1.0, 0.78, 0.22) * rim * 0.42;
-          } else if (sk == 7) {
-            float ph = NoV * 1.3 + dot(wp, vec3(0.35, 0.42, 0.30)) - uTime * 0.24;
-            vec3 ir = 0.55 + 0.45 * cos(6.28318 * (ph + vec3(0.0, 0.33, 0.67)));
-            albedo = ir; metallic = 0.92; rough = 0.10;
-            emissive = ir * (0.20 + rim * 0.82);
-          } else if (sk == 8) {
-            float dp = smoothstep(-0.7, 0.7, N.x + 0.25 * sin(uTime * 1.3));
-            vec3 ph = mix(vec3(1.22, 0.65, 0.22), vec3(0.28, 0.88, 0.92), dp);
-            albedo = vec3(0.02, 0.024, 0.032);
-            metallic = 0.86; rough = 0.11;
-            emissive = ph * (pow(1.0 - NoV, 2.0) * 1.45 + 0.06);
-          } else if (sk == 9) {
-            vec3 R = reflect(-V, N);
-            vec3 refr = refract(-V, N, 0.66);
-            float disp = dot(refr, vec3(0.7, 0.5, 0.5)) * 6.0 + dot(wp, vec3(1.2, 1.0, 1.1));
-            vec3 caust = vec3(
-              0.5 + 0.5 * sin(disp + 0.38 + uTime * 0.8),
-              0.5 + 0.5 * sin(disp + 0.00 + uTime * 0.8),
-              0.5 + 0.5 * sin(disp - 0.38 + uTime * 0.8)
-            );
-            float gf = pow(1.0 - NoV, 2.2);
-            float streak = pow(max(dot(R, normalize(vec3(-0.3, 0.85, 0.45))), 0.0), 14.0);
-            albedo = mix(vec3(0.11, 0.19, 0.27), vec3(0.82, 0.95, 1.0), gf * 0.75 + caust.b * 0.18);
-            metallic = 0.12; rough = 0.05;
-            emissive = vec3(0.82, 0.95, 1.0) * (gf * 0.85 + streak * 1.05) + caust * (0.16 + gf * 0.26);
-          } else if (sk == 10) {
-            float fil = smoothstep(0.66, 0.90, sin(wp.x * 9.5 + sin(wp.y * 7.2 + wp.z * 6.5) * 2.2 + uTime * 1.0));
-            albedo = mix(vec3(0.88, 0.91, 0.97), vec3(1.00, 0.85, 0.26), fil * 0.88);
-            metallic = 0.98; rough = 0.08;
-            emissive = mix(vec3(0.95, 0.98, 1.0), vec3(1.18, 0.90, 0.24), fil) * (rim * 0.62 + fil * 0.38);
-          } else if (sk == 11) {
-            float st1 = pow(max(0.0, sin(wp.x * 18.0 + wp.y * 22.0) * cos(wp.z * 19.0 - wp.x * 15.0)), 8.0);
-            float neb = 0.5 + 0.5 * sin(wp.x * 3.8 + wp.z * 3.2 - uTime * 0.9);
-            albedo = mix(vec3(0.07, 0.10, 0.25), vec3(0.24, 0.46, 0.88), neb * 0.72);
-            metallic = 0.86; rough = 0.13;
-            emissive = vec3(0.38, 0.68, 1.0) * rim * 0.60 + vec3(1.18, 0.86, 0.28) * (st1 * 1.65 + rim * 0.24);
-          }
-
-          vec3 L1 = normalize(vec3(-0.45, 0.85, 0.65));
-          vec3 L2 = normalize(vec3(0.65, -0.25, -0.60));
-          float d1 = max(dot(N, L1), 0.0);
-          float d2 = max(dot(N, L2), 0.0);
-          vec3 F0 = mix(vec3(0.04), albedo, metallic);
-          vec3 F = F0 + (1.0 - F0) * pow(1.0 - NoV, 5.0);
-          vec3 spec = F * (ggx(N, V, L1, rough) * 0.32 * d1 + ggx(N, V, L2, max(rough, 0.2)) * 0.22 * d2);
-          col = albedo * (0.22 + (1.0 - metallic * 0.5) * (d1 * 0.95 + d2 * 0.35)) + spec + emissive;
+          h = mapScene(p, model);
+          if (h.x < 0.0012) { hit = true; break; }
+          if (t > 6.5) break;
+          t += h.x;
         }
 
+        if (!hit) {
+          fragColor = vec4(bg, 1.0);
+          return;
+        }
+
+        vec3 p = ro + rd * t;
+        vec3 N = calcNormal(p, model);
+        vec3 V = -rd;
+        vec3 R = reflect(-V, N);
+        float NoV = max(dot(N, V), 0.0);
+        float rim = pow(1.0 - NoV, 2.7);
+        float soft1 = pow(max(dot(R, normalize(vec3(-0.34, 0.88, 0.44))), 0.0), 28.0);
+        float soft2 = pow(max(dot(R, normalize(vec3(0.55, 0.62, -0.56))), 0.0), 18.0);
+        float mat = h.y;
+
+        if (mat > 5.5 && mat < 6.5) {
+          // Harmonized emissive LED trim / pin neck ring
+          vec3 led = accPri * 1.25;
+          led = (led * (2.51 * led + 0.03)) / (led * (2.43 * led + 0.59) + 0.14);
+          fragColor = vec4(clamp(led, 0.0, 1.0), 1.0);
+          return;
+        }
+
+        vec3 albedo = vec3(0.11, 0.125, 0.155);
+        float metallic = 0.35;
+        float rough = 0.28;
+        vec3 emissive = vec3(0.0);
+
+        if (mat > 6.5) {
+          // Recessed dark bowling ball finger holes
+          albedo = vec3(0.025, 0.028, 0.036);
+          metallic = 0.10;
+          rough = 0.65;
+        } else if (mat < 1.5) {
+          // Layer A: Calm playfield bed OR polished bowling maple planks
+          if (model == 2) {
+            float plank = 0.88 + 0.12 * sin(floor(p.x * 9.0) * 1.9);
+            vec3 wood = vec3(0.74, 0.49, 0.24) * plank;
+            if (sk == 1) wood = vec3(0.52, 0.64, 0.74) * plank;
+            else if (sk == 2) wood = vec3(0.22, 0.30, 0.26) * plank;
+            else if (sk == 3) wood = vec3(0.32, 0.24, 0.40) * plank;
+            else if (sk == 4) wood = vec3(0.30, 0.31, 0.36) * plank;
+            else if (sk == 5) wood = vec3(0.30, 0.20, 0.16) * plank;
+            else if (sk == 6) wood = vec3(0.46, 0.33, 0.16) * plank;
+            else if (sk == 7) wood = vec3(0.40, 0.40, 0.48) * plank;
+            else if (sk == 8) wood = vec3(0.18, 0.19, 0.24) * plank;
+            else if (sk == 9) wood = vec3(0.62, 0.72, 0.78) * plank;
+            else if (sk == 10) wood = vec3(0.48, 0.45, 0.40) * plank;
+            else if (sk == 11) wood = vec3(0.24, 0.29, 0.44) * plank;
+            albedo = wood;
+            metallic = 0.08;
+            rough = 0.18;
+          } else {
+            // Calm architectural dark playfield bed (ZERO stripes!)
+            albedo = vec3(0.034, 0.039, 0.050);
+            if (sk == 1) albedo = vec3(0.028, 0.046, 0.064);
+            else if (sk == 2) albedo = vec3(0.022, 0.038, 0.032);
+            else if (sk == 3) albedo = vec3(0.034, 0.024, 0.054);
+            else if (sk == 4) albedo = vec3(0.028, 0.033, 0.054);
+            else if (sk == 5) albedo = vec3(0.038, 0.024, 0.024);
+            else if (sk == 6) albedo = vec3(0.038, 0.032, 0.020);
+            else if (sk == 7) albedo = vec3(0.030, 0.030, 0.048);
+            else if (sk == 8) albedo = vec3(0.015, 0.017, 0.024);
+            else if (sk == 9) albedo = vec3(0.032, 0.050, 0.066);
+            else if (sk == 10) albedo = vec3(0.032, 0.034, 0.044);
+            else if (sk == 11) albedo = vec3(0.022, 0.028, 0.054);
+            metallic = (sk == 9) ? 0.22 : 0.10;
+            rough = (sk == 9) ? 0.14 : 0.36;
+          }
+        } else if (mat < 2.5) {
+          // Layer B: Machined CNC Hardware Chassis / Frame
+          albedo = vec3(0.10, 0.115, 0.145);
+          metallic = 0.68;
+          rough = 0.32;
+          if (sk == 1) {
+            albedo = vec3(0.18, 0.28, 0.38) * (0.96 + 0.04 * sin(p.x * 64.0));
+            metallic = 0.76; rough = 0.22; emissive += vec3(0.30, 0.78, 1.0) * rim * 0.22;
+          } else if (sk == 2) {
+            vec2 cg = abs(fract(p.xz * 2.2) - 0.5);
+            float tr = smoothstep(0.46, 0.495, max(cg.x, cg.y));
+            albedo = vec3(0.058, 0.088, 0.076);
+            metallic = 0.64; rough = 0.26;
+            emissive += vec3(0.06, 0.86, 0.54) * (tr * 0.25 + rim * 0.22);
+          } else if (sk == 3) {
+            float hz = smoothstep(-0.25, 0.42, R.y);
+            vec3 rf = mix(vec3(0.68, 0.16, 0.44), vec3(0.12, 0.68, 0.84), hz);
+            albedo = mix(vec3(0.10, 0.08, 0.16), rf, 0.42);
+            metallic = 0.94; rough = 0.11; emissive += rf * (rim * 0.26 + soft1 * 0.22);
+          } else if (sk == 4) {
+            float fold = sin(p.x * 26.0 + p.z * 20.0 + sin(p.z * 11.0 - p.x * 8.0) * 1.8);
+            float gr = smoothstep(-0.35, 0.55, fold);
+            albedo = mix(vec3(0.095, 0.112, 0.172), vec3(0.215, 0.238, 0.318), gr);
+            metallic = 0.90; rough = mix(0.26, 0.14, gr);
+            emissive += vec3(0.84, 0.66, 0.32) * (rim * 0.22 + soft1 * 0.12);
+          } else if (sk == 5) {
+            float n1 = sin(p.x * 5.2 + sin(p.z * 4.5 + p.y * 3.8) * 1.6);
+            float n2 = cos(p.z * 5.8 - sin(p.x * 4.8) * 1.4);
+            float cr = 1.0 - smoothstep(0.0, 0.11, abs(n1 + n2 * 0.72));
+            albedo = vec3(0.072, 0.064, 0.068);
+            metallic = 0.36; rough = 0.42;
+            emissive += mix(vec3(1.05, 0.24, 0.05), vec3(1.25, 0.62, 0.12), cr) * (cr * 0.75 + rim * 0.24);
+          } else if (sk == 6) {
+            albedo = vec3(0.88, 0.67, 0.20) * (0.94 + 0.06 * sin(p.x * 80.0));
+            metallic = 0.96; rough = 0.16; emissive += vec3(1.0, 0.78, 0.26) * (rim * 0.18 + soft1 * 0.18);
+          } else if (sk == 7) {
+            float ph = NoV * 1.35 + dot(p, vec3(0.32, 0.38, 0.32)) - uTime * 0.16;
+            vec3 ir = 0.52 + 0.48 * cos(6.28318 * (ph + vec3(0.0, 0.33, 0.67)));
+            albedo = mix(vec3(0.15, 0.15, 0.21), ir * 0.55, 0.24 + rim * 0.46);
+            metallic = 0.95; rough = 0.10; emissive += ir * (rim * 0.40 + soft1 * 0.28);
+          } else if (sk == 8) {
+            float dp = smoothstep(-0.65, 0.65, N.x + 0.18 * sin(uTime * 0.9));
+            vec3 pt = mix(vec3(1.12, 0.62, 0.24), vec3(0.32, 0.80, 0.84), dp);
+            albedo = vec3(0.028, 0.032, 0.042);
+            metallic = 0.86; rough = 0.13; emissive += pt * pow(1.0 - NoV, 2.3) * 0.84;
+          } else if (sk == 9) {
+            float gf = pow(1.0 - NoV, 2.2);
+            albedo = vec3(0.13, 0.21, 0.29);
+            metallic = 0.14; rough = 0.06;
+            vec3 pr = vec3(0.86, 0.94, 1.0) + vec3(0.14, 0.02, -0.10) * sin(NoV * 7.0 + p.x * 2.4);
+            emissive += pr * (gf * 0.52 + soft1 * 0.64 + soft2 * 0.28);
+          } else if (sk == 10) {
+            albedo = vec3(0.76, 0.80, 0.86) * (0.96 + 0.04 * sin(p.x * 84.0));
+            metallic = 0.97; rough = 0.13;
+            emissive += mix(vec3(0.92, 0.95, 1.0), vec3(1.0, 0.84, 0.28), rim) * (rim * 0.26 + soft1 * 0.22);
+          } else if (sk == 11) {
+            vec3 cell = floor(p * 14.0);
+            float hs = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+            float glt = step(0.952, hs) * pow(max(0.0, sin(uTime * 1.8 + hs * 40.0 + NoV * 6.0)), 6.0);
+            albedo = vec3(0.082, 0.118, 0.228);
+            metallic = 0.88; rough = 0.16;
+            emissive += vec3(0.36, 0.64, 1.0) * rim * 0.24 + vec3(1.10, 0.82, 0.26) * (glt * 0.95 + soft1 * 0.14);
+          }
+        } else if (mat > 3.5 && mat < 4.7) {
+          // Layer B2: Precision screws & keycap metallic chamfer bevel
+          metallic = 0.96; rough = 0.14;
+          albedo = vec3(0.78, 0.48, 0.20);
+          if (sk == 1 || sk == 7 || sk == 9) albedo = vec3(0.84, 0.90, 0.96);
+          else if (sk == 2) albedo = vec3(0.18, 0.78, 0.54);
+          else if (sk == 3) albedo = vec3(0.88, 0.42, 0.76);
+          else if (sk == 4 || sk == 11) albedo = vec3(0.88, 0.70, 0.34);
+          else if (sk == 5) { albedo = vec3(0.45, 0.16, 0.08); emissive += vec3(1.0, 0.32, 0.08) * 0.22; }
+          else if (sk == 6 || sk == 10) albedo = vec3(1.00, 0.82, 0.28);
+          else if (sk == 8) { albedo = vec3(0.14, 0.15, 0.18); emissive += mix(accPri, accSec, 0.5) * 0.35; }
+        } else {
+          // Layer C: Hero Game Objects (Tetris pieces / Keycap top / Bowling ball & pin)
+          vec3 baseHue = (model == 0)
+            ? ((mat > 4.8) ? vec3(0.95, 0.76, 0.24) : vec3(0.24, 0.76, 0.96))
+            : (model == 1)
+              ? vec3(0.14, 0.16, 0.20)
+              : ((mat > 4.8) ? vec3(0.92, 0.91, 0.88) : vec3(0.14, 0.44, 0.92));
+          albedo = baseHue;
+          metallic = 0.24; rough = 0.24;
+          if (sk == 1) {
+            albedo = mix(baseHue * vec3(0.84, 1.04, 1.18), vec3(0.56, 0.86, 1.0), 0.26);
+            metallic = 0.44; rough = 0.10;
+            emissive += vec3(0.36, 0.84, 1.0) * (rim * 0.38 + soft1 * 0.28);
+          } else if (sk == 2) {
+            albedo = mix(vec3(0.05, 0.11, 0.08), baseHue * vec3(0.85, 1.10, 0.94), 0.72);
+            metallic = 0.54; rough = 0.18;
+            emissive += vec3(0.08, 0.92, 0.56) * (rim * 0.40 + soft1 * 0.14);
+          } else if (sk == 3) {
+            float hz = smoothstep(-0.30, 0.45, R.y);
+            vec3 ch = mix(vec3(0.95, 0.24, 0.56), vec3(0.14, 0.86, 0.96), hz);
+            albedo = mix(baseHue, ch, 0.36);
+            metallic = 0.88; rough = 0.09;
+            emissive += ch * (rim * 0.38 + soft1 * 0.34);
+          } else if (sk == 4) {
+            float mf = 0.93 + 0.07 * sin(p.x * 28.0 + p.z * 22.0 + sin(p.z * 12.0) * 1.4);
+            albedo = mix(vec3(0.12, 0.15, 0.25), baseHue * vec3(0.94, 0.96, 1.08), 0.70) * mf;
+            metallic = 0.78; rough = 0.14;
+            emissive += mix(vec3(0.52, 0.58, 0.96), vec3(0.92, 0.72, 0.34), rim) * (rim * 0.34 + soft1 * 0.22);
+          } else if (sk == 5) {
+            albedo = mix(vec3(0.08, 0.06, 0.06), baseHue * vec3(1.10, 0.88, 0.78), 0.66);
+            metallic = 0.34; rough = 0.26;
+            emissive += mix(vec3(1.08, 0.26, 0.05), vec3(1.22, 0.66, 0.14), rim) * (rim * 0.48);
+          } else if (sk == 6) {
+            vec3 gd = vec3(0.96, 0.75, 0.24) * (0.95 + 0.05 * sin(p.x * 74.0));
+            albedo = (model == 1) ? vec3(0.088, 0.080, 0.066) : mix(baseHue * vec3(1.06, 0.96, 0.76), gd, 0.42);
+            metallic = (model == 1) ? 0.22 : 0.88; rough = (model == 1) ? 0.34 : 0.12;
+            emissive += vec3(1.0, 0.80, 0.26) * (rim * 0.34 + soft1 * 0.30);
+          } else if (sk == 7) {
+            float ph = NoV * 1.45 + dot(p, vec3(0.32, 0.36, 0.32)) - uTime * 0.18;
+            vec3 ir = 0.54 + 0.46 * cos(6.28318 * (ph + vec3(0.0, 0.33, 0.67)));
+            albedo = mix(baseHue, ir, 0.36);
+            metallic = 0.86; rough = 0.08;
+            emissive += ir * (rim * 0.48 + soft1 * 0.42);
+          } else if (sk == 8) {
+            float dp = smoothstep(-0.65, 0.65, N.x + 0.20 * sin(uTime * 1.0));
+            vec3 pt = mix(vec3(1.16, 0.64, 0.24), vec3(0.32, 0.84, 0.88), dp);
+            albedo = mix(vec3(0.03, 0.035, 0.048), baseHue * 0.72, 0.52);
+            metallic = 0.80; rough = 0.10;
+            emissive += pt * (pow(1.0 - NoV, 2.2) * 0.88 + soft1 * 0.20);
+          } else if (sk == 9) {
+            vec3 refr = refract(-V, N, 0.68);
+            float disp = dot(refr, vec3(0.7, 0.5, 0.5)) * 4.5 + dot(p, vec3(1.4, 1.1, 1.4));
+            vec3 pr = vec3(
+              0.74 + 0.26 * sin(disp + 0.32 + uTime * 0.45),
+              0.84 + 0.16 * sin(disp + 0.00 + uTime * 0.45),
+              0.94 + 0.06 * sin(disp - 0.32 + uTime * 0.45)
+            );
+            float gf = pow(1.0 - NoV, 2.1);
+            vec3 tint = mix(baseHue * vec3(0.86, 1.02, 1.14), vec3(0.72, 0.90, 1.0), 0.32);
+            albedo = tint * mix(0.42, 0.90, gf);
+            metallic = 0.10; rough = 0.05;
+            emissive += mix(baseHue * 0.55 + vec3(0.45), pr, 0.58) * (gf * 0.72 + soft1 * 0.90 + soft2 * 0.38);
+          } else if (sk == 10) {
+            vec3 pl = vec3(0.86, 0.89, 0.94);
+            vec3 cg = vec3(1.0, 0.84, 0.26);
+            albedo = (model == 1) ? vec3(0.14, 0.15, 0.18) : mix(baseHue * 0.86 + pl * 0.22, pl, 0.44);
+            metallic = (model == 1) ? 0.58 : 0.94; rough = 0.09;
+            emissive += mix(pl, cg, rim) * (rim * 0.42 + soft1 * 0.36);
+          } else if (sk == 11) {
+            vec3 cell = floor(p * 16.0);
+            float hs = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+            float glt = step(0.94, hs) * pow(max(0.0, sin(uTime * 2.0 + hs * 36.0)), 6.0);
+            albedo = mix(vec3(0.09, 0.16, 0.38), baseHue * vec3(0.90, 0.98, 1.15), 0.62);
+            metallic = 0.78; rough = 0.12;
+            emissive += vec3(0.38, 0.68, 1.0) * rim * 0.38 + vec3(1.12, 0.84, 0.28) * (glt * 0.92 + soft1 * 0.22);
+          }
+        }
+
+        // Dual studio key & rim lighting + soft floor contact AO
+        vec3 L1 = normalize(vec3(-0.38, 0.88, 0.52));
+        vec3 L2 = normalize(vec3(0.58, 0.40, -0.78));
+        float d1 = max(dot(N, L1), 0.0);
+        float d2 = max(dot(N, L2), 0.0);
+        vec3 F0 = mix(vec3(0.04), albedo, metallic);
+        vec3 F = F0 + (1.0 - F0) * pow(1.0 - NoV, 5.0);
+        vec3 sp1 = vec3(0.99, 0.98, 0.96) * F * ggx(N, V, L1, rough) * 0.28 * d1;
+        vec3 sp2 = mix(accSec, vec3(0.86, 0.92, 1.0), 0.45) * F * ggx(N, V, L2, max(rough, 0.20)) * 0.24 * d2;
+        float ao = clamp(0.62 + 0.38 * smoothstep(-0.62, 0.15, p.y), 0.55, 1.0);
+
+        vec3 col = albedo * ao * (0.24 + (1.0 - metallic * 0.52) * (d1 * 0.94 + d2 * 0.34))
+                 + sp1 + sp2 + F * 0.24 * ao + emissive;
         col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-        fragColor = vec4(clamp(pow(max(col, 0.0), vec3(1.0 / 2.2)), 0.0, 1.0), 1.0);
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
       }`;
 
-      const compile = (type, src) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return s;
-      };
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        return sh;
+      }
       const prog = gl.createProgram();
       gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
       gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
       gl.linkProgram(prog);
       const vao = gl.createVertexArray();
-      const locRes = gl.getUniformLocation(prog, 'uRes');
-      const locTime = gl.getUniformLocation(prog, 'uTime');
-      const locSkin = gl.getUniformLocation(prog, 'uSkin');
+      const uRes = gl.getUniformLocation(prog, 'uRes');
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uSkin = gl.getUniformLocation(prog, 'uSkin');
+      const uModel = gl.getUniformLocation(prog, 'uModel');
+      const uOrbit = gl.getUniformLocation(prog, 'uOrbit');
 
-      let skinId = 8; // Start showcasing Event Horizon Singularity!
+      let skinId = 0;
+      let modelId = defaultModel;
+      let yaw = -0.45;
+      let pitch = 0.48;
+      let targetYaw = yaw;
+      let targetPitch = pitch;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let lastInteractAt = 0;
       let raf = 0;
-      const startTs = performance.now();
-      const draw = (ts) => {
-        raf = requestAnimationFrame(draw);
-        const w = canvas.clientWidth || 320;
-        const h = canvas.clientHeight || 320;
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const pw = Math.round(w * dpr);
-        const ph = Math.round(h * dpr);
-        if (canvas.width !== pw || canvas.height !== ph) {
-          canvas.width = pw;
-          canvas.height = ph;
+      const start = performance.now();
+
+      if (interactive) {
+        canvas.style.cursor = 'grab';
+        canvas.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          lastInteractAt = performance.now();
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          targetYaw -= dx * 0.0085;
+          targetPitch = Math.max(-0.15, Math.min(1.18, targetPitch + dy * 0.0065));
+          lastInteractAt = performance.now();
+        });
+        const endDrag = () => {
+          dragging = false;
+          canvas.style.cursor = 'grab';
+        };
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+      }
+
+      const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      function frame(now) {
+        const t = (now - start) / 1000;
+        if (!dragging && !prefersReduced && now - lastInteractAt > 2600) {
+          targetYaw += 0.0042;
         }
-        gl.viewport(0, 0, pw, ph);
+        yaw += (targetYaw - yaw) * 0.12;
+        pitch += (targetPitch - pitch) * 0.12;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.floor((canvas.clientWidth || 720) * dpr));
+        const h = Math.max(200, Math.floor((canvas.clientHeight || 440) * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, w, h);
         gl.useProgram(prog);
+        gl.uniform2f(uRes, w, h);
+        gl.uniform1f(uTime, t);
+        gl.uniform1f(uSkin, skinId);
+        gl.uniform1f(uModel, modelId);
+        gl.uniform2f(uOrbit, yaw, pitch);
         gl.bindVertexArray(vao);
-        gl.uniform2f(locRes, pw, ph);
-        gl.uniform1f(locTime, (ts - startTs) / 1000);
-        gl.uniform1f(locSkin, skinId);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-      };
-      raf = requestAnimationFrame(draw);
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
       return {
-        setSkin(id) { skinId = Number(id) || 0; },
+        setSkin(id) { skinId = id; },
+        setModel(id) { modelId = id; },
         destroy() { cancelAnimationFrame(raf); },
       };
     }
 
-    const stageRenderer = createSkinStageRenderer(document.getElementById('skin-preview-gl'));
-    const revealRenderer = createSkinStageRenderer(document.getElementById('reveal-gl'));
+    const stageRenderer = createHardwareInspector(document.getElementById('skin-preview-gl'), {
+      interactive: true,
+      defaultModel: 0,
+    });
+    const revealRenderer = createHardwareInspector(document.getElementById('reveal-gl'), {
+      interactive: false,
+      defaultModel: 1,
+    });
 
-    let state = null;
-    let selectedSlug = 'event-horizon';
-    let lastRevealSlug = '';
+    // Model switcher buttons
+    const playLink = document.getElementById('stage-play-link');
+    document.querySelectorAll('[data-model]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = Number(btn.dataset.model) || 0;
+        stageRenderer.setModel(m);
+        document.querySelectorAll('[data-model]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('fv-seg-btn--active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        const pl = PLAY_LINKS[m] || PLAY_LINKS[0];
+        playLink.textContent = pl.label;
+        playLink.setAttribute('href', pl.href);
+      });
+    });
 
+    // --- DOM References ---
     const elPoints = document.getElementById('v-points');
     const elLifetime = document.getElementById('v-lifetime');
-    const elChestsOpened = document.getElementById('v-chests-opened');
     const elNftCount = document.getElementById('v-nft-count');
     const elModeBadge = document.getElementById('v-mode-badge');
+    const elModeDot = document.getElementById('v-mode-dot');
     const elEquippedName = document.getElementById('v-equipped-name');
     const elUnequipBtn = document.getElementById('v-unequip-btn');
     const elAccountNote = document.getElementById('v-account-note');
+    const elChestStatus = document.getElementById('chest-status');
     const elSkinGrid = document.getElementById('skin-grid');
     const elNftGrid = document.getElementById('nft-grid');
-    const elChestStatus = document.getElementById('chest-status');
+    const elStageShader = document.getElementById('stage-shader-tag');
+    const elStageRarity = document.getElementById('stage-rarity');
+    const elStageName = document.getElementById('stage-name');
+    const elStageFinish = document.getElementById('stage-finish');
+    const elStageDesc = document.getElementById('stage-desc');
+    const elStagePalette = document.getElementById('stage-palette');
+    const elStageFloorNote = document.getElementById('stage-floor-note');
+    const elStageEquip = document.getElementById('stage-equip-btn');
+    const elStageSupply = document.getElementById('stage-supply');
+    const elStageHint = document.getElementById('stage-unlock-hint');
     const elAchGrid = document.getElementById('ach-grid');
     const elGmTitle = document.getElementById('gm-status-title');
     const elGmFill = document.getElementById('gm-fill');
@@ -627,23 +1055,24 @@ const pageSchema = {
     const elGenesisStatus = document.getElementById('genesis-live-status');
     const elFounderStatus = document.getElementById('founder-live-status');
     const elPerkStatus = document.getElementById('perk-status');
+    const elVerifyForm = document.getElementById('verify-form');
+    const elVerifyInput = document.getElementById('verify-token-input');
+    const elVerifyResult = document.getElementById('verify-result');
+    const elIssuerKeyText = document.getElementById('issuer-key-text');
 
-    const elStageRarity = document.getElementById('stage-rarity');
-    const elStageName = document.getElementById('stage-name');
-    const elStageDesc = document.getElementById('stage-desc');
-    const elStageEquip = document.getElementById('stage-equip-btn');
-    const elStageSupply = document.getElementById('stage-supply');
+    const modal = document.getElementById('reveal-modal');
+    const elRevRarity = document.getElementById('reveal-rarity');
+    const elRevTitle = document.getElementById('reveal-title');
+    const elRevEdition = document.getElementById('reveal-edition');
+    const elRevTagline = document.getElementById('reveal-tagline');
+    const elRevCrypto = document.getElementById('reveal-crypto');
+    const elRevBonus = document.getElementById('reveal-bonus');
+    const elRevEquip = document.getElementById('reveal-equip-btn');
+    const elRevClose = document.getElementById('reveal-close-btn');
 
-    const revealModal = document.getElementById('reveal-modal');
-    const revealInner = document.getElementById('reveal-inner');
-    const revealRarity = document.getElementById('reveal-rarity');
-    const revealTitle = document.getElementById('reveal-title');
-    const revealEdition = document.getElementById('reveal-edition');
-    const revealTagline = document.getElementById('reveal-tagline');
-    const revealCrypto = document.getElementById('reveal-crypto');
-    const revealBonus = document.getElementById('reveal-bonus');
-    const revealEquipBtn = document.getElementById('reveal-equip-btn');
-    const revealCloseBtn = document.getElementById('reveal-close-btn');
+    let latestState = null;
+    let selectedSlug = 'damascus-titanium';
+    let modalSkinSlug = 'default';
 
     function esc(s) {
       return String(s ?? '')
@@ -653,1150 +1082,1604 @@ const pageSchema = {
         .replaceAll('"', '&quot;');
     }
 
-    function ownedSlugsSet() {
-      const set = new Set();
-      for (const n of state?.nfts || []) set.add(n.skin_slug);
-      return set;
+    function rarityClass(r) {
+      return 'fv-rar--' + String(r || 'rare').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     }
 
-    function updateStage() {
-      const owned = ownedSlugsSet();
-      const skin = (state?.skins || MEGA_SKINS).find((s) => s.slug === selectedSlug) || MEGA_SKINS[7];
-      stageRenderer.setSkin(skin.id);
-      elStageRarity.textContent = skin.rarity.toUpperCase();
-      elStageRarity.className = `stage-rarity rarity-${skin.rarity.toLowerCase()}`;
-      elStageName.textContent = skin.name;
-      elStageDesc.textContent = skin.tagline;
-      const minted = Number(skin.minted || 0);
-      elStageSupply.textContent =
-        skin.maxSupply > 0 ? `${minted} / ${skin.maxSupply} minted globally` : `${minted} minted · Open Edition`;
+    function ownedSlugs(state) {
+      return new Set((state?.nfts || []).map((n) => n.skin_slug));
+    }
 
-      const isEquipped = state?.equippedSkin === skin.slug;
+    function renderStage(state) {
+      const owned = ownedSlugs(state);
+      const skin = (state?.skins || MEGA_SKINS).find((s) => s.slug === selectedSlug) || null;
+      const isEquipped = (state?.equippedSkin || 'default') === (skin ? skin.slug : 'default');
+
+      if (!skin) {
+        stageRenderer.setSkin(0);
+        elStageShader.textContent = 'SHADER 00 · BASELINE';
+        elStageRarity.textContent = 'BASELINE';
+        elStageRarity.className = 'fv-rarity-tag fv-rar--baseline';
+        elStageName.textContent = 'Classic Graphite';
+        elStageFinish.textContent = 'Bead-Blasted Anodized Aluminum';
+        elStageDesc.textContent = 'Calibrated matte graphite studio baseline shared across all 5 pure-Rust WebGL2 engines.';
+        elStageSupply.textContent = 'Standard Edition';
+        elStageFloorNote.textContent = FLOOR_NOTES[0];
+        elStagePalette.innerHTML = ['#0c0d10', '#181b22', '#262b36', '#f97316', '#38bdf8']
+          .map((c) => `<span class="fv-chip" style="background:${c}" title="${c}"></span>`).join('');
+        elStageEquip.disabled = isEquipped;
+        elStageEquip.textContent = isEquipped ? 'Currently Equipped' : 'Equip Classic Graphite';
+        elStageHint.hidden = true;
+        return;
+      }
+
+      const localMeta = SKIN_BY_SLUG.get(skin.slug);
       const isOwned = owned.has(skin.slug);
-      elStageEquip.disabled = !isOwned && !isEquipped;
-      if (isEquipped) {
-        elStageEquip.textContent = '✓ Equipped on All 5 Games';
-        elStageEquip.disabled = false;
-      } else if (isOwned) {
-        elStageEquip.textContent = 'Equip Mega Skin';
-      } else if (skin.unlockHint) {
-        elStageEquip.textContent = 'Exclusive — See Unlock Rule';
+      stageRenderer.setSkin(skin.id);
+      elStageShader.textContent = `SHADER ${String(skin.id).padStart(2, '0')} · 4-LAYER PBR`;
+      elStageRarity.textContent = skin.rarity.toUpperCase();
+      elStageRarity.className = `fv-rarity-tag ${rarityClass(skin.rarity)}`;
+      elStageName.textContent = skin.name;
+      elStageFinish.textContent = localMeta?.finish || skin.finish || `${skin.rarity} Alloy Finish`;
+      elStageDesc.textContent = localMeta?.tagline || skin.tagline;
+      elStageFloorNote.textContent = FLOOR_NOTES[skin.id] || FLOOR_NOTES[0];
+      elStagePalette.innerHTML = (skin.palette || [])
+        .map((c) => `<span class="fv-chip" style="background:${c}" title="${c}"></span>`).join('');
+
+      if (skin.maxSupply === 1) {
+        elStageSupply.textContent = `${skin.minted || 0} / 1 Minted`;
+      } else if (skin.maxSupply > 0) {
+        elStageSupply.textContent = `${skin.minted || 0} / ${skin.maxSupply.toLocaleString()} Minted`;
+      } else if (skin.source === 'achievements') {
+        elStageSupply.textContent = '3 Achievements · Free';
+      } else if (skin.source === 'lifetime_license') {
+        elStageSupply.textContent = 'Lifetime License Perk';
       } else {
-        elStageEquip.textContent = 'Locked — Open Chest to Unlock';
+        elStageSupply.textContent = 'Open Edition';
+      }
+
+      if (isOwned) {
+        elStageEquip.disabled = isEquipped;
+        elStageEquip.textContent = isEquipped ? 'Equipped Across All 5 Games' : `Equip ${skin.name}`;
+        elStageHint.hidden = true;
+      } else {
+        elStageEquip.disabled = true;
+        elStageEquip.textContent =
+          skin.source === 'achievements' ? 'Unlock 3 Achievements to Equip' :
+          skin.source === 'first_subscription' ? 'Reserved for First Pro Subscriber' :
+          skin.source === 'lifetime_license' ? 'Requires Lifetime Supporter License' :
+          'Locked · Open a Crate Below';
+        elStageHint.hidden = false;
+        elStageHint.textContent = skin.unlockHint || 'Available in Bronze, Quantum, and Singularity Crates below.';
       }
     }
 
-    function renderAll() {
-      if (!state) return;
-      const owned = ownedSlugsSet();
+    function swatchTileHtml(skin, { isOwned, isEquipped, isSelected }) {
+      const [bg0, bg1, acc, sec] = skin.palette;
+      const badge = isEquipped ? 'ACTIVE' : isOwned ? 'OWNED' : skin.maxSupply === 1 ? '1/1' : '';
+      return `
+        <button
+          type="button"
+          class="fv-swatch ${isSelected ? 'fv-swatch--selected' : ''} ${isOwned ? 'fv-swatch--owned' : ''}"
+          data-select-skin="${esc(skin.slug)}"
+        >
+          <span class="fv-swatch-metal" style="background:linear-gradient(135deg,${bg0} 0%,${bg1} 52%,${acc} 100%);border-color:${isSelected ? acc : 'rgba(255,255,255,0.12)'}">
+            <span class="fv-swatch-edge" style="background:${sec}"></span>
+          </span>
+          <span class="fv-swatch-text">
+            <strong>${esc(skin.name)}</strong>
+            <small>${badge || esc(skin.rarity)}</small>
+          </span>
+        </button>
+      `;
+    }
+
+    function renderVault(state) {
+      latestState = state;
+      const owned = ownedSlugs(state);
+
       elPoints.textContent = Number(state.points || 0).toLocaleString('en-US');
       elLifetime.textContent = Number(state.lifetimePoints || 0).toLocaleString('en-US');
-      elChestsOpened.textContent = String(state.chestsOpened || 0);
-      elNftCount.textContent = String((state.nfts || []).length);
-
-      if (state.account) {
-        elModeBadge.textContent = '✓ Kayber Account · PQ Minting Live';
-        elModeBadge.className = 'wallet-mode wallet-mode--acct';
-        elAccountNote.innerHTML = `Signed in as <strong>${esc(state.account.handle || state.account.provider)}</strong>. Chest pulls permanently mint global serial NFTs signed with NIST FIPS 204 ML-DSA-65 + Ed25519.`;
-      } else {
-        elModeBadge.textContent = 'Guest Vault (Local)';
-        elModeBadge.className = 'wallet-mode wallet-mode--guest';
-        elAccountNote.innerHTML = `Playing as guest (points &amp; preview skins saved in this browser). <a href="/kayber/#account">Sign in with Kayber account →</a> to merge points &amp; mint Post-Quantum FIPS 204 ML-DSA-65 global serial NFTs.`;
-      }
+      elNftCount.textContent = Number((state.nfts || []).length).toLocaleString('en-US');
 
       const eqSkin = SKIN_BY_SLUG.get(state.equippedSkin);
       elEquippedName.textContent = eqSkin ? eqSkin.name : 'Classic Graphite';
-      elEquippedName.style.color = eqSkin ? eqSkin.accent : '';
       elUnequipBtn.hidden = !eqSkin;
 
-      // Update chest buttons
-      document.querySelectorAll('[data-open-chest]').forEach((btn) => {
-        const cid = btn.getAttribute('data-open-chest');
-        const cost = cid === 'bronze' ? 150 : cid === 'quantum' ? 500 : 1500;
-        const canAfford = (state.points || 0) >= cost;
-        btn.disabled = !canAfford;
-        btn.title = canAfford ? `Spend ${cost} pts to open` : `Need ${cost - (state.points || 0)} more pts — play any game!`;
-      });
+      if (state.mode === 'account' && state.account) {
+        elModeBadge.textContent = `Synced · ${state.account.handle}`;
+        elModeDot.className = 'fv-mode-dot fv-mode-dot--live';
+        elAccountNote.innerHTML = 'Global FIPS 204 ML-DSA-65 minting active.';
+      } else {
+        elModeBadge.textContent = 'Guest Session (Local)';
+        elModeDot.className = 'fv-mode-dot';
+        elAccountNote.innerHTML =
+          '<a href="/kayber/#account">Sign in with Kayber account →</a> to sync points &amp; mint permanent signed serials.';
+      }
 
-      // Render Achievements + Crystal Glass Milestone + Patron/Founder live status
+      // Crate button affordability
+      const costs = { bronze: 150, quantum: 500, singularity: 1500 };
+      for (const [id, cost] of Object.entries(costs)) {
+        const btn = document.querySelector(`[data-open-chest="${id}"]`);
+        if (!btn) continue;
+        const can = (state.points || 0) >= cost;
+        btn.disabled = !can;
+        const missing = cost - (state.points || 0);
+        btn.textContent = can
+          ? `Open ${id === 'bronze' ? 'Bronze Crate' : id === 'quantum' ? 'Quantum Vault' : 'Singularity Chest'}`
+          : `Need ${missing.toLocaleString()} more pts`;
+      }
+
+      // Achievements & Crystal Glass Progress Rail
+      const achCatalog = state.achievementsCatalog || ACHIEVEMENTS;
       const unlockedMap = state.unlockedAchievements || {};
-      const achs = state.achievementsCatalog || ACHIEVEMENTS;
       const unlockedCount = Object.keys(unlockedMap).length;
       const threshold = state.glassThreshold || GLASS_UNLOCK_THRESHOLD;
       const pct = Math.min(100, Math.round((unlockedCount / threshold) * 100));
-      elGmFill.style.width = `${pct}%`;
       const ownsGlass = owned.has('crystal-glass');
-      const glassEquipped = state.equippedSkin === 'crystal-glass';
-      elGmTitle.textContent = ownsGlass
-        ? `✦ Crystal Glass Unlocked! (${unlockedCount} / ${achs.length} Achievements)`
-        : `${unlockedCount} / ${threshold} Achievements -> Unlocks Crystal Glass Mega Skin`;
-      elGmEquip.disabled = !ownsGlass;
-      elGmEquip.textContent = glassEquipped
-        ? '✓ Crystal Glass Equipped'
-        : ownsGlass
-          ? 'Equip Crystal Glass'
-          : `${Math.max(0, threshold - unlockedCount)} More to Unlock`;
+      const eqGlass = state.equippedSkin === 'crystal-glass';
 
-      elAchGrid.innerHTML = achs
+      elGmFill.style.width = `${pct}%`;
+      elGmTitle.textContent = ownsGlass
+        ? `${unlockedCount} / ${achCatalog.length} Unlocked · Crystal Glass Minted`
+        : `${Math.min(unlockedCount, threshold)} / ${threshold} Complete`;
+
+      if (ownsGlass) {
+        elGmEquip.disabled = eqGlass;
+        elGmEquip.textContent = eqGlass ? 'Crystal Glass Equipped' : 'Equip Crystal Glass';
+      } else {
+        elGmEquip.disabled = true;
+        const left = Math.max(0, threshold - unlockedCount);
+        elGmEquip.textContent = `${left} Achievement${left === 1 ? '' : 's'} Remaining`;
+      }
+
+      elAchGrid.innerHTML = achCatalog
         .map((a) => {
           const done = Boolean(unlockedMap[a.id]);
+          const svg = ACH_SVGS[a.icon] || ACH_SVGS.bolt;
           return `
-            <article class="ach-card${done ? ' is-done' : ''}">
-              <span class="ach-icon" aria-hidden="true">${esc(a.icon)}</span>
-              <div class="ach-body">
-                <div class="ach-top">
+            <div class="fv-ach-row ${done ? 'fv-ach-row--done' : ''}">
+              <span class="fv-ach-ico" aria-hidden="true">${svg}</span>
+              <div class="fv-ach-body">
+                <div class="fv-ach-title">
                   <strong>${esc(a.name)}</strong>
-                  <span class="ach-pts">${done ? '✓ Unlocked' : `+${a.rewardPoints} pts`}</span>
+                  <span class="fv-ach-pts">${done ? 'Unlocked' : `+${a.rewardPoints} pts`}</span>
                 </div>
                 <p>${esc(a.description)}</p>
               </div>
-            </article>
+            </div>
           `;
         })
         .join('');
 
+      // Genesis Patron & Eternal Founder live status
       if (state.genesisPatronHolder) {
-        elGenesisStatus.textContent = `CLAIMED #1/1 BY ${state.genesisPatronHolder.handle.toUpperCase()}`;
-        elGenesisStatus.className = 'perk-live-tag perk-live-tag--claimed';
+        elGenesisStatus.textContent = `CLAIMED · ${state.genesisPatronHolder}`;
+        elGenesisStatus.className = 'fv-excl-status fv-excl-status--claimed';
       } else {
-        elGenesisStatus.textContent = 'UNCLAIMED · FIRST SUBSCRIBER WINS #1/1';
-        elGenesisStatus.className = 'perk-live-tag';
+        elGenesisStatus.textContent = 'UNCLAIMED · OPEN';
+        elGenesisStatus.className = 'fv-excl-status';
       }
       if (owned.has('eternal-founder')) {
-        elFounderStatus.textContent = '✓ UNLOCKED IN YOUR VAULT';
+        elFounderStatus.textContent = 'OWNED · MINTED';
+        elFounderStatus.className = 'fv-excl-status fv-excl-status--owned';
       } else {
-        elFounderStatus.textContent = 'LIFETIME SUPPORTER PERK';
+        elFounderStatus.textContent = 'LIFETIME PERK';
+        elFounderStatus.className = 'fv-excl-status fv-excl-status--blue';
       }
 
-      // Render Armory grid
+      // Grouped Material Swatch Strip
       const skins = state.skins || MEGA_SKINS;
-      elSkinGrid.innerHTML = skins
-        .map((s) => {
-          const isOwned = owned.has(s.slug);
-          const isEq = state.equippedSkin === s.slug;
-          const isSel = selectedSlug === s.slug;
-          const rarCls = s.rarity.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-          const sup = s.maxSupply > 0 ? `${s.minted || 0}/${s.maxSupply}` : s.source === 'achievements' ? '3 Ach' : s.source === 'lifetime_license' ? 'Lifetime' : 'Open';
-          const lockedText =
-            s.source === 'achievements'
-              ? '3 Achievements'
-              : s.source === 'first_subscription'
-                ? '1st Pro Sub (1/1)'
-                : s.source === 'lifetime_license'
-                  ? 'Lifetime License'
-                  : 'Chest Drop';
-          return `
-            <button
-              type="button"
-              class="skin-tile rarity-border-${rarCls}${isSel ? ' is-selected' : ''}${isOwned ? ' is-owned' : ''}${isEq ? ' is-equipped' : ''}"
-              data-select-skin="${esc(s.slug)}"
-            >
-              <span class="skin-swatch" style="background:linear-gradient(135deg, ${s.palette[1]}, ${s.accent} 55%, ${s.secondary})"></span>
-              <span class="skin-meta">
-                <span class="skin-top-row">
-                  <span class="skin-rar rarity-${rarCls}">${esc(s.rarity)}</span>
-                  <span class="skin-sup">${esc(sup)}</span>
-                </span>
-                <strong>${esc(s.name)}</strong>
-                <span class="skin-state">${isEq ? '✓ Equipped' : isOwned ? 'Owned · Click to Equip' : lockedText}</span>
-              </span>
-            </button>
-          `;
-        })
-        .join('');
+      const crateSkins = skins.filter((s) => !s.source || s.source === 'chest');
+      const milestoneSkins = skins.filter((s) => s.source === 'achievements');
+      const exclusiveSkins = skins.filter((s) => s.source === 'first_subscription' || s.source === 'lifetime_license');
 
-      updateStage();
+      const baseTile = `
+        <button
+          type="button"
+          class="fv-swatch ${selectedSlug === 'default' ? 'fv-swatch--selected' : ''} fv-swatch--owned"
+          data-select-skin="default"
+        >
+          <span class="fv-swatch-metal" style="background:linear-gradient(135deg,#0c0d10 0%,#1f2430 70%,#f97316 100%)">
+            <span class="fv-swatch-edge" style="background:#38bdf8"></span>
+          </span>
+          <span class="fv-swatch-text">
+            <strong>Classic Graphite</strong>
+            <small>${state.equippedSkin === 'default' ? 'ACTIVE' : 'BASELINE'}</small>
+          </span>
+        </button>
+      `;
 
-      // Render Minted NFTs
+      elSkinGrid.innerHTML = `
+        <div class="fv-swatch-group">
+          <span class="fv-group-label">Vault Crates (${crateSkins.length})</span>
+          <div class="fv-swatch-row">
+            ${baseTile}
+            ${crateSkins.map((s) => swatchTileHtml(s, {
+              isOwned: owned.has(s.slug),
+              isEquipped: state.equippedSkin === s.slug,
+              isSelected: selectedSlug === s.slug,
+            })).join('')}
+          </div>
+        </div>
+        <div class="fv-swatch-group">
+          <span class="fv-group-label">Achievements &amp; Foundry Editions (${milestoneSkins.length + exclusiveSkins.length})</span>
+          <div class="fv-swatch-row">
+            ${[...milestoneSkins, ...exclusiveSkins].map((s) => swatchTileHtml(s, {
+              isOwned: owned.has(s.slug),
+              isEquipped: state.equippedSkin === s.slug,
+              isSelected: selectedSlug === s.slug,
+            })).join('')}
+          </div>
+        </div>
+      `;
+
+      elSkinGrid.querySelectorAll('[data-select-skin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedSlug = btn.dataset.selectSkin;
+          renderVault(latestState);
+        });
+      });
+
+      renderStage(state);
+
+      // Minted Assay Certificates
       const nfts = state.nfts || [];
       if (!nfts.length) {
-        elNftGrid.innerHTML = `<div class="nft-empty">No Mega Skin NFTs minted yet. Play Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, or Kayber 3D to earn 150+ pts and open a chest above!</div>`;
+        elNftGrid.innerHTML =
+          '<div class="fv-empty">Open a crate or complete 3 achievements to issue your first Post-Quantum assay certificate.</div>';
       } else {
         elNftGrid.innerHTML = nfts
-          .map((n) => {
-            const skin = SKIN_BY_SLUG.get(n.skin_slug) || MEGA_SKINS[0];
-            const ed = n.max_supply > 0 ? `#${n.edition} / ${n.max_supply}` : `#${n.edition}`;
-            const isEq = state.equippedSkin === n.skin_slug;
-            const dateStr = new Date(n.minted_at || Date.now()).toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-            });
-            const cryptoTag = n.localGuest
-              ? `<span class="nft-crypto-tag nft-crypto-tag--guest">Local Guest Preview · Sign in for PQ Mint</span>`
-              : `<span class="nft-crypto-tag">✓ FIPS 204 ML-DSA-65 (3,309B) + Ed25519</span>`;
-
+          .map((nft) => {
+            const skin = SKIN_BY_SLUG.get(nft.skin_slug) || MEGA_SKINS[0];
+            const isEq = state.equippedSkin === nft.skin_slug;
+            const edStr = nft.max_supply > 0 ? `#${nft.edition} / ${nft.max_supply}` : `#${nft.edition}`;
+            const isLocal = Boolean(nft.localGuest);
+            const sigShort = (nft.pq_sig_b64 || '').slice(0, 18);
+            const shaShort = (nft.payload_sha256 || '').slice(0, 16);
             return `
-              <article class="nft-card rarity-border-${skin.rarity.toLowerCase()}" data-token="${esc(n.token_id)}">
-                <div class="nft-card-head" style="background:linear-gradient(135deg, ${skin.palette[0]}, ${skin.palette[1]} 55%, ${skin.accent}33)">
-                  <span class="skin-rar rarity-${skin.rarity.toLowerCase()}">${esc(skin.rarity)}</span>
-                  <span class="nft-ed">${esc(ed)}</span>
+              <article class="fv-cert" data-token="${esc(nft.token_id)}">
+                <div class="fv-cert-head">
+                  <span class="fv-rarity-tag ${rarityClass(nft.rarity)}">${esc(nft.rarity)}</span>
+                  <span class="fv-cert-ed">${esc(edStr)}</span>
                 </div>
-                <div class="nft-card-body">
-                  <h3>${esc(skin.name)}</h3>
-                  <div class="nft-id-row">
-                    <code>${esc(n.token_id)}</code>
-                    <span>${esc(dateStr)}</span>
-                  </div>
-                  ${cryptoTag}
-                  ${n.claimed_wallet ? `<div class="nft-wallet-bound">Wallet bound: <code>${esc(n.claimed_wallet.slice(0, 10))}…${esc(n.claimed_wallet.slice(-6))}</code></div>` : ''}
-                  <div class="nft-actions">
-                    <button type="button" class="v-btn-sm ${isEq ? 'v-btn-sm--active' : ''}" data-equip-slug="${esc(n.skin_slug)}">${isEq ? '✓ Equipped' : 'Equip'}</button>
-                    ${!n.localGuest ? `<button type="button" class="v-btn-sm" data-verify-token="${esc(n.token_id)}">Verify PQ</button>` : ''}
-                    ${!n.localGuest ? `<a class="v-btn-sm" href="/kayber/api/nft/${encodeURIComponent(n.token_id)}/image.svg" target="_blank" rel="noopener">SVG ↗</a>` : ''}
-                    ${!n.localGuest ? `<a class="v-btn-sm" href="/kayber/api/nft/${encodeURIComponent(n.token_id)}" target="_blank" rel="noopener">JSON ↗</a>` : ''}
-                  </div>
-                  ${!n.localGuest ? `
-                    <form class="wallet-bind-form" data-bind-token="${esc(n.token_id)}">
-                      <input type="text" placeholder="Bind 0x… or Solana wallet (optional)" value="${esc(n.claimed_wallet || '')}" maxlength="64" />
-                      <button type="submit">Bind</button>
-                    </form>
-                  ` : ''}
+                <div class="fv-cert-swatch" style="background:linear-gradient(125deg,${skin.palette[0]} 0%,${skin.palette[1]} 55%,${skin.accent}44 100%)">
+                  <span class="fv-cert-title">${esc(nft.skin_name || skin.name)}</span>
+                  <span class="fv-cert-serial">${esc(nft.token_id)}</span>
                 </div>
+                <dl class="fv-cert-meta">
+                  <div><dt>Assay Proof</dt><dd>${isLocal ? 'Guest Local Preview' : 'FIPS 204 ML-DSA-65 + Ed25519'}</dd></div>
+                  ${!isLocal ? `<div><dt>SHA-256</dt><dd><code>${esc(shaShort)}…</code></dd></div>` : ''}
+                  ${!isLocal && sigShort ? `<div><dt>Lattice Sig</dt><dd><code>${esc(sigShort)}…</code></dd></div>` : ''}
+                </dl>
+                <div class="fv-cert-actions">
+                  <button type="button" class="fv-btn fv-btn--sm ${isEq ? '' : 'fv-btn--primary'}" data-equip-slug="${esc(nft.skin_slug)}" ${isEq ? 'disabled' : ''}>
+                    ${isEq ? 'Equipped' : 'Equip'}
+                  </button>
+                  ${
+                    !isLocal
+                      ? `<button type="button" class="fv-btn fv-btn--sm fv-btn--ghost" data-verify-token="${esc(nft.token_id)}">Verify PQ</button>
+                         <a class="fv-btn fv-btn--sm fv-btn--ghost" href="/kayber/api/nft/${encodeURIComponent(nft.token_id)}/image.svg" target="_blank" rel="noopener">SVG ↗</a>
+                         <a class="fv-btn fv-btn--sm fv-btn--ghost" href="/kayber/api/nft/${encodeURIComponent(nft.token_id)}" target="_blank" rel="noopener">JSON ↗</a>`
+                      : `<a class="fv-btn fv-btn--sm fv-btn--ghost" href="/kayber/#account">Sign in to Mint PQ ↗</a>`
+                  }
+                </div>
+                ${
+                  !isLocal
+                    ? `<form class="fv-wallet-form" data-wallet-token="${esc(nft.token_id)}">
+                         <input type="text" placeholder="Bind 0x EVM or Solana address" value="${esc(nft.claimed_wallet || '')}" />
+                         <button type="submit" class="fv-btn fv-btn--sm fv-btn--ghost">Bind</button>
+                       </form>`
+                    : ''
+                }
+                <div class="fv-cert-vout" data-vout="${esc(nft.token_id)}" hidden></div>
               </article>
             `;
           })
           .join('');
+
+        elNftGrid.querySelectorAll('[data-equip-slug]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await equipSkin(btn.dataset.equipSlug);
+          });
+        });
+
+        elNftGrid.querySelectorAll('[data-verify-token]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const tid = btn.dataset.verifyToken;
+            const out = elNftGrid.querySelector(`[data-vout="${CSS.escape(tid)}"]`);
+            out.hidden = false;
+            out.textContent = 'Running NIST FIPS 204 ML-DSA-65 + Ed25519 verification…';
+            try {
+              const nftObj = (latestState.nfts || []).find((n) => n.token_id === tid);
+              const r = await verifyNftCertificate(nftObj || tid);
+              out.className = 'fv-cert-vout ' + (r.valid ? 'fv-cert-vout--ok' : 'fv-cert-vout--bad');
+              out.textContent = r.valid
+                ? `VERIFIED (${r.ms} ms) · ML-DSA-65 (${r.pqSigBytes} B) + Ed25519 + SHA-256`
+                : 'Verification failed — signature mismatch';
+            } catch (e) {
+              out.className = 'fv-cert-vout fv-cert-vout--bad';
+              out.textContent = String(e.message || e);
+            }
+          });
+        });
+
+        elNftGrid.querySelectorAll('[data-wallet-token]').forEach((form) => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tid = form.dataset.walletToken;
+            const input = form.querySelector('input');
+            const out = elNftGrid.querySelector(`[data-vout="${CSS.escape(tid)}"]`);
+            const res = await claimWallet(tid, input.value.trim());
+            out.hidden = false;
+            out.className = 'fv-cert-vout ' + (res.ok ? 'fv-cert-vout--ok' : 'fv-cert-vout--bad');
+            out.textContent = res.ok ? `Wallet bound: ${res.claimed_wallet}` : res.error || 'Invalid wallet address';
+          });
+        });
       }
     }
 
-    // Event delegation for skin tiles & NFT buttons
-    elSkinGrid.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-select-skin]');
-      if (!btn) return;
-      selectedSlug = btn.getAttribute('data-select-skin');
-      renderAll();
-    });
-
+    // --- Interactive Controls ---
     elStageEquip.addEventListener('click', async () => {
-      const res = await equipSkin(selectedSlug);
-      if (!res.ok) elChestStatus.textContent = res.error || 'Could not equip';
+      await equipSkin(selectedSlug);
     });
-
     elUnequipBtn.addEventListener('click', async () => {
       await equipSkin('default');
     });
 
-    document.getElementById('gm-preview-btn').addEventListener('click', () => {
-      selectedSlug = 'crystal-glass';
-      renderAll();
-      document.getElementById('armory-heading').scrollIntoView({ behavior: 'smooth' });
-    });
+    function inspectAndScroll(slug) {
+      selectedSlug = slug;
+      if (latestState) renderVault(latestState);
+      document.querySelector('.fv-inspector')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
-    elGmEquip.addEventListener('click', async () => {
-      await equipSkin('crystal-glass');
-    });
+    document.getElementById('gm-preview-btn')?.addEventListener('click', () => inspectAndScroll('crystal-glass'));
+    elGmEquip?.addEventListener('click', async () => { await equipSkin('crystal-glass'); });
 
     document.querySelectorAll('[data-preview-exclusive]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedSlug = btn.getAttribute('data-preview-exclusive');
-        renderAll();
-        document.getElementById('armory-heading').scrollIntoView({ behavior: 'smooth' });
-      });
+      btn.addEventListener('click', () => inspectAndScroll(btn.dataset.previewExclusive));
     });
 
-    document.getElementById('sync-perks-btn').addEventListener('click', async () => {
-      elPerkStatus.textContent = 'Checking verified Dodo Payments Pro / Lifetime license on your account…';
+    document.getElementById('sync-perks-btn')?.addEventListener('click', async () => {
+      elPerkStatus.textContent = 'Checking Kayber Pro / Lifetime license status…';
       const res = await syncPlanPerks();
       if (!res.ok) {
-        elPerkStatus.textContent = res.error || 'Sign in with a Kayber account first.';
-      } else if (res.minted?.length) {
-        elPerkStatus.textContent = `✓ Minted Post-Quantum NFT: ${res.minted.map((n) => n.metadata?.name || n.skin_slug).join(', ')}!`;
-      } else if (res.plan) {
-        elPerkStatus.textContent = `Plan "${res.plan}" active — eligible perks are already in your vault.`;
-      } else {
-        elPerkStatus.textContent = 'No active Pro subscription or Lifetime license linked to this account yet.';
-      }
-    });
-
-    elNftGrid.addEventListener('click', async (e) => {
-      const eqBtn = e.target.closest('[data-equip-slug]');
-      if (eqBtn) {
-        await equipSkin(eqBtn.getAttribute('data-equip-slug'));
+        elPerkStatus.textContent = res.error || 'Could not verify perks.';
         return;
       }
-      const verBtn = e.target.closest('[data-verify-token]');
-      if (verBtn) {
-        const tid = verBtn.getAttribute('data-verify-token');
-        document.getElementById('verify-token-input').value = tid;
-        document.getElementById('verifier').scrollIntoView({ behavior: 'smooth' });
-        runVerification(tid);
+      if (res.minted?.length) {
+        elPerkStatus.textContent = `Minted ${res.minted.map((m) => m.skin_name).join(', ')} — signed with NIST FIPS 204 ML-DSA-65.`;
+        selectedSlug = res.minted[0].skin_slug;
+      } else {
+        elPerkStatus.textContent =
+          res.plan === 'free'
+            ? 'No active Pro or Lifetime license found on this account yet.'
+            : `License verified (${res.plan}). All eligible editions are already in your Vault.`;
       }
     });
 
-    elNftGrid.addEventListener('submit', async (e) => {
-      const form = e.target.closest('[data-bind-token]');
-      if (!form) return;
-      e.preventDefault();
-      const tid = form.getAttribute('data-bind-token');
-      const addr = form.querySelector('input').value.trim();
-      const res = await claimWallet(tid, addr);
-      elChestStatus.textContent = res.ok
-        ? `Wallet bound to ${tid} for future on-chain claim.`
-        : res.error || 'Invalid wallet address';
-    });
-
-    // Chest opening flow
-    let opening = false;
+    // Open Crates
     document.querySelectorAll('[data-open-chest]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        if (opening) return;
-        const chestId = btn.getAttribute('data-open-chest');
-        const card = btn.closest('.chest-card');
-        opening = true;
-        card.classList.add('is-shaking');
-        elChestStatus.textContent = 'Generating CSPRNG drop & signing Post-Quantum FIPS 204 ML-DSA-65 certificate…';
-        try {
-          await new Promise((r) => setTimeout(r, 520));
-          const res = await openChest(chestId);
-          card.classList.remove('is-shaking');
-          if (!res.ok) {
-            elChestStatus.textContent = res.error || 'Could not open chest';
-            return;
-          }
-          elChestStatus.textContent = '';
-          const nft = res.nft;
-          const skin = SKIN_BY_SLUG.get(nft.skin_slug) || MEGA_SKINS[0];
-          lastRevealSlug = skin.slug;
-          selectedSlug = skin.slug;
-          revealRenderer.setSkin(skin.id);
-          playChestSound(skin.rarity);
-
-          revealInner.className = `reveal-inner rarity-glow-${skin.rarity.toLowerCase()}`;
-          revealRarity.textContent = skin.rarity.toUpperCase();
-          revealRarity.className = `reveal-rarity rarity-${skin.rarity.toLowerCase()}`;
-          revealTitle.textContent = skin.name;
-          const ed = nft.max_supply > 0 ? `#${nft.edition} / ${nft.max_supply}` : `#${nft.edition}`;
-          revealEdition.textContent = `${ed} · ${nft.token_id}`;
-          revealTagline.textContent = skin.tagline;
-          revealCrypto.innerHTML = nft.localGuest
-            ? `<span>Guest Local Preview · <a href="/kayber/#account">Sign in</a> to mint PQ FIPS 204 ML-DSA-65 NFT</span>`
-            : `<span>✓ Signed with NIST FIPS 204 ML-DSA-65 (3,309 B) + Ed25519 · SHA-256 <code>${esc(nft.payload_sha256.slice(0, 14))}…</code></span>`;
-          if (res.duplicate && res.bonusPoints > 0) {
-            revealBonus.hidden = false;
-            revealBonus.textContent = `Duplicate Collector Bonus: +${res.bonusPoints} pts refunded!`;
-          } else {
-            revealBonus.hidden = true;
-          }
-          revealModal.showModal();
-          renderAll();
-        } finally {
-          opening = false;
+        const tier = btn.dataset.openChest;
+        btn.disabled = true;
+        elChestStatus.textContent = 'Rolling CSPRNG drop & signing NIST FIPS 204 ML-DSA-65 certificate…';
+        const res = await openChest(tier);
+        if (!res.ok) {
+          elChestStatus.textContent = res.error || 'Unable to open crate.';
+          if (latestState) renderVault(latestState);
+          return;
         }
+        elChestStatus.textContent = '';
+        const nft = res.nft;
+        const skin = SKIN_BY_SLUG.get(nft.skin_slug) || MEGA_SKINS[0];
+        modalSkinSlug = skin.slug;
+        selectedSlug = skin.slug;
+        revealRenderer.setSkin(skin.id);
+        playRevealTone(nft.rarity);
+
+        elRevRarity.textContent = String(nft.rarity || 'Rare').toUpperCase();
+        elRevRarity.className = `fv-rarity-tag ${rarityClass(nft.rarity)}`;
+        elRevTitle.textContent = nft.skin_name || skin.name;
+        const ed = nft.max_supply > 0 ? `#${nft.edition} / ${nft.max_supply}` : `#${nft.edition}`;
+        elRevEdition.textContent = `${ed} · ${nft.token_id}`;
+        elRevTagline.textContent = skin.tagline;
+        elRevCrypto.textContent = nft.localGuest
+          ? 'Guest local drop · Sign in with Kayber account for permanent NIST FIPS 204 ML-DSA-65 serials.'
+          : `Signed with NIST FIPS 204 ML-DSA-65 (3,309 B) + Ed25519 · SHA-256 ${(nft.payload_sha256 || '').slice(0, 16)}…`;
+        if (res.duplicateBonus > 0) {
+          elRevBonus.hidden = false;
+          elRevBonus.textContent = `Duplicate Collector Bonus: +${res.duplicateBonus} pts refunded.`;
+        } else {
+          elRevBonus.hidden = true;
+        }
+        if (typeof modal.showModal === 'function') modal.showModal();
+        else modal.setAttribute('open', '');
       });
     });
 
-    revealEquipBtn.addEventListener('click', async () => {
-      if (lastRevealSlug) await equipSkin(lastRevealSlug);
-      revealModal.close();
+    elRevEquip.addEventListener('click', async () => {
+      await equipSkin(modalSkinSlug);
+      if (typeof modal.close === 'function') modal.close();
+      else modal.removeAttribute('open');
     });
-    revealCloseBtn.addEventListener('click', () => revealModal.close());
+    elRevClose.addEventListener('click', () => {
+      if (typeof modal.close === 'function') modal.close();
+      else modal.removeAttribute('open');
+    });
 
-    // Live Post-Quantum Verifier
-    const verifyForm = document.getElementById('verify-form');
-    const verifyInput = document.getElementById('verify-token-input');
-    const verifyResult = document.getElementById('verify-result');
-
-    async function runVerification(tokenId) {
-      const tid = (tokenId || '').trim();
+    // Independent PQ Token Verifier
+    async function runPublicVerify(tokenId) {
+      const tid = String(tokenId || '').trim();
       if (!tid) return;
-      verifyResult.hidden = false;
-      verifyResult.className = 'verify-result';
-      verifyResult.textContent = 'Running real NIST FIPS 204 ML-DSA-65 + Ed25519 verification in browser…';
+      elVerifyResult.hidden = false;
+      elVerifyResult.className = 'fv-verify-result';
+      elVerifyResult.textContent = `Fetching ${tid} and verifying NIST FIPS 204 ML-DSA-65 + Ed25519…`;
       try {
-        const v = await verifyNftCertificate(tid);
-        const cert = v.certificate || {};
-        verifyResult.className = `verify-result ${v.valid ? 'verify-ok' : 'verify-fail'}`;
-        verifyResult.innerHTML = `
-          <div class="vr-head">
-            <strong>${v.valid ? '✓ CRYPTOGRAPHICALLY VERIFIED (POST-QUANTUM HYBRID)' : '✗ VERIFICATION FAILED'}</strong>
-            <span>${v.ms} ms in browser</span>
-          </div>
-          <div class="vr-checks">
-            <span>${v.pqOk ? '✓' : '✗'} NIST FIPS 204 ML-DSA-65 (${v.pqSigBytes} B sig / ${v.pubkeyBytes} B key)</span>
-            <span>${v.edOk ? '✓' : '✗'} RFC 8032 Ed25519 (64 B sig / 32 B key)</span>
-            <span>${v.shaOk ? '✓' : '✗'} SHA-256 Canonical ERC-721 Payload</span>
-          </div>
-          <div class="vr-meta">
-            <span>Token: <code>${esc(cert.token_id || tid)}</code></span>
-            <span>Name: <strong>${esc(cert.name || '')}</strong></span>
-            <span>Owner: <strong>${esc(cert.minted_by || '')}</strong></span>
-            ${cert.vault?.claimed_wallet ? `<span>Wallet: <code>${esc(cert.vault.claimed_wallet)}</code></span>` : ''}
-          </div>
-        `;
-      } catch (err) {
-        verifyResult.className = 'verify-result verify-fail';
-        verifyResult.textContent = 'Verification error: ' + (err?.message || err);
+        const r = await verifyNftCertificate(tid);
+        elVerifyResult.className = 'fv-verify-result ' + (r.valid ? 'fv-verify-result--ok' : 'fv-verify-result--bad');
+        const meta = r.certificate?.metadata || {};
+        elVerifyResult.innerHTML = r.valid
+          ? `<strong>AUTHENTIC POST-QUANTUM ASSAY (${r.ms} ms)</strong>
+             <div>${esc(meta.name || tid)} · Holder: ${esc(meta.minted_by || '—')} · Issued: ${esc((meta.minted_at || '').slice(0, 10))}</div>
+             <div>ML-DSA-65 (${r.pqSigBytes} B / ${r.pubkeyBytes} B pubkey): PASS · Ed25519: PASS · SHA-256: PASS</div>`
+          : `<strong>VERIFICATION FAILED</strong><div>Signature or SHA-256 digest did not match issuer root key.</div>`;
+      } catch (e) {
+        elVerifyResult.className = 'fv-verify-result fv-verify-result--bad';
+        elVerifyResult.textContent = String(e.message || e);
       }
     }
 
-    verifyForm.addEventListener('submit', (e) => {
+    elVerifyForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      runVerification(verifyInput.value);
+      runPublicVerify(elVerifyInput.value);
     });
-
-    // Boot Vault + Issuer PQ Public Key + URL ?token=... auto-verify
-    onVaultChange((st) => {
-      state = st;
-      renderAll();
-    });
-    state = await initVault();
-    if (state?.equippedSkin && state.equippedSkin !== 'default') {
-      selectedSlug = state.equippedSkin;
-    }
-    renderAll();
 
     fetchIssuerPublicKey()
-      .then((pk) => {
-        document.getElementById('issuer-key-text').textContent =
-          `Scheme: ${pk.scheme} | ML-DSA-65 (${pk.ml_dsa65.pubkey_bytes}B) SHA-256: ${pk.ml_dsa65.sha256_fingerprint} | Ed25519: ${pk.ed25519.raw_hex}`;
+      .then((pub) => {
+        const pqBytes = pub.ml_dsa65.bytes || pub.ml_dsa65.public_key_bytes || 1952;
+        elIssuerKeyText.textContent =
+          `ML-DSA-65 (${pqBytes} B): ${pub.ml_dsa65.raw_b64url.slice(0, 32)}…  |  Ed25519: ${pub.ed25519.jwk.x}`;
       })
       .catch(() => {
-        document.getElementById('issuer-key-text').textContent =
-          'Issuer PQ public key served at https://www.alexpruteanu.cloud/kayber/api/nft/public-key';
+        elIssuerKeyText.textContent = 'Available live at /kayber/api/nft/public-key';
       });
 
-    const urlToken = new URLSearchParams(location.search).get('token');
-    if (urlToken) {
-      verifyInput.value = urlToken;
-      runVerification(urlToken);
-    }
+    onVaultChange(renderVault);
+    initVault().then((state) => {
+      if (state.equippedSkin && state.equippedSkin !== 'default') {
+        selectedSlug = state.equippedSkin;
+      }
+      renderVault(state);
+      const qToken = new URLSearchParams(location.search).get('token');
+      if (qToken) {
+        elVerifyInput.value = qToken;
+        runPublicVerify(qToken);
+      }
+    });
   </script>
 </BaseLayout>
 
 <style is:global>
-  .vault-page [hidden],
-  .reveal-modal [hidden] {
+  .fv-page [hidden] {
     display: none !important;
   }
 
-  .vault-page {
-    max-width: 1200px;
+  .fv-page {
+    max-width: 1220px;
     margin: 0 auto;
-    padding: 0 0 4rem;
+    padding: 18px 24px 88px;
+    color: #eef1f6;
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   }
 
-  .arcade-strip {
+  /* Navigation strip */
+  .fv-nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    padding: 0.75rem 0 1.4rem;
-    border-bottom: 1px solid var(--color-border);
-    margin-bottom: 2rem;
+    gap: 6px;
+    padding: 0 0 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 24px;
   }
-
-  .strip-tab {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--color-text-secondary);
+  .fv-nav-link {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: #9ba3b4;
     text-decoration: none;
-    padding: 0.34rem 0.72rem;
-    border-radius: 999px;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    border: 1px solid transparent;
+    transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .fv-nav-link:hover {
+    color: #f3f5f8;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .fv-nav-link--active {
+    color: #f3f5f8;
+    background: rgba(249, 115, 22, 0.12);
+    border-color: rgba(249, 115, 22, 0.42);
   }
 
-  .strip-tab:hover {
-    color: var(--color-text);
-    border-color: var(--color-border-strong);
-  }
-
-  .strip-tab--active {
-    color: #0c0d10;
-    background: #fbbf24;
-    border-color: #fbbf24;
-    font-weight: 700;
-  }
-
-  .vault-hero {
+  /* Precision Top Ledger Bar */
+  .fv-ledger {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-    gap: 2rem;
-    align-items: start;
-    margin-bottom: 3rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 28px;
+    align-items: end;
   }
-
-  .pq-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-mono);
+  .fv-ledger-title h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.7rem, 2.7vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: #f5f7fb;
+  }
+  .fv-ledger-sub {
+    margin: 0;
+    max-width: 56ch;
+    color: #9ba3b4;
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+  .fv-ledger-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-end;
+  }
+  .fv-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fv-metric-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #7d8596;
+  }
+  .fv-metric-val {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #f4f6fa;
+    line-height: 1.15;
+  }
+  .fv-metric--points .fv-metric-val {
+    color: #fbbf24;
+  }
+  .fv-metric-val small {
     font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    color: #72bec0;
-    padding: 0.32rem 0.75rem;
-    border-radius: 999px;
-    background: rgba(114, 190, 192, 0.10);
-    border: 1px solid rgba(114, 190, 192, 0.34);
-    margin-bottom: 1rem;
+    font-weight: 500;
+    color: #9ba3b4;
+  }
+  .fv-equipped-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    color: #e4e8f0;
+  }
+  .fv-link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #9ba3b4;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .fv-link-btn:hover {
+    color: #f5f7fb;
   }
 
-  .pq-dot {
+  .fv-ledger-foot {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 24px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 12.5px;
+  }
+  .fv-earn-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .fv-earn-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #7d8596;
+  }
+  .fv-earn-strip a {
+    color: #d6dbe5;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.14s ease;
+  }
+  .fv-earn-strip a:hover {
+    color: #f97316;
+  }
+  .fv-earn-strip a span {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: #7d8596;
+    margin-left: 3px;
+  }
+  .fv-account-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: #9ba3b4;
+    font-size: 12px;
+  }
+  .fv-mode-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #34d399;
-    box-shadow: 0 0 8px #34d399;
+    background: #64748b;
   }
-
-  .vault-hero h1 {
-    font-family: var(--font-heading);
-    font-size: clamp(2rem, 3.6vw, 2.9rem);
-    font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
-    margin: 0 0 1rem;
+  .fv-mode-dot--live {
+    background: #10b981;
   }
-
-  .vault-lead {
-    color: var(--color-text-secondary);
-    font-size: 1.02rem;
-    line-height: 1.65;
-    margin: 0 0 1.4rem;
-    max-width: 600px;
+  .fv-mode-text {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    color: #d6dbe5;
   }
-
-  .earn-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-  }
-
-  .earn-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.44rem 0.78rem;
-    border-radius: 10px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+  .fv-account-note a {
+    color: #f97316;
     text-decoration: none;
-    font-size: 0.8rem;
-    transition: border-color 0.16s ease, transform 0.16s ease;
+    font-weight: 600;
+  }
+  .fv-account-note a:hover {
+    text-decoration: underline;
   }
 
-  .earn-pill strong { color: var(--color-text); }
-  .earn-pill span { font-family: var(--font-mono); font-size: 0.74rem; color: #fbbf24; }
-  .earn-pill:hover { border-color: #fbbf24; transform: translateY(-1px); }
-
-  .wallet-card {
-    background: linear-gradient(155deg, #171a22, #111319);
-    border: 1px solid rgba(251, 191, 36, 0.34);
-    border-radius: 16px;
-    padding: 1.4rem;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
-  }
-
-  .wallet-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .wallet-label {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    color: var(--color-text-dim);
-  }
-
-  .wallet-mode {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    padding: 0.18rem 0.55rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--color-text-secondary);
-  }
-
-  .wallet-mode--acct {
-    background: rgba(52, 211, 153, 0.14);
-    color: #6ee7b7;
-    border: 1px solid rgba(52, 211, 153, 0.36);
-  }
-
-  .wallet-mode--guest {
-    background: rgba(251, 191, 36, 0.12);
-    color: #fde68a;
-    border: 1px solid rgba(251, 191, 36, 0.30);
-  }
-
-  .wallet-points-row {
-    display: flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    margin-bottom: 1rem;
-  }
-
-  .wallet-hex { font-size: 1.9rem; color: #fbbf24; }
-  .wallet-points {
-    font-family: var(--font-mono);
-    font-size: 2.5rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: #fffbeb;
-  }
-  .wallet-unit { font-family: var(--font-mono); font-size: 0.9rem; color: #fbbf24; }
-
-  .wallet-stats {
+  /* Band 1: Above-the-Fold 3D Hardware Inspector */
+  .fv-inspector {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.55rem;
-    padding: 0.75rem 0;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
-    margin-bottom: 0.9rem;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    gap: 0;
+    background: #0d0f14;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    overflow: hidden;
   }
-
-  .wallet-stats div { display: flex; flex-direction: column; gap: 0.15rem; }
-  .wallet-stats span { font-size: 0.72rem; color: var(--color-text-dim); font-family: var(--font-mono); }
-  .wallet-stats strong { font-family: var(--font-mono); font-size: 0.98rem; color: var(--color-text); }
-
-  .wallet-equipped {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    font-size: 0.84rem;
-    margin-bottom: 0.85rem;
+  .fv-stage-wrap {
+    position: relative;
+    min-height: 440px;
+    background: #090a0e;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
   }
-
-  .wallet-equipped span { color: var(--color-text-dim); }
-  .wallet-account-note {
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: var(--color-text-secondary);
-  }
-  .wallet-account-note a { color: #72bec0; text-decoration: underline; text-underline-offset: 2px; }
-
-  .vault-section { margin-bottom: 3.2rem; }
-  .sec-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 1.4rem;
-  }
-  .sec-kicker {
+  #skin-preview-gl {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    color: var(--color-primary);
-    margin-bottom: 0.28rem;
+    width: 100%;
+    height: 100%;
+    min-height: 440px;
+    touch-action: none;
   }
-  .sec-head h2 {
-    font-family: var(--font-heading);
-    font-size: clamp(1.45rem, 2.4vw, 1.95rem);
-    font-weight: 800;
-    margin: 0;
+  .fv-stage-controls {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
   }
-  .sec-sub {
-    color: var(--color-text-secondary);
-    font-size: 0.9rem;
-    max-width: 520px;
-    margin: 0;
-    line-height: 1.55;
+  .fv-model-switch {
+    display: inline-flex;
+    background: rgba(11, 13, 18, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 8px;
+    padding: 3px;
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+  .fv-seg-btn {
+    border: 0;
+    background: transparent;
+    color: #9ba3b4;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .fv-seg-btn:hover {
+    color: #f3f5f8;
+  }
+  .fv-seg-btn--active {
+    background: rgba(255, 255, 255, 0.11);
+    color: #f5f7fb;
+  }
+  .fv-orbit-hint {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #8b93a4;
+    background: rgba(11, 13, 18, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 5px 9px;
+    border-radius: 6px;
+  }
+  .fv-stage-meta-pill {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    color: #8b93a4;
+    pointer-events: none;
   }
 
-  .chest-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
-  }
-
-  .chest-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
-    padding: 1.4rem;
+  .fv-spec-panel {
+    padding: 26px 26px 24px;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    gap: 14px;
+    background: #101218;
   }
-
-  .chest-card--bronze { border-color: rgba(217, 119, 6, 0.35); }
-  .chest-card--quantum { border-color: rgba(56, 189, 248, 0.38); }
-  .chest-card--singularity {
-    border-color: rgba(232, 121, 249, 0.45);
-    background: linear-gradient(160deg, rgba(24, 18, 38, 0.95), rgba(14, 15, 22, 0.98));
+  .fv-spec-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
   }
-
-  .chest-card:hover { transform: translateY(-3px); box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45); }
-
-  @keyframes chestShake {
-    0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
-    20% { transform: translateX(-6px) rotate(-3deg) scale(1.03); }
-    40% { transform: translateX(6px) rotate(3deg) scale(1.05); }
-    60% { transform: translateX(-5px) rotate(-2deg) scale(1.07); }
-    80% { transform: translateX(5px) rotate(2deg) scale(1.08); }
-  }
-  .chest-card.is-shaking { animation: chestShake 0.48s ease-in-out; }
-
-  .chest-art { height: 92px; display: flex; align-items: center; justify-content: center; }
-  .chest-art svg { height: 88px; width: auto; }
-
-  .chest-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
-  .chest-head h3 { margin: 0; font-size: 1.15rem; font-weight: 800; }
-  .chest-cost { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 700; color: #fbbf24; }
-  .chest-desc { margin: 0; font-size: 0.86rem; color: var(--color-text-secondary); line-height: 1.5; flex: 1; }
-
-  .odds-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.7rem; }
-  .odds-bar span { padding: 0.16rem 0.44rem; border-radius: 5px; background: rgba(255, 255, 255, 0.05); }
-  .odd-rare { color: #38bdf8; }
-  .odd-epic { color: #c084fc; }
-  .odd-leg { color: #fbbf24; }
-  .odd-myth { color: #f472b6; font-weight: 700; }
-
-  .open-chest-btn {
-    width: 100%;
-    padding: 0.72rem 1rem;
-    border: 0;
-    border-radius: 10px;
-    background: #d97706;
-    color: #0c0d10;
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
+  .fv-rarity-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10.5px;
     font-weight: 700;
-    cursor: pointer;
-    transition: opacity 0.16s ease, transform 0.16s ease;
+    letter-spacing: 0.09em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #d6dbe5;
+    background: rgba(255, 255, 255, 0.04);
   }
-  .open-chest-btn--quantum { background: #38bdf8; }
-  .open-chest-btn--mythic { background: linear-gradient(90deg, #e879f9, #ffaa5c); }
-  .open-chest-btn:disabled { opacity: 0.38; cursor: not-allowed; }
-  .open-chest-btn:not(:disabled):hover { transform: translateY(-1px); opacity: 0.95; }
+  .fv-rar--rare { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); }
+  .fv-rar--epic { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.08); }
+  .fv-rar--legendary { color: #fde68a; border-color: rgba(251, 191, 36, 0.38); background: rgba(251, 191, 36, 0.08); }
+  .fv-rar--mythic { color: #f5d0fe; border-color: rgba(232, 121, 249, 0.38); background: rgba(232, 121, 249, 0.08); }
+  .fv-rar--exclusive { color: #e0f2fe; border-color: rgba(186, 230, 253, 0.42); background: rgba(186, 230, 253, 0.10); }
+  .fv-rar--one-of-one { color: #fef08a; border-color: rgba(253, 224, 71, 0.48); background: rgba(253, 224, 71, 0.10); }
+  .fv-rar--founder { color: #bfdbfe; border-color: rgba(96, 165, 250, 0.42); background: rgba(96, 165, 250, 0.10); }
 
-  .chest-status {
-    margin: 0.9rem 0 0;
-    min-height: 1.2rem;
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
+  .fv-supply-tag {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    color: #8b93a4;
+  }
+  .fv-spec-name {
+    margin: 2px 0 0;
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: #f5f7fb;
+  }
+  .fv-spec-finish {
+    margin: -8px 0 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: #9ba3b4;
+  }
+  .fv-spec-desc {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: #b4bccb;
+  }
+  .fv-palette-row {
+    display: flex;
+    gap: 6px;
+    padding: 4px 0;
+  }
+  .fv-chip {
+    flex: 1;
+    height: 8px;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .fv-spec-table {
+    margin: 2px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .fv-spec-table > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .fv-spec-table dt {
+    color: #7d8596;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    white-space: nowrap;
+  }
+  .fv-spec-table dd {
+    margin: 0;
+    color: #d6dbe5;
+    text-align: right;
+  }
+  .fv-spec-actions {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fv-unlock-hint {
+    margin: 0;
+    font-size: 12px;
+    color: #8b93a4;
+    line-height: 1.45;
+  }
+
+  /* Buttons */
+  .fv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #eef1f6;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .fv-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+  .fv-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .fv-btn--primary {
+    background: #f97316;
+    border-color: #f97316;
+    color: #0b0c10;
+  }
+  .fv-btn--primary:hover:not(:disabled) {
+    background: #fb923c;
+    border-color: #fb923c;
+    color: #0b0c10;
+  }
+  .fv-btn--ghost {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.13);
+    color: #d6dbe5;
+  }
+  .fv-btn--crate {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+  .fv-btn--sm {
+    padding: 6px 11px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  /* Tactile Material Swatch Strip */
+  .fv-swatches-band {
+    margin-top: 18px;
+    padding-bottom: 44px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .fv-swatches-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .fv-group-label {
+    display: block;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #7d8596;
+    margin-bottom: 10px;
+  }
+  .fv-swatch-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+  }
+  .fv-swatch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #101218;
+    color: #eef1f6;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+  .fv-swatch:hover {
+    background: #151821;
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+  .fv-swatch--selected {
+    background: #161a24;
+    border-color: rgba(249, 115, 22, 0.72);
+  }
+  .fv-swatch-metal {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .fv-swatch-edge {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    clip-path: polygon(100% 0, 0 100%, 100% 100%);
+    opacity: 0.85;
+  }
+  .fv-swatch-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+  }
+  .fv-swatch-text strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fv-swatch-text small {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    color: #8b93a4;
+    text-transform: uppercase;
+  }
+  .fv-swatch--owned .fv-swatch-text small {
+    color: #34d399;
+  }
+
+  /* Generic Section Rhythm */
+  .fv-band {
+    padding: 44px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .fv-band:last-child {
+    border-bottom: 0;
+  }
+  .fv-band-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px 28px;
+    margin-bottom: 24px;
+  }
+  .fv-band-head h2 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #f5f7fb;
+  }
+  .fv-band-head p {
+    margin: 0;
+    max-width: 58ch;
+    font-size: 0.92rem;
+    color: #9ba3b4;
+    line-height: 1.5;
+  }
+
+  /* Band 2: Collector Crates */
+  .fv-crate-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .fv-crate {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px;
+    border-radius: 10px;
+    background: #101218;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .fv-crate--singularity {
+    border-color: rgba(255, 170, 92, 0.28);
+  }
+  .fv-crate-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .fv-crate-svg {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+  }
+  .fv-crate-head h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 600;
+  }
+  .fv-crate-cost {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: #fbbf24;
+  }
+  .fv-crate-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #9ba3b4;
+    line-height: 1.48;
+  }
+  .fv-odds-bar {
+    display: flex;
+    height: 5px;
+    border-radius: 3px;
+    overflow: hidden;
+    gap: 2px;
+  }
+  .fv-odds-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: #8b93a4;
+    margin-bottom: auto;
+  }
+  .fv-status-msg {
+    margin: 14px 0 0;
+    min-height: 18px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
     color: #fbbf24;
   }
 
-  /* Live WebGL2 Armory */
-  .armory-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
-    gap: 1.4rem;
-    align-items: stretch;
-  }
-
-  .shader-stage {
-    position: relative;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid var(--color-border-strong);
-    background: #0b0d12;
-    min-height: 390px;
+  /* Band 3: Achievements & Crystal Glass Milestone */
+  .fv-glass-rail {
     display: flex;
-    flex-direction: column;
-  }
-
-  #skin-preview-gl {
-    width: 100%;
-    height: 270px;
-    display: block;
-  }
-
-  .stage-overlay {
-    padding: 1.1rem 1.25rem 1.25rem;
-    background: linear-gradient(180deg, rgba(11, 13, 18, 0.4), #0e1017 30%);
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-  }
-
-  .stage-rarity, .skin-rar, .reveal-rarity {
-    display: inline-block;
-    width: fit-content;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    padding: 0.15rem 0.48rem;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.08);
-  }
-  .rarity-rare { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
-  .rarity-epic { color: #c084fc; background: rgba(192, 132, 252, 0.15); }
-  .rarity-legendary { color: #fbbf24; background: rgba(251, 191, 36, 0.16); }
-  .rarity-mythic { color: #f472b6; background: rgba(244, 114, 182, 0.18); }
-  .rarity-exclusive { color: #e0f2fe; background: rgba(186, 230, 253, 0.18); }
-  .rarity-one-of-one { color: #fef08a; background: rgba(253, 224, 71, 0.22); }
-  .rarity-founder { color: #93c5fd; background: rgba(96, 165, 250, 0.20); }
-
-  /* Achievements + Crystal Glass Milestone + Patron/Founder Exclusive Cards */
-  .glass-milestone-bar {
-    display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 1.25rem;
-    flex-wrap: wrap;
-    padding: 1.15rem 1.35rem;
-    border-radius: 14px;
-    background: linear-gradient(135deg, rgba(16, 30, 44, 0.92), rgba(14, 18, 28, 0.96));
-    border: 1px solid rgba(186, 230, 253, 0.42);
-    margin-bottom: 1.1rem;
+    gap: 16px 24px;
+    padding: 18px 22px;
+    border-radius: 10px;
+    background: linear-gradient(120deg, rgba(186, 230, 253, 0.06), rgba(16, 18, 24, 0.96) 55%);
+    border: 1px solid rgba(186, 230, 253, 0.22);
+    margin-bottom: 20px;
   }
-  .gm-left { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 0.42rem; }
-  .gm-badge { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; color: #bae6fd; font-weight: 700; }
-  .gm-left strong { font-size: 1.05rem; color: #f0f9ff; }
-  .gm-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-  .gm-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #e0f2fe); transition: width 0.35s ease; }
-  .gm-actions { display: flex; gap: 0.55rem; flex-wrap: wrap; }
-
-  .ach-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.85rem;
-    margin-bottom: 1.25rem;
-  }
-  .ach-card {
+  .fv-glass-info {
+    flex: 1 1 320px;
     display: flex;
-    gap: 0.75rem;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fv-glass-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .fv-glass-title-row strong {
+    font-size: 1rem;
+    color: #f0f9ff;
+  }
+  .fv-glass-count {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: #7dd3fc;
+  }
+  .fv-rail-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .fv-rail-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #e0f2fe);
+    transition: width 0.3s ease;
+  }
+  .fv-glass-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fv-ach-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .fv-ach-row {
+    display: flex;
     align-items: flex-start;
-    padding: 0.95rem 1rem;
-    border-radius: 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    gap: 14px;
+    padding: 16px 18px 16px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   }
-  .ach-card.is-done {
-    border-color: rgba(52, 211, 153, 0.52);
-    background: rgba(16, 185, 129, 0.07);
-  }
-  .ach-icon {
+  .fv-ach-ico {
     width: 34px;
     height: 34px;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.06);
-    font-size: 1.05rem;
-    flex-shrink: 0;
-  }
-  .ach-body { flex: 1; min-width: 0; }
-  .ach-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
-  .ach-top strong { font-size: 0.9rem; color: var(--color-text); }
-  .ach-pts { font-family: var(--font-mono); font-size: 0.72rem; color: #fbbf24; white-space: nowrap; }
-  .ach-card.is-done .ach-pts { color: #34d399; font-weight: 700; }
-  .ach-body p { margin: 0; font-size: 0.78rem; color: var(--color-text-secondary); line-height: 1.45; }
-
-  .perks-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.1rem;
-  }
-  .perk-card {
-    border-radius: 14px;
-    padding: 1.25rem 1.35rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
-  }
-  .perk-card--genesis {
-    border-color: rgba(253, 224, 71, 0.48);
-    background: linear-gradient(155deg, rgba(35, 32, 20, 0.92), rgba(14, 15, 21, 0.96));
-  }
-  .perk-card--founder {
-    border-color: rgba(96, 165, 250, 0.46);
-    background: linear-gradient(155deg, rgba(16, 22, 44, 0.92), rgba(13, 15, 22, 0.96));
-  }
-  .perk-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  .perk-live-tag {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: #fde047;
-    padding: 0.16rem 0.48rem;
-    border-radius: 999px;
-    background: rgba(253, 224, 71, 0.12);
-    border: 1px solid rgba(253, 224, 71, 0.34);
-  }
-  .perk-live-tag--claimed { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); }
-  .perk-live-tag--founder { color: #93c5fd; background: rgba(96, 165, 250, 0.14); border-color: rgba(96, 165, 250, 0.34); }
-  .perk-card h3 { margin: 0; font-size: 1.22rem; font-weight: 800; }
-  .perk-card p { margin: 0; font-size: 0.84rem; color: var(--color-text-secondary); line-height: 1.55; flex: 1; }
-  .perk-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.25rem; }
-  .v-btn-sm--gold { border-color: rgba(253, 224, 71, 0.55); color: #fef08a; background: rgba(253, 224, 71, 0.12); }
-  .v-btn-sm--blue { border-color: rgba(96, 165, 250, 0.55); color: #bfdbfe; background: rgba(96, 165, 250, 0.14); }
-  .rarity-border-exclusive { border-color: rgba(186, 230, 253, 0.48); }
-  .rarity-border-one-of-one { border-color: rgba(253, 224, 71, 0.58); }
-  .rarity-border-founder { border-color: rgba(96, 165, 250, 0.54); }
-
-  .stage-overlay h3 { margin: 0; font-size: 1.25rem; font-weight: 800; }
-  .stage-overlay p { margin: 0; font-size: 0.85rem; color: var(--color-text-secondary); line-height: 1.5; flex: 1; }
-  .stage-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; flex-wrap: wrap; }
-  .stage-supply { font-family: var(--font-mono); font-size: 0.74rem; color: var(--color-text-dim); }
-
-  .skin-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-  }
-
-  .skin-tile {
-    display: flex;
+    border-radius: 8px;
+    display: inline-flex;
     align-items: center;
-    gap: 0.85rem;
-    text-align: left;
-    padding: 0.85rem;
-    border-radius: 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: inherit;
-    cursor: pointer;
-    transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: #8b93a4;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
-  .skin-tile:hover { transform: translateY(-1px); background: var(--color-surface-elevated); }
-  .skin-tile.is-selected { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
-  .skin-tile.is-equipped { box-shadow: 0 0 0 2px #34d399; }
-  .rarity-border-rare { border-color: rgba(56, 189, 248, 0.28); }
-  .rarity-border-epic { border-color: rgba(192, 132, 252, 0.32); }
-  .rarity-border-legendary { border-color: rgba(251, 191, 36, 0.38); }
-  .rarity-border-mythic { border-color: rgba(244, 114, 182, 0.48); }
-
-  .skin-swatch {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+  .fv-ach-ico svg {
+    width: 18px;
+    height: 18px;
   }
-  .skin-meta { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
-  .skin-top-row { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
-  .skin-sup { font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-text-dim); }
-  .skin-meta strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .skin-state { font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-text-dim); }
-  .skin-tile.is-owned .skin-state { color: #72bec0; }
-  .skin-tile.is-equipped .skin-state { color: #34d399; font-weight: 700; }
-
-  /* Minted NFT Grid */
-  .nft-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.15rem;
+  .fv-ach-row--done .fv-ach-ico {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
   }
-
-  .nft-empty {
-    grid-column: 1 / -1;
-    padding: 2.2rem;
-    text-align: center;
-    border-radius: 14px;
-    border: 1px dashed var(--color-border-strong);
-    color: var(--color-text-secondary);
+  .fv-ach-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .fv-ach-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 3px;
+  }
+  .fv-ach-title strong {
     font-size: 0.94rem;
+    color: #f3f5f8;
+  }
+  .fv-ach-pts {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    color: #fbbf24;
+  }
+  .fv-ach-row--done .fv-ach-pts {
+    color: #34d399;
+  }
+  .fv-ach-body p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #8b93a4;
+    line-height: 1.45;
   }
 
-  .nft-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 14px;
+  /* Band 4: Patron & Founder Split Showcase */
+  .fv-exclusives-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    background: #101218;
     overflow: hidden;
+  }
+  .fv-excl-col {
+    padding: 26px 28px;
     display: flex;
     flex-direction: column;
+    gap: 10px;
   }
-
-  .nft-card-head {
-    padding: 0.85rem 1rem;
+  .fv-excl-col + .fv-excl-col {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .fv-excl-meta {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid var(--color-border);
+    gap: 10px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
   }
-  .nft-ed { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--color-text); }
-
-  .nft-card-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.55rem; flex: 1; }
-  .nft-card-body h3 { margin: 0; font-size: 1.05rem; font-weight: 800; }
-  .nft-id-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-text-dim); }
-  .nft-crypto-tag {
-    font-family: var(--font-mono);
-    font-size: 0.69rem;
-    color: #6ee7b7;
-    background: rgba(52, 211, 153, 0.10);
-    border: 1px solid rgba(52, 211, 153, 0.26);
-    border-radius: 6px;
-    padding: 0.26rem 0.5rem;
+  .fv-excl-serial {
+    color: #8b93a4;
+    letter-spacing: 0.06em;
   }
-  .nft-crypto-tag--guest { color: #fde68a; background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.26); }
-  .nft-wallet-bound { font-family: var(--font-mono); font-size: 0.7rem; color: #72bec0; }
-
-  .nft-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem; }
-  .v-btn-sm {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    padding: 0.3rem 0.56rem;
-    border-radius: 7px;
-    border: 1px solid var(--color-border-strong);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--color-text);
-    text-decoration: none;
-    cursor: pointer;
+  .fv-excl-status {
+    color: #fde047;
+    font-weight: 600;
   }
-  .v-btn-sm:hover { border-color: var(--color-primary); color: var(--color-primary); }
-  .v-btn-sm--active { background: #34d399; border-color: #34d399; color: #0c0d10; font-weight: 700; }
-
-  .wallet-bind-form { display: flex; gap: 0.35rem; margin-top: auto; padding-top: 0.35rem; }
-  .wallet-bind-form input {
-    flex: 1;
-    min-width: 0;
-    padding: 0.34rem 0.5rem;
-    border-radius: 7px;
-    border: 1px solid var(--color-border);
-    background: #0d0f14;
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+  .fv-excl-status--claimed {
+    color: #9ba3b4;
   }
-  .wallet-bind-form button {
-    padding: 0.34rem 0.6rem;
-    border-radius: 7px;
-    border: 1px solid var(--color-border-strong);
-    background: var(--color-surface-elevated);
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    cursor: pointer;
+  .fv-excl-status--blue {
+    color: #93c5fd;
   }
-
-  /* Verifier */
-  .verify-section {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
-    border-radius: 16px;
-    padding: 1.5rem;
+  .fv-excl-status--owned {
+    color: #34d399;
   }
-  .verify-bar { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1rem; }
-  .verify-bar input {
-    flex: 1;
-    min-width: 240px;
-    padding: 0.65rem 0.85rem;
-    border-radius: 10px;
-    border: 1px solid var(--color-border-strong);
-    background: #0c0e13;
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
-  }
-  .v-btn-primary {
-    padding: 0.62rem 1.05rem;
-    border-radius: 10px;
-    border: 0;
-    background: #f97316;
-    color: #0c0d10;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
+  .fv-excl-col h3 {
+    margin: 2px 0 0;
+    font-size: 1.35rem;
     font-weight: 700;
-    cursor: pointer;
+    letter-spacing: -0.02em;
   }
-  .v-btn-primary:disabled { opacity: 0.42; cursor: not-allowed; }
-  .v-btn-ghost {
-    padding: 0.56rem 0.9rem;
-    border-radius: 10px;
-    border: 1px solid var(--color-border-strong);
-    background: transparent;
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    text-decoration: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
+  .fv-excl-finish {
+    margin: -4px 0 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: #9ba3b4;
   }
-  .verify-result {
-    padding: 1rem;
-    border-radius: 12px;
-    border: 1px solid var(--color-border);
-    background: #0c0e13;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    margin-bottom: 1rem;
+  .fv-excl-copy {
+    margin: 2px 0 8px;
+    font-size: 0.9rem;
+    color: #a9b2c2;
+    line-height: 1.52;
   }
-  .verify-ok { border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.08); }
-  .verify-fail { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.08); }
-  .vr-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.55rem; color: #6ee7b7; flex-wrap: wrap; }
-  .verify-fail .vr-head { color: #fca5a5; }
-  .vr-checks, .vr-meta { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; color: var(--color-text-secondary); font-size: 0.76rem; }
-  .vr-meta { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .fv-excl-actions {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
 
-  .issuer-key-box {
-    padding: 0.75rem 0.95rem;
+  /* Band 5: Assay Certificates & Verifier */
+  .fv-cert-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .fv-empty {
+    grid-column: 1 / -1;
+    padding: 28px;
+    text-align: center;
     border-radius: 10px;
-    background: #0c0e13;
-    border: 1px solid var(--color-border);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    color: #8b93a4;
+    font-size: 0.92rem;
+  }
+  .fv-cert {
+    padding: 18px;
+    border-radius: 10px;
+    background: #101218;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 12px;
   }
-  .ik-label { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; color: var(--color-text-dim); }
-  .issuer-key-box code { font-family: var(--font-mono); font-size: 0.72rem; color: #72bec0; word-break: break-all; }
+  .fv-cert-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fv-cert-ed {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: #9ba3b4;
+  }
+  .fv-cert-swatch {
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fv-cert-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #f5f7fb;
+  }
+  .fv-cert-serial {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fv-cert-meta {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11.5px;
+  }
+  .fv-cert-meta > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .fv-cert-meta dt {
+    color: #7d8596;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  .fv-cert-meta dd {
+    margin: 0;
+    color: #d6dbe5;
+  }
+  .fv-cert-meta code {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #b4bccb;
+  }
+  .fv-cert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fv-wallet-form {
+    display: flex;
+    gap: 6px;
+  }
+  .fv-wallet-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0a0c10;
+    color: #eef1f6;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+  }
+  .fv-cert-vout {
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #d6dbe5;
+  }
+  .fv-cert-vout--ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+  }
+  .fv-cert-vout--bad {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+  }
+
+  /* Independent Verifier */
+  .fv-verifier {
+    padding: 22px 24px;
+    border-radius: 10px;
+    background: #0d0f14;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .fv-verifier-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .fv-verifier-head h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+  .fv-link-inline {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: #9ba3b4;
+    text-decoration: none;
+  }
+  .fv-link-inline:hover {
+    color: #f97316;
+  }
+  .fv-verify-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .fv-verify-form input {
+    flex: 1 1 280px;
+    padding: 10px 13px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #090a0e;
+    color: #eef1f6;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+  }
+  .fv-verify-result {
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .fv-verify-result--ok {
+    background: rgba(16, 185, 129, 0.10);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #a7f3d0;
+  }
+  .fv-verify-result--bad {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fecaca;
+  }
+  .fv-root-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #7d8596;
+    overflow-wrap: anywhere;
+  }
+  .fv-root-key code {
+    color: #a9b2c2;
+  }
 
   /* Reveal Modal */
-  .reveal-modal {
-    border: 0;
-    padding: 0;
-    background: transparent;
-    max-width: 460px;
-    width: 92vw;
+  .fv-modal {
+    position: fixed;
+    inset: 0;
     margin: auto;
-    overflow: visible;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    background: #101218;
+    color: #f3f5f8;
+    max-width: 480px;
+    width: calc(100vw - 32px);
+    height: fit-content;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
   }
-  .reveal-modal::backdrop { background: rgba(6, 7, 11, 0.84); backdrop-filter: blur(8px); }
-  .reveal-inner {
-    position: relative;
+  .fv-modal::backdrop {
+    background: rgba(5, 6, 10, 0.80);
+    backdrop-filter: blur(6px);
+  }
+  .fv-modal-inner {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .fv-modal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fv-modal-edition {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+    color: #9ba3b4;
+  }
+  .fv-modal-inner h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  .fv-modal-stage {
+    border-radius: 8px;
     overflow: hidden;
-    background: #12151d;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
-    padding: 1.75rem 1.5rem;
-    text-align: center;
-    color: var(--color-text);
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #090a0e;
   }
-  .rarity-glow-rare { border-color: #38bdf8; box-shadow: 0 0 60px rgba(56, 189, 248, 0.25); }
-  .rarity-glow-epic { border-color: #c084fc; box-shadow: 0 0 65px rgba(192, 132, 252, 0.32); }
-  .rarity-glow-legendary { border-color: #fbbf24; box-shadow: 0 0 75px rgba(251, 191, 36, 0.38); }
-  .rarity-glow-mythic { border-color: #f472b6; box-shadow: 0 0 90px rgba(244, 114, 182, 0.46); }
-
-  .reveal-inner h2 { margin: 0.55rem 0 0.2rem; font-size: 1.65rem; font-weight: 800; }
-  .reveal-edition { margin: 0 0 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: #72bec0; }
-  .reveal-orb-wrap { display: flex; justify-content: center; margin: 0 auto 0.9rem; }
-  #reveal-gl { width: 230px; height: 230px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.14); }
-  .reveal-tagline { margin: 0 0 0.75rem; font-size: 0.88rem; color: var(--color-text-secondary); }
-  .reveal-crypto {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: #6ee7b7;
-    background: rgba(16, 185, 129, 0.10);
-    border: 1px solid rgba(52, 211, 153, 0.28);
-    border-radius: 8px;
-    padding: 0.45rem 0.65rem;
-    margin-bottom: 0.75rem;
+  #reveal-gl {
+    display: block;
+    width: 100%;
+    height: 240px;
   }
-  .reveal-crypto a { color: #fbbf24; }
-  .reveal-bonus {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: #fde68a;
+  .fv-modal-tagline {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #b4bccb;
+    line-height: 1.48;
+  }
+  .fv-modal-crypto {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #8b93a4;
+    line-height: 1.45;
+  }
+  .fv-modal-bonus {
+    padding: 8px 10px;
+    border-radius: 6px;
     background: rgba(251, 191, 36, 0.12);
-    border-radius: 8px;
-    padding: 0.4rem 0.65rem;
-    margin-bottom: 0.85rem;
+    color: #fde68a;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11.5px;
   }
-  .reveal-actions { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
+  .fv-modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .fv-modal-actions .fv-btn {
+    flex: 1;
+  }
 
-  @media (max-width: 960px) {
-    .vault-hero, .armory-layout { grid-template-columns: 1fr; }
-    .chest-grid, .nft-grid, .ach-grid, .perks-grid { grid-template-columns: 1fr; }
-    .skin-grid { grid-template-columns: 1fr; }
+  /* Responsive */
+  @media (max-width: 980px) {
+    .fv-ledger {
+      grid-template-columns: 1fr;
+    }
+    .fv-inspector {
+      grid-template-columns: 1fr;
+    }
+    .fv-stage-wrap {
+      border-right: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      min-height: 360px;
+    }
+    #skin-preview-gl {
+      min-height: 360px;
+    }
+    .fv-crate-grid {
+      grid-template-columns: 1fr;
+    }
+    .fv-exclusives-split {
+      grid-template-columns: 1fr;
+    }
+    .fv-excl-col + .fv-excl-col {
+      border-left: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .fv-page {
+      padding: 14px 16px 64px;
+    }
+    .fv-ach-list {
+      grid-template-columns: 1fr;
+    }
+    .fv-swatch-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fv-orbit-hint {
+      display: none;
+    }
+    .fv-modal-actions {
+      flex-direction: column;
+    }
   }
 </style>

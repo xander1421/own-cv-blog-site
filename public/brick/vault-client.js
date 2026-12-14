@@ -12,7 +12,8 @@ export const MEGA_SKINS = [
     name: 'Cryo Glacier',
     rarity: 'Rare',
     maxSupply: 0,
-    tagline: 'Sub-zero crystalline facet shader with glacial cyan Fresnel rim.',
+    finish: 'Arctic Anodized Aluminum',
+    tagline: 'Bead-blasted arctic sapphire aluminum with translucent glacier-cut facets.',
     palette: ['#09131c', '#142738', '#38bdf8', '#a5f3fc', '#ecfeff'],
     accent: '#38bdf8',
     secondary: '#a5f3fc',
@@ -23,7 +24,8 @@ export const MEGA_SKINS = [
     name: 'Emerald Circuit',
     rarity: 'Rare',
     maxSupply: 0,
-    tagline: 'Matte obsidian PCB traces pulsing with live emerald signal buses.',
+    finish: 'Stealth Carbon & Emerald Inlay',
+    tagline: 'Stealth anodized carbon hardware with surgical emerald bevel inlays.',
     palette: ['#07120d', '#0e2219', '#10b981', '#6ee7b7', '#ecfdf5'],
     accent: '#10b981',
     secondary: '#6ee7b7',
@@ -34,7 +36,8 @@ export const MEGA_SKINS = [
     name: 'Synthwave Chrome',
     rarity: 'Epic',
     maxSupply: 2500,
-    tagline: 'Mirror-polished vapor chrome reflecting neon magenta-cyan horizons.',
+    finish: 'Mirror PVD Vapor Titanium',
+    tagline: 'Mirror-grade dark PVD vapor titanium reflecting a rose-cyan studio horizon.',
     palette: ['#12091c', '#241136', '#f43f8e', '#22d3ee', '#fdf4ff'],
     accent: '#f43f8e',
     secondary: '#22d3ee',
@@ -45,10 +48,11 @@ export const MEGA_SKINS = [
     name: 'Royal Damascus',
     rarity: 'Epic',
     maxSupply: 2500,
-    tagline: 'Folded Damascus steel ripple grain anodized in royal indigo & bronze.',
-    palette: ['#0f101d', '#1c1f36', '#818cf8', '#f59e0b', '#eef2ff'],
-    accent: '#818cf8',
-    secondary: '#f59e0b',
+    finish: 'Acid-Etched Swedish Damasteel',
+    tagline: 'Acid-etched blued Swedish Damasteel billet paired with champagne-gold chamfers.',
+    palette: ['#0f101d', '#1c1f36', '#d4a24c', '#818cf8', '#eef2ff'],
+    accent: '#d4a24c',
+    secondary: '#818cf8',
   },
   {
     id: 5,
@@ -56,7 +60,8 @@ export const MEGA_SKINS = [
     name: 'Obsidian Magma',
     rarity: 'Legendary',
     maxSupply: 500,
-    tagline: 'Fractured volcanic basalt cracked by glowing molten core fissures.',
+    finish: 'Bead-Blasted Volcanic Basalt',
+    tagline: 'Bead-blasted volcanic basalt with recessed hairline ember seams.',
     palette: ['#120908', '#24120e', '#ff4d1c', '#ffb020', '#fff5eb'],
     accent: '#ff4d1c',
     secondary: '#ffb020',
@@ -67,7 +72,8 @@ export const MEGA_SKINS = [
     name: '24K Sovereign Gold',
     rarity: 'Legendary',
     maxSupply: 500,
-    tagline: 'CNC-brushed 24-karat bullion finish with incandescent solar specular.',
+    finish: 'Brushed 24K Bullion & Obsidian',
+    tagline: 'Satin-brushed 24-karat bullion chassis set against deep obsidian negative space.',
     palette: ['#141006', '#29200c', '#fbbf24', '#fef08a', '#fffbeb'],
     accent: '#fbbf24',
     secondary: '#fef08a',
@@ -78,7 +84,8 @@ export const MEGA_SKINS = [
     name: 'Prismatic Holo Diamond',
     rarity: 'Mythic',
     maxSupply: 100,
-    tagline: 'Thin-film iridescent rainbow diffraction across diamond-cut facets.',
+    finish: 'AR-Coated Optical Titanium',
+    tagline: 'Optical anti-reflective coated titanium with razor thin-film spectral dispersion.',
     palette: ['#0d0d17', '#1a182e', '#e879f9', '#38bdf8', '#ffffff'],
     accent: '#e879f9',
     secondary: '#38bdf8',
@@ -90,7 +97,8 @@ export const MEGA_SKINS = [
     rarity: 'Mythic',
     maxSupply: 100,
     source: 'chest',
-    tagline: 'Absorptive void core haloed by gold-to-teal relativistic photon fire.',
+    finish: 'Vantablack & Doppler Rim',
+    tagline: 'Absorptive Vantablack titanium edged by amber-to-teal Doppler photon fire.',
     palette: ['#06070a', '#10131a', '#ffaa5c', '#72bec0', '#fff4de'],
     accent: '#ffaa5c',
     secondary: '#72bec0',
@@ -102,9 +110,10 @@ export const MEGA_SKINS = [
     rarity: 'Exclusive',
     maxSupply: 0,
     source: 'achievements',
-    unlockHint: 'Unlock your first 3 achievements to earn for free across all 5 games.',
-    tagline: 'True refractive clear crystal glass with chromatic dispersion & icy Fresnel edges.',
-    palette: ['#0b131b', '#182838', '#e0f2fe', '#7dd3fc', '#ffffff'],
+    finish: 'Refractive Optical Crystal',
+    unlockHint: 'Unlock any 3 achievements to earn for free across all 5 games.',
+    tagline: 'Optical refractive crystal glass with dual-softbox reflections and icy dispersion.',
+    palette: ['#0b131b', '#182838', '#bae6fd', '#f0f9ff', '#ffffff'],
     accent: '#bae6fd',
     secondary: '#f0f9ff',
   },
@@ -115,8 +124,9 @@ export const MEGA_SKINS = [
     rarity: 'One-of-One',
     maxSupply: 1,
     source: 'first_subscription',
-    unlockHint: 'Exclusive 1-of-1 minted only to the first person ever to buy a Kayber Pro subscription.',
-    tagline: 'One-of-one liquid imperial platinum crowned with living solar-gold filigree.',
+    finish: '950 Imperial Platinum & 24K Gold',
+    unlockHint: 'Exclusive 1-of-1 minted solely to the first Kayber Pro subscriber in history.',
+    tagline: 'One-of-one brushed 950 imperial platinum framed with 24K crown-gold bevels.',
     palette: ['#101116', '#232530', '#fde047', '#f8fafc', '#ffffff'],
     accent: '#fde047',
     secondary: '#f8fafc',
@@ -128,8 +138,9 @@ export const MEGA_SKINS = [
     rarity: 'Founder',
     maxSupply: 0,
     source: 'lifetime_license',
+    finish: 'Astral Sapphire & Aventurine Gold',
     unlockHint: 'Minted exclusively for every Lifetime Supporter license holder.',
-    tagline: 'Forged astral titanium enclosing a deep-space sapphire-gold starlight core.',
+    tagline: 'Forged midnight-sapphire titanium inlaid with aventurine gold starlight glints.',
     palette: ['#090b16', '#151a33', '#60a5fa', '#fbbf24', '#f8fafc'],
     accent: '#60a5fa',
     secondary: '#fbbf24',
@@ -139,45 +150,45 @@ export const MEGA_SKINS = [
 export const ACHIEVEMENTS = [
   {
     id: 'first_run',
-    name: 'First Blood',
+    name: 'First Run',
     description: 'Complete your first game in Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, or Kayber 3D.',
     rewardPoints: 50,
-    icon: '⚡',
+    icon: 'bolt',
   },
   {
     id: 'arcade_10k',
     name: '10K High Roller',
     description: 'Score 10,000+ in a single Tetris 3D, Racing 3D, or Snake 3D run.',
     rewardPoints: 100,
-    icon: '🏆',
+    icon: 'trophy',
   },
   {
     id: 'bowling_pro',
     name: 'Alley Striker',
     description: 'Score 150+ or bowl 3+ strikes in a full 10-frame Bowling 3D game.',
     rewardPoints: 100,
-    icon: '🎳',
+    icon: 'bowling',
   },
   {
     id: 'kayber_60',
     name: 'Velocity Typist',
     description: 'Finish a Kayber 3D typing lesson at 60+ WPM with 92%+ accuracy.',
     rewardPoints: 100,
-    icon: '⌨',
+    icon: 'keyboard',
   },
   {
     id: 'multi_3',
     name: 'Triple Threat',
     description: 'Finish runs across 3 different games on the site.',
     rewardPoints: 120,
-    icon: '🎮',
+    icon: 'layers',
   },
   {
     id: 'chest_3',
     name: 'Vault Breaker',
-    description: 'Open 3 Mega Skin chests in the Vault.',
+    description: 'Open 3 Mega Skin crates in the Vault.',
     rewardPoints: 150,
-    icon: '⬡',
+    icon: 'crate',
   },
 ];
 
@@ -409,8 +420,8 @@ export async function initVault() {
             saveGuestStore(g);
             showVaultToast({
               title: merged.data.rewardNft
-                ? '✦ Crystal Glass PQ NFT Minted!'
-                : `+${merged.data.merged.toLocaleString()} guest pts synced to account!`,
+                ? 'Crystal Glass PQ NFT Minted'
+                : `+${merged.data.merged.toLocaleString()} guest pts synced to account`,
               sub: 'Synced to your Kayber account',
               points: data.points,
             });
@@ -519,13 +530,13 @@ export async function awardPoints({ game, runId, score, metric, label = '' }) {
         emit();
         if (data.rewardNft) {
           showVaultToast({
-            title: '✦ Crystal Glass Mega Skin Unlocked!',
-            sub: `3 achievements hit! PQ NFT minted · ${currentState.points.toLocaleString()} pts`,
+            title: 'Crystal Glass Mega Skin Unlocked',
+            sub: `3 achievements complete · PQ NFT minted · ${currentState.points.toLocaleString()} pts`,
             points: currentState.points,
           });
         } else if (data.awarded > 0 || (data.achievementBonus || 0) > 0) {
           const totalGain = (data.awarded || 0) + (data.achievementBonus || 0);
-          const achNote = data.unlockedNow?.length ? ` · 🏆 ${data.unlockedNow[0].name}` : '';
+          const achNote = data.unlockedNow?.length ? ` · ${data.unlockedNow[0].name}` : '';
           showVaultToast({
             title: `+${totalGain} pts saved${achNote}`,
             sub: label ? `${label} · ${currentState.points.toLocaleString()} pts in Vault` : `${currentState.points.toLocaleString()} pts in Vault`,
@@ -563,12 +574,12 @@ export async function awardPoints({ game, runId, score, metric, label = '' }) {
   emit();
   if (rewardNft) {
     showVaultToast({
-      title: '✦ Crystal Glass Mega Skin Unlocked!',
-      sub: `First 3 achievements complete! Equip live across all 5 games`,
+      title: 'Crystal Glass Mega Skin Unlocked',
+      sub: `First 3 achievements complete · Equip live across all 5 games`,
       points: g.points,
     });
   } else {
-    const achNote = unlockedNow.length ? ` · 🏆 ${unlockedNow[0].name}` : '';
+    const achNote = unlockedNow.length ? ` · ${unlockedNow[0].name}` : '';
     showVaultToast({
       title: `+${est + bonus} pts saved${achNote}`,
       sub: label ? `${label} · ${g.points.toLocaleString()} pts total` : `${g.points.toLocaleString()} pts total`,
@@ -841,10 +852,10 @@ export function updateVaultPill(el, state) {
   if (!el || !state) return;
   const pts = Number(state.points || 0).toLocaleString('en-US');
   const skin = SKIN_BY_SLUG.get(state.equippedSkin);
-  const ready = state.points >= 150 ? ' · Chest Ready!' : '';
+  const ready = state.points >= 150 ? ' · Crate Ready' : '';
   el.textContent = skin
-    ? `⬡ ${pts} pts · ${skin.name}`
-    : `⬡ ${pts} pts${ready}`;
+    ? `${pts} pts · ${skin.name}`
+    : `${pts} pts${ready}`;
   if (skin) {
     el.style.borderColor = skin.accent;
     el.style.color = skin.secondary;
@@ -886,12 +897,12 @@ export function showVaultToast({ title, sub, points = 0 }) {
   }
   const canOpen = points >= 150;
   host.innerHTML = `
-    <span style="font-size:18px;line-height:1;color:#fbbf24">⬡</span>
+    <span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex:0 0 auto"></span>
     <span style="display:flex;flex-direction:column;gap:2px">
-      <strong style="color:#fef08a;font-size:12.5px">${String(title).replaceAll('<', '&lt;')}</strong>
-      <span style="color:#a4acb9;font-size:11px">${String(sub).replaceAll('<', '&lt;')}</span>
+      <strong style="color:#f4f6fa;font-size:12.5px">${String(title).replaceAll('<', '&lt;')}</strong>
+      <span style="color:#9ca3af;font-size:11px">${String(sub).replaceAll('<', '&lt;')}</span>
     </span>
-    <a href="/vault" style="margin-left:4px;padding:6px 10px;border-radius:8px;background:${canOpen ? '#f97316' : 'rgba(255,255,255,0.08)'};color:${canOpen ? '#0c0d10' : '#f4f6fa'};font-weight:700;text-decoration:none;white-space:nowrap">${canOpen ? 'Open Chest →' : 'Vault →'}</a>
+    <a href="/vault" style="margin-left:4px;padding:6px 10px;border-radius:7px;background:${canOpen ? '#f97316' : 'rgba(255,255,255,0.08)'};color:${canOpen ? '#0c0d10' : '#f4f6fa'};font-weight:700;text-decoration:none;white-space:nowrap">${canOpen ? 'Open Vault →' : 'Vault →'}</a>
   `;
   host.style.opacity = '1';
   host.style.transform = 'translateY(0)';

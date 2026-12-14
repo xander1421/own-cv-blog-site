@@ -205,7 +205,7 @@ vec2 sampleSolarBoiling(vec3 rotN, float time) {
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec2 centerPx = uCenter * uRes;
-  float sunRadiusPx = max(uScale * 0.88, 1.0);
+  float sunRadiusPx = max(uScale * 0.68, 1.0);
   vec2 pSun = (gl_FragCoord.xy - centerPx) / sunRadiusPx;
   float rSun = length(pSun);
 
@@ -240,18 +240,18 @@ void main() {
     float cellContrast = smoothstep(0.24, 0.86, gran * 0.70 + microCells * 0.30);
     float heat = clamp(limb * 0.68 + cellContrast * 0.44 + flare * 0.28 - sunspot * 0.62, 0.0, 1.25);
 
-    vec3 colChrom  = vec3(0.68, 0.09, 0.02);
-    vec3 colOrange = vec3(1.38, 0.34, 0.04);
-    vec3 colGold   = vec3(1.95, 0.98, 0.18);
-    vec3 colCore   = vec3(2.45, 2.02, 1.24);
+    vec3 colChrom  = vec3(0.96, 0.34, 0.08);
+    vec3 colOrange = vec3(1.68, 0.78, 0.28);
+    vec3 colGold   = vec3(2.25, 1.62, 0.94);
+    vec3 colCore   = vec3(2.80, 2.52, 2.08);
 
-    vec3 surfCol = mix(colChrom, colOrange, smoothstep(0.06, 0.38, heat));
-    surfCol = mix(surfCol, colGold, smoothstep(0.36, 0.74, heat));
-    surfCol = mix(surfCol, colCore, smoothstep(0.74, 1.14, heat));
+    vec3 surfCol = mix(colChrom, colOrange, smoothstep(0.04, 0.32, heat));
+    surfCol = mix(surfCol, colGold, smoothstep(0.30, 0.68, heat));
+    surfCol = mix(surfCol, colCore, smoothstep(0.66, 1.10, heat));
 
-    // Chromosphere rim flare
-    float rimFlash = pow(1.0 - mu, 3.0) * (0.72 + 0.60 * flare);
-    surfCol += vec3(1.75, 0.38, 0.06) * rimFlash;
+    // Incandescent pearlescent warm-gold rim bloom
+    float rimFlash = pow(1.0 - mu, 2.8) * (0.68 + 0.45 * flare);
+    surfCol += vec3(1.85, 0.84, 0.30) * rimFlash;
 
     sunOpaque = 1.0 - smoothstep(0.975, 1.005, rSun);
     sunHdr = surfCol;
@@ -266,13 +266,13 @@ void main() {
   float rayNoise2 = noise2(coronaDir * 5.4 - vec2(sin(cPhase * 2.0), cos(cPhase * 2.0)) * 0.55 + vec2(rSun * 1.6));
   float streamers = 0.55 + 0.52 * rayNoise1 + 0.30 * rayNoise2;
 
-  float innerCorona = exp(-radialOut * 11.5) * (0.78 + 0.45 * rayNoise2);
-  float outerCorona = exp(-radialOut * 2.35) * streamers * 0.44;
-  float wideSunGlow = exp(-rSun * 0.72) * 0.22;
+  float innerCorona = exp(-radialOut * 10.5) * (0.72 + 0.34 * rayNoise2);
+  float outerCorona = exp(-radialOut * 2.55) * streamers * 0.36;
+  float wideSunGlow = exp(-rSun * 0.78) * 0.16;
 
-  vec3 coronaCol = vec3(1.85, 0.72, 0.16) * innerCorona
-                 + vec3(1.25, 0.62, 0.20) * outerCorona
-                 + vec3(0.95, 0.44, 0.14) * wideSunGlow;
+  vec3 coronaCol = vec3(1.95, 1.18, 0.48) * innerCorona
+                 + vec3(1.35, 0.78, 0.32) * outerCorona
+                 + vec3(0.95, 0.56, 0.24) * wideSunGlow;
 
   vec3 hdr = mix(bgHdr, sunHdr, sunOpaque) + coronaCol * (1.0 - sunOpaque * 0.85);
 
@@ -410,7 +410,7 @@ void main() {
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, cssW, cssH);
 
-        const sunR = shadowR * 0.88;
+        const sunR = shadowR * 0.68;
         const corona = ctx.createRadialGradient(cx, cy, sunR * 0.6, cx, cy, sunR * 2.4);
         corona.addColorStop(0, 'rgba(255, 244, 210, 0.95)');
         corona.addColorStop(0.38, 'rgba(255, 168, 52, 0.55)');
