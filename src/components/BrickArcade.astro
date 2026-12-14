@@ -49,7 +49,8 @@ const routes = [
       </div>
       <div class="brick-actions" role="toolbar" aria-label="Console controls">
         <div class="view-seg" role="group" aria-label="Camera view (V)">
-          <button type="button" class="b-seg active" data-view="arena" aria-pressed="true" title="Central 3D Arena (V)">Arena</button>
+          <button type="button" class="b-seg active" data-view="flat" aria-pressed="true" title="Simple full-window flat view — no 3D drag (V)">Simple</button>
+          <button type="button" class="b-seg" data-view="arena" aria-pressed="false" title="3D Arena slab with orbit (V)">3D Arena</button>
           <button type="button" class="b-seg" data-view="pov" aria-pressed="false" title="Dynamic 3D POV camera (V)">POV</button>
           <button type="button" class="b-seg" data-view="handheld" aria-pressed="false" title="E-9999 3D Handheld Console (V)">Console</button>
         </div>
@@ -92,7 +93,8 @@ const routes = [
 
         <div class="stage-fs-bar" id="stage-fs-bar">
           <div class="view-seg view-seg--compact" role="group" aria-label="Fullscreen camera view">
-            <button type="button" class="b-seg active" data-view="arena" aria-pressed="true">Arena</button>
+            <button type="button" class="b-seg active" data-view="flat" aria-pressed="true">Simple</button>
+            <button type="button" class="b-seg" data-view="arena" aria-pressed="false">3D Arena</button>
             <button type="button" class="b-seg" data-view="pov" aria-pressed="false">POV</button>
             <button type="button" class="b-seg" data-view="handheld" aria-pressed="false">Console</button>
           </div>
@@ -107,9 +109,9 @@ const routes = [
           <span>Loading Rust + WebGL2 + Sculta 3D engine…</span>
         </div>
         <div class="brick-hint-strip">
-          <span id="stage-hint">Arena 3D · Drag to orbit · V switch POV / Console · F fullscreen</span>
+          <span id="stage-hint">Simple full-window view · Keyboard to play · V switch 3D Arena / POV / Console · F fullscreen</span>
           <div class="hint-actions">
-            <button type="button" id="btn-recenter" class="b-link">Recenter 3D</button>
+            <button type="button" id="btn-recenter" class="b-link" hidden>Recenter 3D</button>
             <button type="button" id="btn-fs-inline" class="b-link">Fullscreen</button>
           </div>
         </div>
@@ -239,7 +241,7 @@ const routes = [
             <dt><kbd>Space</kbd></dt><dd>Hard drop / Turbo / Dash</dd>
             <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
             <dt><kbd>C</kbd></dt><dd>Hold piece / Wrap walls</dd>
-            <dt><kbd>V</kbd> · <kbd>F</kbd></dt><dd>Cycle Arena / POV / Console · Fullscreen</dd>
+            <dt><kbd>V</kbd> · <kbd>F</kbd></dt><dd>Cycle Simple / 3D Arena / POV / Console · Fullscreen</dd>
             <dt><kbd>T</kbd> · <kbd>M</kbd> · <kbd>P</kbd></dt><dd>Yellow Theme · Sound · Pause</dd>
           </dl>
         </div>
@@ -386,19 +388,29 @@ const routes = [
       hudCountLabel.textContent =
         snap.game === 'Racing' ? 'CARS' : snap.game === 'Snake' ? 'APPLES' : 'LINES';
       const viewKey =
-        snap.view_mode === 'Pov3D' ? 'pov' : snap.view_mode === 'Handheld3D' ? 'handheld' : 'arena';
+        snap.view_mode === 'Arena3D'
+          ? 'arena'
+          : snap.view_mode === 'Pov3D'
+            ? 'pov'
+            : snap.view_mode === 'Handheld3D'
+              ? 'handheld'
+              : 'flat';
       for (const b of viewBtns) {
         const active = b.dataset.view === viewKey;
         b.classList.toggle('active', active);
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
+      const isFlat = viewKey === 'flat';
+      glCanvas.classList.toggle('is-flat', isFlat);
+      if (btnRecenter) btnRecenter.hidden = isFlat;
       if (stageHint) {
-        stageHint.textContent =
-          viewKey === 'pov'
+        stageHint.textContent = isFlat
+          ? 'Simple full-window view · Keyboard to play · V switch 3D Arena / POV / Console · F fullscreen'
+          : viewKey === 'pov'
             ? 'POV 3D · Dynamic chase camera · Drag to adjust · V switch view · F fullscreen'
             : viewKey === 'handheld'
-              ? 'Console 3D · Click 3D shell buttons or play with keyboard · V Arena/POV · F fullscreen'
-              : 'Arena 3D · Drag to orbit · V switch POV / Console · F fullscreen';
+              ? 'Console 3D · Click 3D shell buttons or play with keyboard · V switch view · F fullscreen'
+              : '3D Arena · Drag to orbit · V switch Simple / POV / Console · F fullscreen';
       }
       btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
       btnSound.textContent = snap.muted ? 'Muted' : 'Sound';
@@ -1054,6 +1066,11 @@ const routes = [
 
   #brick-gl:active {
     cursor: grabbing;
+  }
+
+  #brick-gl.is-flat,
+  #brick-gl.is-flat:active {
+    cursor: default;
   }
 
   .brick-labels {
