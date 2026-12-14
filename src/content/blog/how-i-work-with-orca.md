@@ -4,6 +4,7 @@ seoTitle: "AI orchestration and shared project memory"
 date: "2026-12-13"
 description: "How I use Git worktrees, Orca and Hindsight to split work across coding agents, share decisions between sessions and check what still holds."
 tags: ["AI orchestration", "Hindsight", "Developer tools", "Orca", "Git", "Testing"]
+image: "./how-i-work-with-orca.webp"
 ---
 
 Imagine asking an agent to make two database writes run in parallel. It finds a lock, explains why the second write has to wait and suggests narrowing the lock. Fair enough. Now imagine you spent yesterday putting that lock there because two writers could deadlock.

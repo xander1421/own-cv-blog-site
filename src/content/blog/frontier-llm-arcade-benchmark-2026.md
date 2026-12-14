@@ -4,7 +4,7 @@ seoTitle: "AI Agent Arcade Benchmark: 13 LLM Configs"
 date: "2026-12-14"
 description: "Zero-shot policy synthesis benchmark across 13 frontier LLM configs on 4 pure-Rust WebGL2 games: Tetris, Racing, Snake, and Bowling 3D, with hardness sweeps."
 tags: ["AI Benchmark", "LLM Evaluation", "Rust", "WebAssembly", "Agents", "Tetris", "Bowling"]
-image: "/og-benchmarks.png"
+image: "./frontier-llm-arcade-benchmark-2026.webp"
 faqs:
   - q: "How does the AI Agent Arcade Benchmark evaluate LLMs?"
     a: "Each model configuration receives one zero-shot prompt (harness 1shot-js-v1) to synthesize a standalone JavaScript decide(obs) controller with no imports or retries. The generated code runs inside an isolated Node VM piped tick-by-tick into compiled pure-Rust engines (brick-bench --stdio) across 5 fixed deterministic seeds (0xb34c1000..0xb34c1004) with 128-bit action-stream trace hashes."

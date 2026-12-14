@@ -1,0 +1,32 @@
+# Brick 9999 — Warm-Gold Cratered Asymmetric Rocky Dwarf Asteroid with real CSG impact craters & boulder ridges
+flat()
+
+# Lumpy asymmetric rocky potato-asteroid base
+_rock1 = sphere(1.04, segs=12, rings=8) | scale(1.18, 0.92, 0.88)
+_rock2 = sphere(0.68, segs=10, rings=6) | move(0.54, 0.24, 0.16)
+_rock3 = sphere(0.62, segs=10, rings=6) | move(-0.48, -0.28, -0.22)
+_base = _rock1 | add(_rock2) | add(_rock3)
+
+# Raised crater rims before carving deep concave impact bowls
+_rim1 = torus(0.38, 0.09, segs=10, rings=5) | move(0, 0, 0.88) | rot(32, -24, 0)
+_rim2 = torus(0.32, 0.08, segs=10, rings=5) | move(0, 0, 0.96) | rot(-58, 42, 0)
+_rim3 = torus(0.34, 0.08, segs=10, rings=5) | move(0, 0, 0.92) | rot(118, 35, 0)
+
+# Carve 5 real concave 3D impact craters into the asteroid crust
+_crat1 = sphere(0.38, segs=10, rings=6) | move(0, 0, 1.06) | rot(32, -24, 0)
+_crat2 = sphere(0.34, segs=10, rings=6) | move(0, 0, 1.12) | rot(-58, 42, 0)
+_crat3 = sphere(0.35, segs=10, rings=6) | move(0, 0, 1.08) | rot(118, 35, 0)
+_crat4 = sphere(0.28, segs=9, rings=5) | move(0, 0, 1.04) | rot(-125, -40, 0)
+_crat5 = sphere(0.26, segs=9, rings=5) | move(0, 0, 1.02) | rot(76, -110, 0)
+
+planet = _base
+  | add(_rim1)
+  | add(_rim2)
+  | add(_rim3)
+  | cut(_crat1)
+  | cut(_crat2)
+  | cut(_crat3)
+  | cut(_crat4)
+  | cut(_crat5)
+  | flat()
+  | mat("brick_asteroid", color=(0.94, 0.76, 0.42), metallic=0.12, roughness=0.32, alpha=0.60)

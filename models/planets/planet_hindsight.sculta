@@ -1,0 +1,28 @@
+# Hindsight — Sleek Hexagonal Cryo-Ice Prism Moon with sharp polar tips & equatorial crystal fins
+flat()
+
+# Crisp faceted 6-sided diamond-bipyramid cryo-moon with recessed equatorial waist
+_core = revolve([
+  (0.000, -1.32),
+  (0.420, -1.00),
+  (0.840, -0.58),
+  (0.980, -0.22),
+  (0.860,  0.00),
+  (0.980,  0.22),
+  (0.840,  0.58),
+  (0.420,  1.00),
+  (0.000,  1.32)
+], segs=6) | flat()
+
+# 6 sleek radial ice-shard fins around the waist
+_f0 = cone(0.26, 0.04, 0.78, segs=4) | move(0, 0, 0.80) | rot(90, 0, 0)
+_f1 = cone(0.26, 0.04, 0.78, segs=4) | move(0, 0, 0.80) | rot(90, 0, 60)
+_f2 = cone(0.26, 0.04, 0.78, segs=4) | move(0, 0, 0.80) | rot(90, 0, 120)
+_f3 = cone(0.26, 0.04, 0.78, segs=4) | move(0, 0, 0.80) | rot(90, 0, 180)
+_f4 = cone(0.26, 0.04, 0.78, segs=4) | move(0, 0, 0.80) | rot(90, 0, 240)
+_f5 = cone(0.26, 0.04, 0.78, segs=4) | move(0, 0, 0.80) | rot(90, 0, 300)
+
+planet = _core
+  | add(_f0) | add(_f1) | add(_f2) | add(_f3) | add(_f4) | add(_f5)
+  | flat()
+  | mat("hindsight_ice", color=(0.45, 0.84, 0.88), metallic=0.18, roughness=0.14, alpha=0.56)

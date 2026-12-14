@@ -1,0 +1,20 @@
+# Kayber — Cyan/Gold Faceted Crystal World with bold erupting hexagonal crystal spires
+flat()
+
+_base = sphere(0.92, segs=10, rings=6) | flat()
+
+# Dramatic radial crystal spire clusters erupting well past the planetary crust
+_c1 = cone(0.36, 0.05, 1.15, segs=6) | move(0, 0, 0.82) | rot(26, 20, 0)
+_c2 = cone(0.32, 0.04, 1.08, segs=6) | move(0, 0, 0.78) | rot(-62, 38, 12)
+_c3 = cone(0.34, 0.05, 1.12, segs=6) | move(0, 0, 0.80) | rot(72, -48, 24)
+_c4 = cone(0.30, 0.04, 1.02, segs=6) | move(0, 0, 0.75) | rot(132, 28, -18)
+_c5 = cone(0.33, 0.05, 1.06, segs=6) | move(0, 0, 0.78) | rot(-118, -52, 30)
+_c6 = cone(0.28, 0.04, 0.98, segs=6) | move(0, 0, 0.74) | rot(88, 125, 0)
+_c7 = cone(0.26, 0.04, 0.94, segs=6) | move(0, 0, 0.72) | rot(-84, -135, 15)
+_c8 = cone(0.29, 0.04, 1.00, segs=6) | move(0, 0, 0.76) | rot(162, -18, 0)
+
+planet = _base
+  | add(_c1) | add(_c2) | add(_c3) | add(_c4)
+  | add(_c5) | add(_c6) | add(_c7) | add(_c8)
+  | flat()
+  | mat("kayber_crystal", color=(0.08, 0.82, 0.98), metallic=0.25, roughness=0.15, alpha=0.58)
