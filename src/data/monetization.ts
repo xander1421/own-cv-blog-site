@@ -1,8 +1,17 @@
-// Centralized monetization, ad network, and verified partner configuration.
+// Centralized monetization, live Dodo Payments checkout, ad network, and verified partner configuration.
 // Add approved affiliate referral URLs or AdSense/EthicalAds/Carbon IDs here once approved —
 // zero template edits needed across blog posts, benchmarks, or arcade pages.
 
 export const ADSENSE_CLIENT = 'ca-pub-9277515697591580';
+
+// Live Dodo Payments production hosted checkout links (verified against kayber-support-production)
+const KAYBER_RETURN = encodeURIComponent('https://www.alexpruteanu.cloud/kayber/#support');
+export const DODO_CHECKOUT = {
+  monthly: `https://checkout.dodopayments.com/buy/pdt_0Nu1Oy4gFbfoy96QmAtEI?quantity=1&redirect_url=${KAYBER_RETURN}`,
+  annual: `https://checkout.dodopayments.com/buy/pdt_0Nu1OyDA2dxcAhVskIJR2?quantity=1&redirect_url=${KAYBER_RETURN}`,
+  founder: `https://checkout.dodopayments.com/buy/pdt_0Nu1OyL6bjm1GtLTAkFFQ?quantity=1&redirect_url=${KAYBER_RETURN}`,
+  colors: `https://checkout.dodopayments.com/buy/pdt_0Nu1OyTGlTw6WobqWzMDG?quantity=1&redirect_url=${KAYBER_RETURN}`,
+} as const;
 
 // Optional manual AdSense slot IDs (leave empty to rely on Google Auto Ads without empty boxes)
 export const ADSENSE_SLOTS = {
@@ -21,7 +30,7 @@ export interface PartnerOffer {
   matchTags: string[];
 }
 
-// Active verified partner / direct offers (ONLY real active links — never fake placeholder refs)
+// Active verified partner / live checkout / high-ticket consulting offers (zero fake placeholder refs)
 export const ACTIVE_PARTNERS: PartnerOffer[] = [
   {
     id: 'keychron',
@@ -50,6 +59,15 @@ export const ACTIVE_PARTNERS: PartnerOffer[] = [
     sponsored: false,
     matchTags: [],
   },
+  {
+    id: 'kayber-pro',
+    name: 'Kayber Pro ($2.99/mo) & Lifetime ($39)',
+    tagline: 'Ad-free typing + encrypted backups + exclusive Post-Quantum Mega Skins across all 5 Rust WebGL2 games.',
+    cta: 'Unlock Pro / Lifetime',
+    href: '/pro',
+    sponsored: false,
+    matchTags: ['rust', 'kayber', 'webgl', 'quic', 'benchmark', 'arcade', 'tetris', 'gaming', 'crypto'],
+  },
 ];
 
 export function pickBlogPartners(tags: string[]): [PartnerOffer, PartnerOffer] {
@@ -59,12 +77,13 @@ export function pickBlogPartners(tags: string[]): [PartnerOffer, PartnerOffer] {
   const keychron = ACTIVE_PARTNERS[0];
   const audit = ACTIVE_PARTNERS[1];
   const sponsor = ACTIVE_PARTNERS[2];
+  const kayberPro = ACTIVE_PARTNERS[3];
 
-  if (matches(keychron) && !matches(audit)) {
-    return [keychron, sponsor];
-  }
   if (matches(audit)) {
     return [audit, sponsor];
+  }
+  if (matches(kayberPro)) {
+    return [kayberPro, keychron];
   }
   return [keychron, sponsor];
 }

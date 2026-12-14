@@ -1,0 +1,424 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import { DODO_CHECKOUT } from '../data/monetization';
+
+const title = 'Kayber Pro & Lifetime — Unlock Skins';
+const description =
+  'Unlock ad-free Kayber & 3D Arcade, encrypted cloud backups, exclusive 1-of-1 Genesis Patron & Eternal Founder Post-Quantum Mega Skins across all 5 games.';
+
+const productSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Kayber Pro & 3D Arcade Supporter',
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Web, Linux, macOS, Windows',
+  url: 'https://www.alexpruteanu.cloud/pro/',
+  offers: [
+    { '@type': 'Offer', name: 'Kayber Pro Monthly', price: '2.99', priceCurrency: 'USD', url: DODO_CHECKOUT.monthly },
+    { '@type': 'Offer', name: 'Kayber Pro Annual', price: '24.00', priceCurrency: 'USD', url: DODO_CHECKOUT.annual },
+    { '@type': 'Offer', name: 'Lifetime Supporter', price: '39.00', priceCurrency: 'USD', url: DODO_CHECKOUT.founder },
+    { '@type': 'Offer', name: 'Web Color Pack', price: '4.00', priceCurrency: 'USD', url: DODO_CHECKOUT.colors },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} ads={false}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(productSchema)} />
+
+  <article class="pro-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Pro & Lifetime' }]} />
+
+    <header class="pro-hero">
+      <div class="pro-scarcity" id="genesis-banner">
+        <span class="pro-dot" aria-hidden="true"></span>
+        <span id="genesis-banner-text">Checking live Genesis Patron #1/1 availability…</span>
+      </div>
+      <h1>Go Pro Across Kayber &amp; All 5 3D Games</h1>
+      <p class="pro-lead">
+        Zero ads, zero-knowledge AES-256-GCM cloud backups, exclusive color &amp; piezo sound packs, and direct-minted{' '}
+        <strong>NIST FIPS 204 ML-DSA-65</strong> Post-Quantum Mega Skins usable in Kayber, Tetris 100k, Racing 3D, Snake 3D, and Bowling 3D.
+      </p>
+    </header>
+
+    <section class="pro-grid" aria-label="Pricing plans">
+      <div class="plan-card">
+        <div class="plan-head">
+          <span class="plan-kicker">Monthly</span>
+          <h2>Pro Monthly</h2>
+          <div class="plan-price"><strong>$2.99</strong><span>/ month</span></div>
+        </div>
+        <ul class="plan-list">
+          <li>Ad-free practice &amp; arcade experience</li>
+          <li>AES-256-GCM encrypted cloud backups</li>
+          <li>Tidepool &amp; Cinder color + sound sets</li>
+          <li>Eligible for <strong>1-of-1 Genesis Patron</strong> Platinum/Gold PQ Skin (first subscriber ever)</li>
+        </ul>
+        <a
+          class="plan-cta plan-cta--ghost"
+          href={DODO_CHECKOUT.monthly}
+          data-dodo-plan="monthly"
+          rel="noopener"
+        >
+          Subscribe $2.99/mo ↗
+        </a>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-head">
+          <span class="plan-kicker">Save 33%</span>
+          <h2>Pro Annual</h2>
+          <div class="plan-price"><strong>$24</strong><span>/ year</span></div>
+        </div>
+        <ul class="plan-list">
+          <li>Everything in Pro Monthly ($2/mo effective)</li>
+          <li>AES-256-GCM encrypted cloud backups</li>
+          <li>Tidepool &amp; Cinder color + sound sets</li>
+          <li>Eligible for <strong>1-of-1 Genesis Patron</strong> Platinum/Gold PQ Skin (first subscriber ever)</li>
+        </ul>
+        <a
+          class="plan-cta plan-cta--ghost"
+          href={DODO_CHECKOUT.annual}
+          data-dodo-plan="annual"
+          rel="noopener"
+        >
+          Subscribe $24/yr ↗
+        </a>
+      </div>
+
+      <div class="plan-card plan-card--featured">
+        <div class="plan-head">
+          <span class="plan-kicker plan-kicker--hot">Best Value · One-Time</span>
+          <h2>Lifetime Supporter</h2>
+          <div class="plan-price"><strong>$39</strong><span>once, forever</span></div>
+        </div>
+        <ul class="plan-list">
+          <li>All Kayber Pro features forever — zero recurring bills</li>
+          <li>Auto-mints exclusive <strong>Eternal Founder</strong> Sapphire-Titanium &amp; Gold PQ Mega Skin across all 5 games</li>
+          <li>Signed NIST FIPS 204 ML-DSA-65 + Ed25519 certificate in <a href="/vault">Vault</a></li>
+          <li>Directly funds 100k multiplayer Rust servers &amp; AI benchmarks</li>
+        </ul>
+        <a
+          class="plan-cta plan-cta--primary"
+          href={DODO_CHECKOUT.founder}
+          data-dodo-plan="founder"
+          rel="noopener"
+        >
+          Unlock Lifetime $39 ↗
+        </a>
+      </div>
+
+      <div class="plan-card plan-card--compact">
+        <div class="plan-head">
+          <span class="plan-kicker">Impulse Pack</span>
+          <h2>Web Color Pack</h2>
+          <div class="plan-price"><strong>$4</strong><span>one-time</span></div>
+        </div>
+        <ul class="plan-list">
+          <li>Unlocks Tidepool &amp; Cinder color &amp; sound themes on Kayber Web</li>
+          <li>One-time purchase (both themes are already free on desktop app)</li>
+        </ul>
+        <a
+          class="plan-cta plan-cta--ghost"
+          href={DODO_CHECKOUT.colors}
+          data-dodo-plan="colors"
+          rel="noopener"
+        >
+          Buy Color Pack $4 ↗
+        </a>
+      </div>
+    </section>
+
+    <p class="pro-checkout-note" id="pro-status" role="status" aria-live="polite">
+      Secure checkout via Dodo Payments (cards, Apple Pay, Google Pay). After checkout, link your receipt key in{' '}
+      <a href="/kayber/#support">Kayber Support</a> and hit <em>Verify License &amp; Mint</em> in the <a href="/vault">NFT Vault</a>.
+    </p>
+
+    <section class="pro-b2b">
+      <div>
+        <span class="plan-kicker">For Engineering Teams &amp; Founders</span>
+        <h2>Need AWS/EKS cost cuts or AI-app security rescue instead?</h2>
+        <p>
+          I work directly with engineering teams to cut AWS/EKS spend 20–40%, harden AI-built apps for production,
+          or sponsor the <a href="/benchmarks">AI Agent Arcade Benchmark</a>.
+        </p>
+      </div>
+      <div class="pro-b2b-actions">
+        <a class="plan-cta plan-cta--primary" href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener noreferrer">
+          Book Free 30-min Audit ↗
+        </a>
+        <a class="plan-cta plan-cta--ghost" href="/sponsor">
+          Sponsor Site →
+        </a>
+      </div>
+    </section>
+  </article>
+
+  <script is:inline>
+    (async () => {
+      const bannerText = document.getElementById('genesis-banner-text');
+      const statusEl = document.getElementById('pro-status');
+
+      // Live Genesis Patron #1/1 availability from Cloudflare Durable Object
+      try {
+        const res = await fetch('/kayber/api/vault', { credentials: 'same-origin' });
+        if (res.ok) {
+          const data = await res.json();
+          const genesis = (data.skins || []).find((s) => s.slug === 'genesis-patron');
+          if (bannerText) {
+            if (genesis && genesis.minted >= 1) {
+              bannerText.textContent = 'Genesis Patron #1/1 claimed — Eternal Founder Lifetime Edition ($39) is still open for every Lifetime Supporter.';
+            } else {
+              bannerText.textContent = 'LIVE: Edition #1 / 1 Genesis Patron (Platinum & 24K Gold PQ Skin) is still UNCLAIMED — first Pro subscriber gets it forever.';
+            }
+          }
+          // If signed in with a Kayber account, route checkout through /kayber/api/billing for tracked auto-activation
+          if (data.mode === 'account' && data.uid) {
+            document.querySelectorAll('[data-dodo-plan]').forEach((link) => {
+              link.addEventListener('click', async (e) => {
+                const plan = link.getAttribute('data-dodo-plan');
+                if (!plan) return;
+                e.preventDefault();
+                if (statusEl) statusEl.textContent = 'Creating tracked checkout session for your Kayber account…';
+                try {
+                  const r = await fetch('/kayber/api/billing', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ action: 'checkout', plan, uid: data.uid }),
+                  });
+                  const j = await r.json().catch(() => null);
+                  if (r.ok && j && j.url) {
+                    location.assign(j.url);
+                    return;
+                  }
+                } catch {}
+                location.assign(link.href);
+              });
+            });
+          }
+        } else if (bannerText) {
+          bannerText.textContent = 'Live checkout via Dodo Payments — Pro ($2.99/mo), Annual ($24/yr), Lifetime ($39 once).';
+        }
+      } catch {
+        if (bannerText) {
+          bannerText.textContent = 'Live checkout via Dodo Payments — Pro ($2.99/mo), Annual ($24/yr), Lifetime ($39 once).';
+        }
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .pro-page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0.5rem 0 3.5rem;
+  }
+
+  .pro-hero {
+    margin: 1.25rem 0 2.25rem;
+  }
+
+  .pro-scarcity {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.34);
+    color: #fde68a;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    margin-bottom: 1rem;
+  }
+
+  .pro-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fbbf24;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+    flex-shrink: 0;
+  }
+
+  .pro-hero h1 {
+    font-size: clamp(2rem, 4.2vw, 2.85rem);
+    line-height: 1.1;
+    margin-bottom: 0.85rem;
+  }
+
+  .pro-lead {
+    font-size: 1.04rem;
+    color: var(--color-text-secondary);
+    max-width: 68ch;
+    line-height: 1.65;
+  }
+
+  .pro-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 1.15rem;
+    align-items: stretch;
+  }
+
+  .plan-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.45rem;
+    border-radius: 14px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .plan-card--featured {
+    background: linear-gradient(180deg, rgba(114, 190, 192, 0.10) 0%, rgba(22, 25, 34, 0.96) 55%);
+    border-color: rgba(114, 190, 192, 0.55);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
+
+  .plan-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    margin-bottom: 0.35rem;
+  }
+
+  .plan-kicker--hot {
+    color: #fbbf24;
+  }
+
+  .plan-head h2 {
+    font-size: 1.2rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .plan-price strong {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--color-text);
+    line-height: 1;
+  }
+
+  .plan-price span {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--color-text-dim);
+  }
+
+  .plan-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    flex: 1;
+    font-size: 0.88rem;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+  }
+
+  .plan-list li {
+    padding-left: 1.15rem;
+    position: relative;
+  }
+
+  .plan-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+
+  .plan-list a,
+  .pro-checkout-note a,
+  .pro-b2b a:not(.plan-cta) {
+    color: var(--color-primary);
+    text-underline-offset: 3px;
+  }
+
+  .plan-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.72rem 1.05rem;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+    text-align: center;
+  }
+
+  .plan-cta--primary {
+    background: var(--color-coral);
+    color: var(--color-primary-ink);
+  }
+
+  .plan-cta--primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+
+  .plan-cta--ghost {
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text);
+  }
+
+  .plan-cta--ghost:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .pro-checkout-note {
+    margin: 1.4rem 0 2.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-dim);
+    line-height: 1.6;
+  }
+
+  .pro-b2b {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.5rem 1.65rem;
+    border-radius: 14px;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+  }
+
+  .pro-b2b h2 {
+    font-size: 1.18rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .pro-b2b p {
+    font-size: 0.92rem;
+    color: var(--color-text-secondary);
+    max-width: 56ch;
+    margin: 0;
+  }
+
+  .pro-b2b-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+</style>

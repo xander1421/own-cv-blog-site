@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { DODO_CHECKOUT } from '../data/monetization';
 
 const pageSchema = {
   '@context': 'https://schema.org',
@@ -36,6 +37,7 @@ const pageSchema = {
       <a href="/bowling" class="fv-nav-link">Bowling 3D</a>
       <a href="/benchmarks" class="fv-nav-link">AI Bench</a>
       <a href="/vault" class="fv-nav-link fv-nav-link--active" aria-current="page">NFT Vault</a>
+      <a href="/pro" class="fv-nav-link">Pro · $39 Lifetime</a>
     </nav>
 
     <!-- Precision Ledger Bar -->
@@ -306,7 +308,8 @@ const pageSchema = {
           </p>
           <div class="fv-excl-actions">
             <button type="button" class="fv-btn fv-btn--ghost" data-preview-exclusive="genesis-patron">Inspect in 3D</button>
-            <a href="/kayber/#support" class="fv-btn fv-btn--primary">Kayber Pro ↗</a>
+            <a href={DODO_CHECKOUT.monthly} rel="noopener" class="fv-btn fv-btn--primary">Subscribe $2.99/mo ↗</a>
+            <a href="/pro" class="fv-btn fv-btn--ghost">All Plans →</a>
           </div>
         </article>
 
@@ -322,8 +325,8 @@ const pageSchema = {
           </p>
           <div class="fv-excl-actions">
             <button type="button" class="fv-btn fv-btn--ghost" data-preview-exclusive="eternal-founder">Inspect in 3D</button>
-            <a href="/kayber/#support" class="fv-btn fv-btn--ghost">Lifetime License ↗</a>
-            <button type="button" class="fv-btn fv-btn--primary" id="sync-perks-btn">Verify License &amp; Mint</button>
+            <a href={DODO_CHECKOUT.founder} rel="noopener" class="fv-btn fv-btn--primary">Buy Lifetime $39 ↗</a>
+            <button type="button" class="fv-btn fv-btn--ghost" id="sync-perks-btn">Verify License &amp; Mint</button>
           </div>
         </article>
       </div>
