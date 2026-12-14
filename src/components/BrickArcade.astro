@@ -1,0 +1,1095 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export interface Props {
+  mode: 'classic' | 'tetris' | 'racing' | 'snake';
+  title: string;
+  heading: string;
+  description: string;
+  enableMultiplayer?: boolean;
+}
+
+const {
+  mode,
+  title,
+  heading,
+  description,
+  enableMultiplayer = false,
+} = Astro.props;
+
+const routes = [
+  { href: '/classic', id: 'classic', label: 'Classic 9999' },
+  { href: '/tetris', id: 'tetris', label: 'Tetris 100k' },
+  { href: '/racing', id: 'racing', label: 'Racing' },
+  { href: '/snake', id: 'snake', label: 'Snake' },
+] as const;
+---
+
+<BaseLayout title={title} description={description} quiet={true}>
+  <section
+    class="brick-shell"
+    id="brick-root"
+    data-mode={mode}
+    data-mp={enableMultiplayer ? '1' : '0'}
+  >
+    <header class="brick-bar">
+      <div class="brick-title-row">
+        <h1>{heading}</h1>
+        <nav class="brick-routes" aria-label="Classic 3D Games">
+          {routes.map((r) => (
+            <a
+              href={r.href}
+              class:list={['brick-tab', { active: r.id === mode }]}
+              aria-current={r.id === mode ? 'page' : undefined}
+            >
+              {r.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <div class="brick-actions" role="toolbar" aria-label="Console controls">
+        <button type="button" id="btn-view" class="b-btn" title="Switch 3D camera (V)">Arena</button>
+        <button type="button" id="btn-theme" class="b-btn" title="Toggle shell colorway (T)">Yellow</button>
+        <button type="button" id="btn-sound" class="b-btn" title="Toggle piezo audio (M)">Sound</button>
+        <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause</button>
+        <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="Restart game (R)">Reset</button>
+      </div>
+    </header>
+
+    <div class="brick-stage-grid">
+      <div class="brick-viewport" id="brick-viewport">
+        <canvas
+          id="brick-gl"
+          tabindex="0"
+          role="application"
+          aria-label={`${heading} 3D WebGL2 Console`}
+        ></canvas>
+        <canvas id="brick-labels" class="brick-labels" aria-hidden="true"></canvas>
+        <div id="brick-boot" class="brick-boot" role="status" aria-live="polite">
+          <span>Loading Rust + WebGL2 + Sculta 3D console…</span>
+        </div>
+        <div class="brick-hint-strip">
+          <span>Drag to orbit 3D shell · Click 3D buttons or play with keyboard</span>
+          <button type="button" id="btn-recenter" class="b-link">Recenter 3D</button>
+        </div>
+      </div>
+
+      <aside class="brick-rail" aria-label="Telemetry and controls">
+        <div class="brick-readouts">
+          <div class="readout">
+            <span class="readout-label">SCORE</span>
+            <strong class="readout-val" id="hud-score">000000</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">HI-SCORE</span>
+            <strong class="readout-val" id="hud-hi">000000</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label" id="hud-count-label">LINES</span>
+            <strong class="readout-val" id="hud-count">0</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">LEVEL</span>
+            <strong class="readout-val" id="hud-level">01</strong>
+          </div>
+        </div>
+
+        <div class="brick-status-row" id="hud-banner" hidden></div>
+
+        {mode === 'classic' && (
+          <div class="brick-panel">
+            <h2>Select cartridge</h2>
+            <div class="cart-list">
+              <button type="button" class="b-btn cart-btn" data-launch="tetris">01 · Brick Tetris</button>
+              <button type="button" class="b-btn cart-btn" data-launch="racing">02 · Brick Racing</button>
+              <button type="button" class="b-btn cart-btn" data-launch="snake">03 · Brick Snake</button>
+              <button type="button" class="b-btn cart-btn" data-launch="menu">Return to E-9999 Menu</button>
+            </div>
+            <p class="panel-note">
+              Or pick right on the 3D console: <kbd>←</kbd>/<kbd>→</kbd> game, <kbd>↑</kbd>/<kbd>↓</kbd> speed, <kbd>Enter</kbd> start.
+            </p>
+          </div>
+        )}
+
+        {mode === 'snake' && (
+          <div class="brick-panel">
+            <h2>Wall mode</h2>
+            <div class="row-inline">
+              <button type="button" id="btn-wrap" class="b-btn">Walls: Solid</button>
+              <span class="panel-note">Toggle anytime or press <kbd>C</kbd> before moving.</span>
+            </div>
+          </div>
+        )}
+
+        {enableMultiplayer && (
+          <div class="brick-panel" id="mp-panel">
+            <h2>Multiplayer · up to 100,000</h2>
+            <div id="mp-idle">
+              <div class="mp-form">
+                <input
+                  id="mp-create-pw"
+                  type="password"
+                  maxlength="64"
+                  autocomplete="off"
+                  placeholder="Optional room password"
+                  aria-label="Optional room password"
+                />
+                <div class="mp-btn-row">
+                  <button type="button" id="mp-create-room" class="b-btn b-btn--accent">Create private room (2–10)</button>
+                  <button type="button" id="mp-host-100k" class="b-btn">Host 100k Battle Royale</button>
+                </div>
+              </div>
+              <p class="panel-note">
+                Same Kayber sub-ms Rust engine: salted SHA-256 room passwords (never in URL), host kick/ban/unban, synced 7-bag piece seed, live garbage attacks.
+              </p>
+            </div>
+
+            <div id="mp-auth" hidden>
+              <p class="mp-status" id="mp-auth-msg">This room requires a password.</p>
+              <div class="mp-form">
+                <input
+                  id="mp-unlock-pw"
+                  type="password"
+                  maxlength="64"
+                  autocomplete="off"
+                  placeholder="Enter room password"
+                  aria-label="Enter room password"
+                />
+                <div class="mp-btn-row">
+                  <button type="button" id="mp-unlock-btn" class="b-btn b-btn--accent">Join room</button>
+                  <button type="button" id="mp-auth-cancel" class="b-btn">Cancel</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="mp-active" hidden>
+              <div class="mp-meta">
+                <strong id="mp-title">Room lobby</strong>
+                <span id="mp-badge" class="mp-badge" hidden>Locked</span>
+                <span id="mp-timing" class="mp-timing"></span>
+              </div>
+              <p class="mp-status" id="mp-status" hidden></p>
+
+              <div id="mp-link-wrap" class="mp-link-wrap" hidden>
+                <input id="mp-link-input" type="text" readonly aria-label="Room invite link" />
+                <div class="mp-btn-row">
+                  <button type="button" id="mp-copy-link" class="b-btn">Copy link</button>
+                  <button type="button" id="mp-copy-nightbot" class="b-btn" hidden>Nightbot !tetris</button>
+                  <button type="button" id="mp-obs-btn" class="b-btn" hidden>OBS Crowd Wave</button>
+                </div>
+              </div>
+
+              <div id="mp-host-controls" class="mp-host-controls" hidden>
+                <div class="mp-btn-row">
+                  <button type="button" id="mp-start-btn" class="b-btn b-btn--accent">Start match</button>
+                  <button type="button" id="mp-leave-btn" class="b-btn">Leave</button>
+                </div>
+                <div class="mp-pw-row">
+                  <input
+                    id="mp-lobby-pw"
+                    type="password"
+                    maxlength="64"
+                    autocomplete="off"
+                    placeholder="Set or change password"
+                    aria-label="Set or change password"
+                  />
+                  <button type="button" id="mp-set-pw-btn" class="b-btn">Set</button>
+                  <button type="button" id="mp-clear-pw-btn" class="b-btn" hidden>Unlock</button>
+                </div>
+              </div>
+
+              <div id="mp-guest-leave" class="mp-btn-row" hidden>
+                <button type="button" id="mp-guest-leave-btn" class="b-btn">Leave room</button>
+              </div>
+
+              <div id="mp-crowd-stats" class="mp-crowd-stats" hidden></div>
+              <ul id="mp-roster" class="mp-roster"></ul>
+              <div id="mp-banned-wrap" class="mp-banned" hidden></div>
+            </div>
+          </div>
+        )}
+
+        <div class="brick-panel">
+          <h2>Keyboard controls</h2>
+          <dl class="key-grid">
+            <dt><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>Move / steer</dd>
+            <dt><kbd>↑</kbd> / <kbd>W</kbd></dt><dd>Rotate (Tetris) · Turbo (Racing) · Up (Snake)</dd>
+            <dt><kbd>↓</kbd> / <kbd>S</kbd></dt><dd>Soft drop / Down</dd>
+            <dt><kbd>Space</kbd></dt><dd>Hard drop / Turbo / Dash</dd>
+            <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
+            <dt><kbd>C</kbd></dt><dd>Hold piece / Wrap walls</dd>
+            <dt><kbd>V</kbd> · <kbd>T</kbd> · <kbd>M</kbd></dt><dd>3D Arena · Yellow Shell · Sound</dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" is:inline>
+    const root = document.getElementById('brick-root');
+    const mode = root.dataset.mode || 'classic';
+    const mpEnabled = root.dataset.mp === '1';
+
+    const glCanvas = document.getElementById('brick-gl');
+    const labelCanvas = document.getElementById('brick-labels');
+    const labelCtx = labelCanvas.getContext('2d');
+    const bootEl = document.getElementById('brick-boot');
+    const viewportEl = document.getElementById('brick-viewport');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudHi = document.getElementById('hud-hi');
+    const hudCount = document.getElementById('hud-count');
+    const hudCountLabel = document.getElementById('hud-count-label');
+    const hudLevel = document.getElementById('hud-level');
+    const hudBanner = document.getElementById('hud-banner');
+
+    const btnView = document.getElementById('btn-view');
+    const btnTheme = document.getElementById('btn-theme');
+    const btnSound = document.getElementById('btn-sound');
+    const btnPause = document.getElementById('btn-pause');
+    const btnReset = document.getElementById('btn-reset');
+    const btnRecenter = document.getElementById('btn-recenter');
+    const btnWrap = document.getElementById('btn-wrap');
+
+    let brick = null;
+    let mp = null;
+    let lastTs = 0;
+    let sentTopOutForRound = false;
+    let dragging = false;
+    let lastPx = 0;
+    let lastPy = 0;
+
+    function resizeCanvases() {
+      const rect = viewportEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width * dpr));
+      const h = Math.max(360, Math.round(rect.height * dpr));
+      if (glCanvas.width !== w || glCanvas.height !== h) {
+        glCanvas.width = w;
+        glCanvas.height = h;
+        labelCanvas.width = w;
+        labelCanvas.height = h;
+      }
+      return { w, h, dpr };
+    }
+
+    function drawProjectedLabels(labels, w, h, dpr) {
+      labelCtx.clearRect(0, 0, w, h);
+      if (!labels || !labels.length) return;
+      labelCtx.textAlign = 'center';
+      labelCtx.textBaseline = 'middle';
+      for (const l of labels) {
+        if (l.alpha <= 0.02) continue;
+        labelCtx.save();
+        labelCtx.globalAlpha = Math.max(0, Math.min(1, l.alpha));
+        const px = Math.round((l.kind === 'Callout' ? 17 : l.kind === 'HudBadge' ? 12 : 11) * (l.scale || 1) * dpr);
+        labelCtx.font = `${l.kind === 'Callout' ? 700 : 600} ${px}px "JetBrains Mono", ui-monospace, monospace`;
+        if (l.kind === 'Callout') {
+          labelCtx.lineWidth = Math.max(3, 3.5 * dpr);
+          labelCtx.strokeStyle = 'rgba(12, 13, 16, 0.90)';
+          labelCtx.strokeText(l.text, l.x, l.y);
+        } else if (l.kind === 'Button') {
+          if (l.color_hex && l.color_hex.toLowerCase() === '#17150a') {
+            labelCtx.strokeStyle = 'rgba(255, 232, 145, 0.35)';
+            labelCtx.lineWidth = Math.max(1, 1.2 * dpr);
+          } else {
+            labelCtx.lineWidth = Math.max(1.5, 2.0 * dpr);
+            labelCtx.strokeStyle = 'rgba(12, 13, 16, 0.65)';
+          }
+          labelCtx.strokeText(l.text, l.x, l.y);
+        }
+        labelCtx.fillStyle = l.color_hex || '#ededef';
+        labelCtx.fillText(l.text, l.x, l.y);
+        labelCtx.restore();
+      }
+    }
+
+    function updateHud(snap) {
+      const h = snap.hud;
+      hudScore.textContent = String(h.score || 0).padStart(6, '0');
+      hudHi.textContent = String(h.hi_score || 0).padStart(6, '0');
+      hudCount.textContent = String(h.lines_or_count || 0);
+      hudLevel.textContent = String(h.level || snap.start_level || 1).padStart(2, '0');
+      hudCountLabel.textContent =
+        snap.game === 'Racing' ? 'CARS' : snap.game === 'Snake' ? 'APPLES' : 'LINES';
+      btnView.textContent = snap.view_mode === 'Arena3D' ? 'Handheld' : 'Arena';
+      btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
+      btnSound.textContent = snap.muted ? 'Muted' : 'Sound';
+      btnPause.textContent = h.paused ? 'Resume' : 'Pause';
+      if (btnWrap) btnWrap.textContent = snap.wrap_walls ? 'Walls: Wrap' : 'Walls: Solid';
+
+      if (h.game_over) {
+        hudBanner.hidden = false;
+        hudBanner.textContent = 'GAME OVER — Press Enter or Space to play again';
+      } else if (h.paused) {
+        hudBanner.hidden = false;
+        hudBanner.textContent = 'PAUSED — Press P to resume';
+      } else if (h.pending_garbage > 0) {
+        hudBanner.hidden = false;
+        hudBanner.textContent = `INCOMING GARBAGE: +${h.pending_garbage} lines`;
+      } else {
+        hudBanner.hidden = true;
+      }
+
+      if (mp && snap.game === 'Tetris' && !snap.in_menu) {
+        mp.reportLines(h.lines_or_count || 0);
+        const atk = brick.take_outgoing_attack();
+        if (atk > 0) mp.sendAttack(atk);
+        if (h.game_over && !sentTopOutForRound) {
+          sentTopOutForRound = true;
+          mp.reportTopOut(h.lines_or_count || 0);
+        }
+      }
+    }
+
+    function wireMultiplayer(mod) {
+      const mpIdle = document.getElementById('mp-idle');
+      const mpAuth = document.getElementById('mp-auth');
+      const mpActive = document.getElementById('mp-active');
+      const mpAuthMsg = document.getElementById('mp-auth-msg');
+      const mpCreatePw = document.getElementById('mp-create-pw');
+      const mpUnlockPw = document.getElementById('mp-unlock-pw');
+      const mpLobbyPw = document.getElementById('mp-lobby-pw');
+      const mpTitle = document.getElementById('mp-title');
+      const mpBadge = document.getElementById('mp-badge');
+      const mpTiming = document.getElementById('mp-timing');
+      const mpStatus = document.getElementById('mp-status');
+      const mpLinkWrap = document.getElementById('mp-link-wrap');
+      const mpLinkInput = document.getElementById('mp-link-input');
+      const mpCopyLink = document.getElementById('mp-copy-link');
+      const mpCopyNightbot = document.getElementById('mp-copy-nightbot');
+      const mpObsBtn = document.getElementById('mp-obs-btn');
+      const mpHostControls = document.getElementById('mp-host-controls');
+      const mpStartBtn = document.getElementById('mp-start-btn');
+      const mpClearPwBtn = document.getElementById('mp-clear-pw-btn');
+      const mpGuestLeave = document.getElementById('mp-guest-leave');
+      const mpCrowdStats = document.getElementById('mp-crowd-stats');
+      const mpRoster = document.getElementById('mp-roster');
+      const mpBannedWrap = document.getElementById('mp-banned-wrap');
+
+      mp = mod.createTetrisMultiplayer({
+        onRoundStart({ round, seedLo, seedHi }) {
+          sentTopOutForRound = false;
+          if (brick) {
+            brick.reset_with_seed(seedLo, seedHi, 1);
+            brick.push_callout(`ROUND ${round} GO!`, '#f97316');
+          }
+          glCanvas.focus();
+        },
+        onGarbage(lines, from) {
+          if (brick) {
+            brick.queue_garbage(lines);
+            brick.push_callout(`${from} +${lines}!`, '#f56e5a');
+          }
+        },
+        onState(snap) {
+          const inSession = snap.connected || !!snap.state || !!snap.status;
+          mpIdle.hidden = inSession || snap.authRequired;
+          mpAuth.hidden = !snap.authRequired;
+          mpActive.hidden = snap.authRequired || !inSession;
+
+          if (snap.authRequired) {
+            mpAuthMsg.textContent = snap.status || 'This room requires a password.';
+            mpUnlockPw.focus();
+            return;
+          }
+          if (!inSession) return;
+
+          const s = snap.state;
+          mpTiming.textContent = snap.timing || '';
+          mpBadge.hidden = !s?.locked;
+          mpStatus.hidden = !snap.status;
+          mpStatus.textContent = snap.status || '';
+
+          if (snap.link) {
+            mpLinkWrap.hidden = false;
+            mpLinkInput.value = snap.link;
+            mpCopyNightbot.hidden = !(snap.isHost && snap.isCrowd);
+            mpObsBtn.hidden = !(snap.isHost && snap.isCrowd);
+          } else {
+            mpLinkWrap.hidden = true;
+          }
+
+          mpHostControls.hidden = !snap.isHost;
+          mpGuestLeave.hidden = snap.isHost;
+          mpClearPwBtn.hidden = !s?.locked;
+
+          if (s?.crowd) {
+            mpTitle.textContent = snap.isHost
+              ? `100k Stream Host · ${s.crowd.toLocaleString('en-US')} players`
+              : `100k Battle Royale · ${s.crowd.toLocaleString('en-US')} players`;
+            mpStartBtn.textContent = s.round ? 'Rematch (all)' : 'Start 100k round';
+            mpStartBtn.disabled = false;
+            mpCrowdStats.hidden = false;
+            const rankTxt = s.place ? `#${s.place.toLocaleString('en-US')} / ${s.crowd.toLocaleString('en-US')}` : 'Lobby';
+            const leader = s.players.find((p) => p.id === 2)?.pos ?? 0;
+            const streamer = s.players.find((p) => p.id === 3)?.pos ?? 0;
+            const beat = snap.telemetry ? ` · ${snap.telemetry.beatingStreamer.toLocaleString('en-US')} beating streamer` : '';
+            mpCrowdStats.textContent = `Rank ${rankTxt} · Leader ${leader} lines · Streamer ${streamer} lines${beat}`;
+            mpRoster.innerHTML = '';
+            mpBannedWrap.hidden = true;
+          } else if (s) {
+            mpTitle.textContent = `Private Room · ${s.players.length} / 10`;
+            mpStartBtn.textContent = s.ended ? 'Rematch' : 'Start match';
+            mpStartBtn.disabled = s.players.length < 2 || (s.round > 0 && !s.ended);
+            mpCrowdStats.hidden = true;
+            const hostId = s.players[0]?.id;
+            mpRoster.innerHTML = '';
+            for (const p of s.players) {
+              const li = document.createElement('li');
+              const label = document.createElement('span');
+              const tags = [p.id === s.me ? 'You' : null, p.id === hostId ? 'Host' : null].filter(Boolean).join(' · ');
+              const stateTxt = p.finish ? `KO (${(p.finish / 1000).toFixed(1)}s)` : `${p.pos} lines`;
+              label.textContent = `Racer ${p.id}${tags ? ` (${tags})` : ''} — ${stateTxt}`;
+              li.appendChild(label);
+              if (snap.isHost && p.id !== s.me) {
+                const wrap = document.createElement('span');
+                wrap.className = 'mp-mod-btns';
+                const kickBtn = document.createElement('button');
+                kickBtn.type = 'button';
+                kickBtn.className = 'b-mini';
+                kickBtn.textContent = 'Remove';
+                kickBtn.onclick = () => mp.kick(p.id);
+                const banBtn = document.createElement('button');
+                banBtn.type = 'button';
+                banBtn.className = 'b-mini b-mini--danger';
+                banBtn.textContent = 'Ban';
+                banBtn.onclick = () => mp.ban(p.id);
+                wrap.append(kickBtn, banBtn);
+                li.appendChild(wrap);
+              }
+              mpRoster.appendChild(li);
+            }
+            if (snap.isHost && snap.banned?.length) {
+              mpBannedWrap.hidden = false;
+              mpBannedWrap.innerHTML = '';
+              const hdr = document.createElement('span');
+              hdr.textContent = `Banned (${snap.banned.length}): `;
+              mpBannedWrap.appendChild(hdr);
+              for (const b of snap.banned) {
+                const ub = document.createElement('button');
+                ub.type = 'button';
+                ub.className = 'b-mini';
+                ub.textContent = `Unban Racer ${b.seat}`;
+                ub.onclick = () => mp.unban(b.id);
+                mpBannedWrap.appendChild(ub);
+              }
+              if (snap.banned.length > 1) {
+                const ua = document.createElement('button');
+                ua.type = 'button';
+                ua.className = 'b-mini';
+                ua.textContent = 'Unban all';
+                ua.onclick = () => mp.unban(0);
+                mpBannedWrap.appendChild(ua);
+              }
+            } else {
+              mpBannedWrap.hidden = true;
+            }
+          } else {
+            mpTitle.textContent = 'Multiplayer';
+            mpRoster.innerHTML = '';
+            mpCrowdStats.hidden = true;
+            mpBannedWrap.hidden = true;
+          }
+        },
+      });
+
+      document.getElementById('mp-create-room').onclick = () => {
+        mp.createPrivateRoom(mpCreatePw.value);
+        mpCreatePw.value = '';
+      };
+      document.getElementById('mp-host-100k').onclick = () => {
+        mp.hostStream100k(mpCreatePw.value);
+        mpCreatePw.value = '';
+      };
+      document.getElementById('mp-unlock-btn').onclick = () => {
+        mp.unlock(mpUnlockPw.value);
+        mpUnlockPw.value = '';
+      };
+      mpUnlockPw.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          mp.unlock(mpUnlockPw.value);
+          mpUnlockPw.value = '';
+        }
+      });
+      document.getElementById('mp-auth-cancel').onclick = () => mp.leave();
+      mpStartBtn.onclick = () => mp.start();
+      document.getElementById('mp-leave-btn').onclick = () => mp.leave();
+      document.getElementById('mp-guest-leave-btn').onclick = () => mp.leave();
+      document.getElementById('mp-set-pw-btn').onclick = () => {
+        if (mpLobbyPw.value) {
+          mp.setPassword(mpLobbyPw.value);
+          mpLobbyPw.value = '';
+        }
+      };
+      mpClearPwBtn.onclick = () => mp.setPassword('');
+      mpCopyLink.onclick = () => {
+        navigator.clipboard?.writeText(mpLinkInput.value);
+        mpCopyLink.textContent = 'Copied!';
+        setTimeout(() => (mpCopyLink.textContent = 'Copy link'), 1600);
+      };
+      mpCopyNightbot.onclick = () => {
+        navigator.clipboard?.writeText(`!commands add !tetris Play 100k Brick Tetris live with me! ${mpLinkInput.value}`);
+        mpCopyNightbot.textContent = 'Copied!';
+        setTimeout(() => (mpCopyNightbot.textContent = 'Nightbot !tetris'), 1600);
+      };
+      mpObsBtn.onclick = () => {
+        const err = mp.openObsBoard();
+        if (err) {
+          mpStatus.hidden = false;
+          mpStatus.textContent = err;
+        }
+      };
+      mp.routeFromHash();
+      window.brickMp = mp;
+    }
+
+    async function boot() {
+      try {
+        const { default: init, BrickConsole } = await import('/brick/pkg/brick_web.js');
+        await init();
+        resizeCanvases();
+        const seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
+        brick = new BrickConsole(glCanvas, mode, seed);
+        window.brickConsole = brick;
+        bootEl.remove();
+
+        if (mpEnabled) {
+          const mpMod = await import('/brick/brick-mp.js');
+          wireMultiplayer(mpMod);
+        }
+
+        // Toolbar bindings
+        btnView.onclick = () => { brick.toggle_view(); glCanvas.focus(); };
+        btnTheme.onclick = () => { brick.toggle_theme(); glCanvas.focus(); };
+        btnSound.onclick = () => { brick.toggle_mute(); glCanvas.focus(); };
+        btnPause.onclick = () => { brick.toggle_pause(); glCanvas.focus(); };
+        btnReset.onclick = () => { brick.key_down('KeyR'); brick.key_up('KeyR'); glCanvas.focus(); };
+        btnRecenter.onclick = () => { brick.reset_orbit(); glCanvas.focus(); };
+        if (btnWrap) btnWrap.onclick = () => { brick.toggle_wrap_walls(); glCanvas.focus(); };
+
+        document.querySelectorAll('.cart-btn').forEach((btn) => {
+          btn.onclick = () => {
+            brick.select_game(btn.dataset.launch);
+            glCanvas.focus();
+          };
+        });
+
+        // Keyboard capture — never hijack inputs or search modal!
+        const GAME_KEYS = new Set([
+          'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Enter',
+          'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyZ', 'KeyX', 'KeyQ', 'KeyE',
+          'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'KeyM', 'KeyV', 'KeyT',
+          'Digit1', 'Digit2', 'Digit3',
+        ]);
+        window.addEventListener('keydown', (e) => {
+          const tag = document.activeElement?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (!GAME_KEYS.has(e.code)) return;
+          e.preventDefault();
+          brick.key_down(e.code);
+        });
+        window.addEventListener('keyup', (e) => {
+          const tag = document.activeElement?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          brick.key_up(e.code);
+        });
+
+        // Pointer orbit & direct 3D button clicking
+        glCanvas.addEventListener('pointerdown', (e) => {
+          const rect = glCanvas.getBoundingClientRect();
+          const dpr = glCanvas.width / Math.max(rect.width, 1);
+          const x = (e.clientX - rect.left) * dpr;
+          const y = (e.clientY - rect.top) * dpr;
+          const hit = brick.pointer_down(x, y, glCanvas.width, glCanvas.height);
+          if (!hit) {
+            dragging = true;
+            lastPx = e.clientX;
+            lastPy = e.clientY;
+            glCanvas.setPointerCapture(e.pointerId);
+          }
+          glCanvas.focus();
+        });
+        glCanvas.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = (e.clientX - lastPx) * 0.008;
+          const dy = (e.clientY - lastPy) * 0.008;
+          lastPx = e.clientX;
+          lastPy = e.clientY;
+          brick.pointer_move(dx, dy);
+        });
+        const stopDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          brick.pointer_up();
+        };
+        glCanvas.addEventListener('pointerup', stopDrag);
+        glCanvas.addEventListener('pointercancel', stopDrag);
+
+        glCanvas.focus();
+        lastTs = performance.now();
+        function frame(ts) {
+          const dt = Math.min(50, Math.max(0, ts - lastTs));
+          lastTs = ts;
+          const { w, h, dpr } = resizeCanvases();
+          const raw = brick.step_and_render(dt, w, h);
+          if (raw) {
+            const snap = JSON.parse(raw);
+            drawProjectedLabels(snap.labels, w, h, dpr);
+            updateHud(snap);
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      } catch (err) {
+        console.error('Brick 3D boot error:', err);
+        bootEl.textContent = 'WebGL2 + WebAssembly required to render Brick 3D: ' + err;
+      }
+    }
+
+    boot();
+  </script>
+</BaseLayout>
+
+<style>
+  .brick-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    color: #ededef;
+  }
+
+  .brick-shell [hidden] {
+    display: none !important;
+  }
+
+  .brick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .brick-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.25rem;
+  }
+
+  .brick-title-row h1 {
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #f4f5f8;
+    margin: 0;
+  }
+
+  .brick-routes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .brick-tab {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #9ba3b4;
+    text-decoration: none;
+    padding: 0.32rem 0.68rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #14161b;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+
+  .brick-tab:hover {
+    color: #ededef;
+    border-color: rgba(249, 115, 22, 0.45);
+  }
+
+  .brick-tab.active {
+    color: #0c0d10;
+    background: #f97316;
+    border-color: #f97316;
+    font-weight: 600;
+  }
+
+  .brick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .b-btn {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #e4e7ee;
+    background: #181b22;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 0.42rem 0.72rem;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .b-btn:hover:not(:disabled) {
+    border-color: #f97316;
+    background: #1f232c;
+  }
+
+  .b-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .b-btn--accent {
+    background: #f97316;
+    border-color: #f97316;
+    color: #0c0d10;
+    font-weight: 600;
+  }
+
+  .b-btn--accent:hover:not(:disabled) {
+    background: #fb8532;
+    border-color: #fb8532;
+  }
+
+  .brick-stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.68fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  @media (max-width: 920px) {
+    .brick-stage-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .brick-viewport {
+    position: relative;
+    width: 100%;
+    height: min(74vh, 690px);
+    min-height: 460px;
+    background: #0c0d10;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  #brick-gl,
+  .brick-labels {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #brick-gl {
+    outline: none;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #brick-gl:active {
+    cursor: grabbing;
+  }
+
+  .brick-labels {
+    pointer-events: none;
+  }
+
+  .brick-boot {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0c0d10;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.85rem;
+    color: #9ba3b4;
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .brick-hint-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    background: rgba(12, 13, 16, 0.78);
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: #8f98a8;
+  }
+
+  .b-link {
+    background: none;
+    border: 0;
+    color: #38bdf8;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .b-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .brick-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .brick-readouts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+  }
+
+  .readout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.65rem 0.8rem;
+    background: #14161b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+  }
+
+  .readout-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: #87909e;
+  }
+
+  .readout-val {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f4f5f8;
+  }
+
+  .brick-status-row {
+    padding: 0.55rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid rgba(249, 115, 22, 0.45);
+    background: rgba(249, 115, 22, 0.12);
+    color: #ffbe8f;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .brick-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.9rem 1rem;
+    background: #14161b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+  }
+
+  .brick-panel h2 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #f0f2f6;
+    margin: 0;
+  }
+
+  .cart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .cart-btn {
+    text-align: left;
+  }
+
+  .panel-note {
+    font-size: 0.78rem;
+    color: #949dae;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .row-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .mp-form,
+  .mp-link-wrap,
+  .mp-host-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .mp-btn-row,
+  .mp-pw-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .brick-panel input {
+    width: 100%;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: #ededef;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 0.44rem 0.62rem;
+  }
+
+  .mp-pw-row input {
+    flex: 1 1 120px;
+    width: auto;
+  }
+
+  .mp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .mp-badge {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.68rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(249, 115, 22, 0.18);
+    color: #ffaf73;
+    border: 1px solid rgba(249, 115, 22, 0.4);
+  }
+
+  .mp-timing {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: #38bdf8;
+  }
+
+  .mp-status {
+    font-size: 0.78rem;
+    color: #ffaf73;
+    margin: 0;
+  }
+
+  .mp-crowd-stats {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: #b7c2d4;
+    line-height: 1.45;
+  }
+
+  .mp-roster {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+  }
+
+  .mp-roster li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.32rem 0.5rem;
+    background: #101218;
+    border-radius: 6px;
+  }
+
+  .mp-mod-btns,
+  .mp-banned {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    align-items: center;
+    font-size: 0.74rem;
+    color: #9ba3b4;
+  }
+
+  .b-mini {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    color: #e4e7ee;
+    background: #1f242e;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 5px;
+    padding: 0.18rem 0.45rem;
+    cursor: pointer;
+  }
+
+  .b-mini:hover {
+    border-color: #38bdf8;
+  }
+
+  .b-mini--danger:hover {
+    border-color: #f56e5a;
+    color: #ff9c8e;
+  }
+
+  .key-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.76rem;
+    margin: 0;
+    align-items: baseline;
+  }
+
+  .key-grid dt {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    color: #cfd6e3;
+    white-space: nowrap;
+  }
+
+  .key-grid dd {
+    color: #8f98a8;
+    margin: 0;
+  }
+
+  kbd {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    padding: 0.08rem 0.32rem;
+    border-radius: 4px;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f0f2f6;
+  }
+</style>

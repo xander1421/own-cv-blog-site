@@ -33,6 +33,16 @@ export function getProjects(lang: Lang) {
       icon: "keyboard"
     },
     {
+      title: "Brick 9999-in-1",
+      description: c.brickDescription,
+      tech: ["Rust", "WebAssembly", "WebGL2", "Sculta 3D", "HTTP/3"],
+      live: "/classic",
+      liveLabel: c.playClassic,
+      live2: "/tetris",
+      live2Label: c.playTetris100k,
+      icon: "brick"
+    },
+    {
       title: "Spotify Tray for Wayland",
       description: c.indexProject2Description,
       tech: ["Go", "D-Bus", "MPRIS", "Wayland", "Hyprland"],

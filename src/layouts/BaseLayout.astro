@@ -45,6 +45,10 @@ const switchBase = localized ? basePath : '/';
 // Build the search index: blog posts + service pages
 const allPosts = await getCollection('blog');
 const searchData = [
+  { title: 'Brick Game 9999-in-1 — 3D Classic Console', description: 'Play classic Tetris, Car Racing, and Snake in a pure-Rust WebGL2 3D console.', url: '/classic', tags: ['Games', 'Rust', 'WebGL2', '3D', 'Classic'] },
+  { title: 'Brick Tetris 3D — 100k Multiplayer', description: 'Pure-Rust 3D Tetris with 100,000-player Battle Royale, password rooms, and kick/ban.', url: '/tetris', tags: ['Tetris', 'Multiplayer', 'Rust', '100k'] },
+  { title: 'Brick Racing 3D — Classic Highway', description: '3-lane Brick Game Car Racing in Rust and WebGL2 with Sculta 3D F1 cars.', url: '/racing', tags: ['Racing', 'Games', 'Rust', '3D'] },
+  { title: 'Brick Snake 3D — Classic LCD Arcade', description: 'Classic Brick Game Snake in Rust and WebGL2 with Sculta 3D models.', url: '/snake', tags: ['Snake', 'Games', 'Rust', '3D'] },
   { title: 'Chatter for teams — self-hosted pilot', description: 'A supported team chat pilot on your own infrastructure, with native clients, deployment and handover.', url: '/chatter-teams/', tags: ['Chatter', 'Teams', 'Self-hosting', 'Pilot'] },
   { title: 'Chatter deployment brief', description: 'Services, hosting requirements, encryption boundaries and operational handover for a team pilot.', url: '/chatter-teams/deployment/', tags: ['Chatter', 'Deployment', 'Infrastructure'] },
   {
@@ -197,6 +201,7 @@ const keywords = [
               <a href={getLocalizedPath('/services', lang)} data-localizable="/services">{t('nav.services')}</a>
               <a href={getLocalizedPath('/blog', lang)} data-localizable="/blog">{t('nav.blog')}</a>
               <a href={getLocalizedPath('/projects', lang)} data-localizable="/projects">{t('nav.projects')}</a>
+              <a href="/classic">Classic</a>
               <a href={getLocalizedPath('/about', lang)} data-localizable="/about">{t('nav.about')}</a>
             </div>
             <div class="nav-actions">

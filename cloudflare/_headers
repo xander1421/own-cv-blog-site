@@ -7,3 +7,5 @@
   Cache-Control: public, max-age=31536000, immutable
 /kayber/*
   Cache-Control: public, max-age=0, must-revalidate
+/brick/*
+  Cache-Control: public, max-age=0, must-revalidate

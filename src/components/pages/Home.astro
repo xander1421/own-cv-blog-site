@@ -1,4 +1,5 @@
 ---
+import BlackHoleCanvas from '../BlackHoleCanvas.astro';
 import ProductOrbit from '../ProductOrbit.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
@@ -170,7 +171,9 @@ const faqSchema = {
   <script is:inline type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(serviceSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
-  <section class="hero">
+  <section class="hero" id="hero">
+    <BlackHoleCanvas />
+    <div class="hero-scrim" aria-hidden="true"></div>
     <div class="hero-content">
       <div class="hero-text">
         <p class="byline">Alexandru Pruteanu</p>
@@ -178,7 +181,7 @@ const faqSchema = {
         <p class="subhead">{c.heroSubhead}</p>
         <div class="cta-row">
           <a href="/blog/how-i-work-with-orca" class="cta-primary">{c.methodLink}</a>
-          <a href={getLocalizedPath('/projects', lang)}>{c.projectsLink} <span aria-hidden="true">→</span></a>
+          <a href={getLocalizedPath('/projects', lang)} class="cta-secondary">{c.projectsLink} <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <ProductOrbit lang={lang} />
@@ -414,17 +417,46 @@ const faqSchema = {
 
 <style>
   .hero {
-    padding: 4.5rem 1.5rem 4rem;
-    border-bottom: 1px solid var(--color-border);
+    position: relative;
+    z-index: 2;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    margin-top: -2.5rem;
+    min-height: clamp(560px, 76vh, 760px);
+    padding: clamp(2.75rem, 5vh, 4.25rem) 1.5rem clamp(3.25rem, 6vh, 4.75rem);
+    display: flex;
+    align-items: center;
+    background: var(--color-bg);
+    overflow-x: clip;
+    isolation: isolate;
+  }
+
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(19, 20, 24, 0.90) 0%, rgba(19, 20, 24, 0.70) 34%, rgba(19, 20, 24, 0.22) 52%, transparent 74%),
+      linear-gradient(180deg, rgba(19, 20, 24, 0.68) 0%, transparent 11%, transparent 84%, var(--color-bg) 100%);
   }
 
   .hero-content {
-    max-width: 1100px;
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(21rem, 1fr);
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
     align-items: center;
-    gap: clamp(2rem, 4vw, 4rem);
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .hero-text {
+    position: relative;
+    z-index: 4;
+    max-width: 550px;
   }
 
   /* Recessed HUD readout bar matching the keyboard status strip */
@@ -459,18 +491,45 @@ const faqSchema = {
   }
 
   .subhead {
-    font-size: 1.15rem;
-    line-height: 1.7;
-    color: var(--color-text-secondary);
-    max-width: 620px;
-    margin: 0 0 1.75rem;
+    font-size: 1.14rem;
+    line-height: 1.68;
+    color: #bfc6d1;
+    max-width: 540px;
+    margin: 0 0 1.9rem;
   }
 
   .cta-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1.65rem;
+  }
+
+  .cta-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 500;
+    font-size: 0.98rem;
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-decoration-color: rgba(114, 190, 192, 0.44);
+    text-underline-offset: 5px;
+    transition: color 0.18s ease, text-decoration-color 0.18s ease;
+  }
+
+  .cta-secondary span {
+    display: inline-block;
+    transition: transform 0.18s ease;
+  }
+
+  .cta-secondary:hover {
+    color: var(--color-primary-hover);
+    text-decoration-color: var(--color-primary-hover);
+  }
+
+  .cta-secondary:hover span {
+    transform: translateX(3px);
   }
 
   .cta-primary {
@@ -505,8 +564,26 @@ const faqSchema = {
     margin: 0 0 1.25rem;
   }
 
-  @media (max-width: 850px) {
-    .hero-content { grid-template-columns: 1fr; gap: 2.75rem; }
+  @media (max-width: 900px) {
+    .hero {
+      min-height: auto;
+      padding: 2.75rem 1.25rem 2.25rem;
+      display: block;
+    }
+
+    .hero-scrim {
+      background:
+        linear-gradient(180deg, rgba(19, 20, 24, 0.88) 0%, rgba(19, 20, 24, 0.62) 38%, transparent 58%, transparent 86%, var(--color-bg) 100%);
+    }
+
+    .hero-content {
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+
+    .hero-text {
+      max-width: none;
+    }
   }
 
   /* Shared section scaffolding */
@@ -1094,7 +1171,8 @@ const faqSchema = {
   /* Responsive */
   @media (max-width: 768px) {
     .hero {
-      padding: 2.75rem 1.25rem 2.5rem;
+      margin-top: -1.75rem;
+      padding: 2.5rem 1.25rem 2rem;
     }
 
     .headline {
@@ -1170,7 +1248,8 @@ const faqSchema = {
 
   @media (max-width: 480px) {
     .hero {
-      padding: 2rem 1rem;
+      margin-top: -1.75rem;
+      padding: 2rem 1rem 1.75rem;
     }
 
     .post-card {
