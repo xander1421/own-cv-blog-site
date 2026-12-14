@@ -102,13 +102,14 @@ Top ranked composite scores from `results.json` (seed-verified):
 5. `claude-opus-5-5 (low)` — 71.8 composite (4/4 games)
 Key finding documented at https://www.alexpruteanu.cloud/blog/frontier-llm-arcade-benchmark-2026: Higher reasoning-effort settings frequently underperformed low/medium effort on real-time game heuristics ("reasoning overthinking tax").
 
-### Kayber & Brick Tetris 100k — Pure-Rust 3D Games & 18.6 MiB 100k Multiplayer Engine
+### Kayber & Brick Tetris 100k — Pure-Rust 3D Games & 100k Multiplayer Engine
 Live apps: https://www.alexpruteanu.cloud/kayber/ and https://www.alexpruteanu.cloud/tetris/
 Deep dive article: https://www.alexpruteanu.cloud/blog/100k-player-games-in-20mb-ram-rust
 Source: https://github.com/xander1421/kayber
 Highlights: Pure-Rust + WebGL2 3D mechanical keyboard trainer and Tetris 100k Battle Royale backed by an 8-shard shared-nothing Rust server tested on one AMD Ryzen 7 5800X (31 GiB RAM) at 100,000 simultaneous real encrypted players:
-- Extracted-AEAD TLS 1.3 binary WebSocket (`112 B` `LiveConn`): **18.63 MiB** server userspace `VmRSS` (`22.21 MiB` peak `VmHWM`, `~293 MiB` server Linux TCP slab), **0.85 active CPU cores**, **0.80 ms mean** (`1.93 ms` p99) loopback echo, 100% ordered delivery (`1,000,000 / 1,000,000`), `0` failures.
-- 8-shard sans-IO `quinn-proto` QUIC/HTTP3 WebTransport with 13-instruction kernel `SO_ATTACH_REUSEPORT_CBPF` DCID routing: **1,804 MiB** `VmHWM`, **2.15 active cores** (`0.16` idle), **1.05 ms mean** (`4.96 ms` p99), 100% ordered delivery (`3,000,000 / 3,000,000`), `0` failures.
+- Purpose-built 376 B 1-RTT QUIC/HTTP3/WebTransport (`SlimQuicConn` over 8 shared `SO_REUSEPORT` UDP sockets with 13-instruction kernel cBPF DCID routing & RFC 9001 §6 Key Update): **64.37 MiB** server `VmRSS` (`94.68 MiB` `VmHWM`), **0.00 MiB kernel `SUnreclaim` delta**, **0.99 active CPU cores** (`1.66 cores` at `200,000 upd/s`), **0.90 ms mean** (`2.26 ms` p99), `p95_join = 3.31 s`, 100% ordered delivery (`1,500,000 / 1,500,000`), `0` failures, verified with Chromium WebTransport.
+- Extracted-AEAD TLS 1.3 binary WebSocket (`80 B` `LiveConn` + zero-dep Linux `io_uring` multishot recv/batched send + pinned cores): **23.25 MiB** `VmRSS` (`20.46 MiB` `epoll`, `~286–292 MiB` server TCP slab), **0.86 active cores** (`1.29 cores` at `200,000 upd/s`), **0.66 ms mean** (`1.30 ms` p99), 100% ordered delivery, `0` failures.
+- 1-KiB Regional Histogram Fanout (`cluster.rs`, HMAC-SHA256 signed single-MTU UDP @ 20 Hz, `44 KB/s` per region): verified across 4 continents × 25,000 = 100,000 global players with byte-for-byte rank/reply/telemetry equality vs monolithic `Event` (`45.6–50.8 ms` convergence).
 - Hybrid Cloudflare Durable Objects fallback handles casual 2–10 player password-protected rooms and smaller streams with zero idle dedicated servers.
 
 ### Hindsight RS — Rust Agent Memory Server

@@ -15,7 +15,7 @@ faqs:
   - q: "Were these 100,000-player benchmarks simulated or real encrypted connections?"
     a: "Every 100k loopback number uses a separate real encrypted client process performing genuine TLS 1.3 + AES-128-GCM handshakes and record encryption, asserting 100% ordered progress echoes (1M–3M frames) and 100,000 unique finish places with 0 failures. However, loopback does not measure public-internet RTT, packet loss, NIC PPS, or distributed DDoS/handshake storms."
   - q: "How could you scale past 100,000 players or lower memory and CPU even further?"
-    a: "Five concrete levers remain: packing LiveConn from 112 B to ~80 B, moving from epoll + recv/send to io_uring multishot recv with registered buffer rings, disabling nf_conntrack via iptables raw NOTRACK, building a minimal single-stream QUIC engine over 8 UDP sockets to eliminate the ~293 MiB kernel TCP slab, or fanning out 1 KiB regional histograms across edge nodes to reach millions of players."
+    a: "We built and measured all six levers: packing LiveConn from 112 B to 80 B (7.63 MiB at 100k), a zero-dependency Linux io_uring backend (0.86 cores at 100k/s; 1.29 cores at 200k/s), per-shard core pinning + nf_conntrack NOTRACK tuning, a KeyCache A/B test (which proved Zen 3 L1 AES-NI beats cold L3 cache tables), a 376-byte post-handshake 1-RTT QUIC engine over 8 UDP sockets (64.37 MiB total RAM with 0.00 MiB kernel slab delta and 0.99 cores for 100k QUIC players), and a 1-KiB HMAC-SHA256 regional histogram fanout protocol (44 KB/s per region at 20 Hz)."
 ---
 
 Conventional cloud architecture says 100,000 simultaneous encrypted multiplayer connections requires a fleet of load balancers, stateful pods, Redis pub/sub clusters, and a four-figure monthly AWS bill.
@@ -41,7 +41,9 @@ Every row below is a real encrypted loopback run from `rooms/quic` ([github.com/
 | **2. Ordered streams + GSO off** (`wtransport` + `quinn` + Tokio) | 50,000 | QUIC/H3 | 3,536 MiB *(3.45 GiB)* | ~72 KiB | 1.21 cores | 21.78 ms | **100%** (3M / 3M) |
 | **3. Sharded sans-IO `quinn-proto` + cBPF + SlimTLS** | 50,000 | QUIC/H3 | 906 MiB | 18.5 KiB | 1.22 cores | 1.13 ms *(1.65 / 5.31 ms)* | **100%** (3M / 3M) |
 | **3. Sharded sans-IO `quinn-proto` + cBPF + SlimTLS** | **100,000** | QUIC/H3 | **1,804 MiB** | **18.5 KiB** | **2.15 cores** *(0.16 idle)* | **1.05 ms** *(1.82 / 4.96 ms)* | **100%** (3M / 3M) |
-| **4. Extracted-AEAD TLS 1.3 WebSocket (`wss.rs`)** | **100,000** | TCP/WSS | **22.21 MiB HWM / 18.63 MiB RSS** | **195 B** *(112 B struct)* | **0.85 cores** | **0.80 ms** *(1.50 / 1.93 ms)* | **100%** (1M / 1M) |
+| **4. Extracted-AEAD TLS 1.3 WebSocket (`wss.rs`, 112 B)** | **100,000** | TCP/WSS | **22.21 MiB HWM / 18.63 MiB RSS** | **195 B** *(112 B struct)* | **0.85 cores** | **0.80 ms** *(1.50 / 1.93 ms)* | **100%** (1M / 1M) |
+| **5a. 80 B `LiveConn` + `io_uring` + pinned cores** | **100,000** | TCP/WSS | **24.11 MiB HWM / 23.25 MiB RSS** *(20.46 epoll)* | **80 B struct** *(7.63 MiB)* | **0.86 cores** *(1.29 @ 200k/s)* | **0.66 ms** *(1.23 / 1.30 ms)* | **100%** (1M / 1M) |
+| **5b. `SlimQuicConn` 1-RTT takeover (8 UDP sockets!)** | **100,000** | **QUIC/H3** | **94.68 MiB HWM / 64.37 MiB RSS** *(0.00 MiB slab!)* | **376 B struct** | **0.99 cores** *(1.66 @ 200k/s)* | **0.90 ms** *(1.79 / 2.26 ms)* | **100%** (1.5M / 1.5M) |
 
 Look closely at the jump between Stage 2 and Stage 4:
 
@@ -271,6 +273,31 @@ Because our entire global game state for 100,000 players compresses into a **`[u
 3. The coordinator sums the regional histograms and broadcasts back the single **1.1 KiB `RankSnapshot`** (global ranks + leader + streamer position + 32-bin crowd wave + 4-bit Tetris garbage counter) at 20 Hz.
 
 That architecture scales linearly to **millions of simultaneous players** across continents while keeping every region's hardware tiny, stateless on disconnect, and cheap enough to spin up only when a big event starts.
+
+---
+
+## Update: We Built and Measured All Six Levers
+
+After writing the roadmap above, we went back into `rooms/quic` and actually implemented, tested, and benchmarked all six levers on the same Ryzen 7 5800X — including **real 100,000-player encrypted runs, a 200,000 updates/sec stress test, a 4-continent 100k cluster test, and live 10-browser Chromium WebTransport verification**.
+
+Here is what worked even better than predicted — and one lever where real measurement surprised us.
+
+### Measured Results Across All Six Levers
+
+| Lever Implemented | Code | Real Measured Outcome (Ryzen 7 5800X, 0 Failures) |
+|---|---|---|
+| **1. Pack `LiveConn` 112 B → 80 B** | `wss.rs` | `size_of::<LiveConn>() == 80` bytes exact (`7.63 MiB` for 100k; exact 64-byte L1 cache line for crypto + `u32` seq guard at 2³¹). `epoll` p99 tightened **33%** (`1.93 ms → 1.29 ms`), `mean 0.65 ms`, `VmHWM 20.67 MiB`. |
+| **2. Zero-dep Linux `io_uring` backend** | `uring.rs`, `wss.rs` | Multishot recv + `2048 × 128 B` `PBUF_RING` + batched `IORING_OP_SEND` (`enobufs = 0`). At **100k @ 1 Hz**: `0.86 cores`, `0.66 ms` mean / `1.30 ms` p99, `23.25 MiB` RSS. At **100k @ 2 Hz (200,000 upd/s)**: **`1.29 cores`**, `1.47 ms` mean / `6.40 ms` p99, **3.6 I/O ops per `io_uring_enter`** (`774k` syscalls for `2.8M` I/O ops). |
+| **3. Core pinning + kernel hygiene** | `net.rs`, `scripts/tune-linux-host.sh` | Per-shard `sched_setaffinity` pinning 1:1 to cores + `UDP_SEGMENT` (GSO) / optional `UDP_GRO` + idempotent production host script for `iptables -t raw NOTRACK`, NIC RSS queue IRQ pinning, and SYN/socket backlogs. |
+| **4. Shard-local `KeyCache` A/B** | `wss.rs` (`KAYBER_KEY_CACHE_BITS`) | **Honest negative finding**: at 20,000 players @ 5 Hz (`100k upd/s`), `BITS=0` (`0.79 cores`, `16.28 MiB`) beat `BITS=12` (`0.80 cores`, `31.68 MiB`, `28.8%` hit rate). On Zen 3, expanding AES-128-GCM in L1 registers (`UnboundKey::new`) is faster than taking a cold L3/DRAM lookup into a 15 MiB key table. Kept opt-in (`default = 0`). |
+| **5. 376 B `SlimQuicConn` over 8 UDP sockets** | `slim_quic.rs`, `tls.rs`, `engine.rs` | **Biggest win of the entire project**: custom `rustls::quic::Algorithm` taps raw 1-RTT AES-128-GCM + header-protection keys & RFC 9001 §6 Key Update secrets during handshake, then promotes active players to a **376-byte `SlimQuicConn`** and calls `EndpointEvent::drained()` to drop `quinn_proto::Connection` completely. At **100,000 real encrypted QUIC/HTTP3/WebTransport players @ 1 Hz**: **`64.37 MiB` `VmRSS`** (`94.68 MiB` `VmHWM`, down **28×** from `1,804 MiB`), **`0.00 MiB` kernel `SUnreclaim` delta** (8 UDP sockets total!), **`0.99 cores`** (down from `2.15`), **`0.90 ms` mean / `2.26 ms` p99**, `p95_join = 3.31 s`, 100k/100k promoted (`quinn_conns = 0`), **Chromium WebTransport verified**. At **200,000 upd/s (100k @ 2 Hz)**: **`52.68 MiB` `VmRSS`**, **`1.66 cores`** (down from `4.40`), `30.75 ms` mean (down from `118 ms`), and our 200 ms PTO engine transparently recovered `15,170` UDP retransmits for `1.2M / 1.2M` ordered echoes (`0` failures). |
+| **6. 1-KiB Regional Histogram Fanout** | `cluster.rs`, `event.rs`, `main.rs` | Single-MTU UDP protocol with constant-time 16-byte HMAC-SHA256 (`KAYBER_CLUSTER_KEY`): `1,084 B` signed `RegionDeltaFrame` up + `1,116 B` signed `GlobalSnapshotFrame` down at 20 Hz = **`44.0 KB/s` per region** (`176 KB/s` coordinator aggregate for 4 continents). Verified across 4 regions × 25,000 = **100,000 global players**: converged in **`45.6–50.8 ms`** with **byte-for-byte rank, reply, Tetris garbage nibble, and OBS wave equality** against a monolithic 100k `Event` (`3/3` tampered packets rejected). |
+
+### The Biggest Takeaway: Total System RAM Flipped Between TCP and QUIC
+
+Before Lever 5, WSS looked unbeatable on memory (`18.63 MiB` userspace vs `1,804 MiB` QUIC) — *until you counted the Linux kernel's `~293 MiB` TCP socket slab* (`~312 MiB` total machine RAM).
+
+With `SlimQuicConn` running 100,000 real RFC 9000/9001 QUIC/HTTP3/WebTransport connections over **only 8 shared UDP sockets**, total machine RAM — **userspace AND kernel combined** — dropped to **`64.37 MiB` (`0.00 MiB` per-player kernel slab)** at **`0.99` active CPU cores**. That is **nearly 5× smaller total machine RAM than TCP WebSockets** and **28× smaller than sharded `quinn-proto`**, while remaining 100% compatible with real Chromium browsers and standard `quinn-proto` clients.
 
 ---
 
