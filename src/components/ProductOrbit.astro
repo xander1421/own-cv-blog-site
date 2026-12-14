@@ -74,7 +74,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         <polygon class="kepler-track-el" data-icon="blackhole" fill="none" />
       </g>
     </svg>
-    <canvas class="planets-gl" width="1" height="1" aria-hidden="true"></canvas>
     <canvas class="bh-tde-fx" width="1" height="1" aria-hidden="true"></canvas>
 
     {products.map((product) => {
@@ -92,6 +91,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           aria-expanded="false"
           aria-controls={'view-' + product.icon}
         >
+          <canvas class="planet-tile" width="1" height="1" aria-hidden="true"></canvas>
           <span class="glyph" aria-hidden="true">
             <ProductIcon icon={product.icon} />
           </span>
@@ -225,7 +225,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 </section>
 
 <script>
-  import { ScultaPlanetRenderer, type PlanetRenderItem, type ImpactRing } from '../scripts/scultaPlanets';
+  import { ScultaPlanetRenderer, type PlanetRenderItem } from '../scripts/scultaPlanets';
   import {
     KEPLER_SPECS,
     keplerPositionAtE,
@@ -291,7 +291,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     const tracksSvg = orbit.querySelector<SVGSVGElement>('.tracks')!;
     const trackMaskHole = orbit.querySelector<SVGCircleElement>('.track-mask-hole')!;
     const keplerTrackEls = Array.from(orbit.querySelectorAll<SVGPolygonElement>('.kepler-track-el'));
-    const planetsCanvas = orbit.querySelector<HTMLCanvasElement>('.planets-gl')!;
     const tdeCanvas = orbit.querySelector<HTMLCanvasElement>('.bh-tde-fx')!;
     const resetBtn = document.getElementById('reset-orbits') as HTMLButtonElement | null;
     const planets = Array.from(orbit.querySelectorAll<HTMLButtonElement>('.planet'));
@@ -309,15 +308,27 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       if (sp.dash) el.setAttribute('stroke-dasharray', sp.dash);
     }
 
-    // Portal photoreal WebGL2 planets + TDE plasma stream FX + interactive icon layer
-    document.body.appendChild(planetsCanvas);
+    // Portal TDE plasma FX + interactive planet tile layer (zero full-viewport WebGL canvas!)
     document.body.appendChild(tdeCanvas);
     const planetLayer = document.createElement('div');
     planetLayer.className = 'planets-free-layer';
     document.body.appendChild(planetLayer);
+    const tileCanvases: Record<string, HTMLCanvasElement> = {};
     planets.forEach((p) => {
+      const icon = p.dataset.icon || 'blackhole';
+      const tile = p.querySelector<HTMLCanvasElement>('.planet-tile');
+      if (tile) tileCanvases[icon] = tile;
       p.classList.add('is-viewport');
       planetLayer.appendChild(p);
+    });
+    // Zero-VRAM DOM shockwave ring pool (GPU-composited transform + opacity)
+    const MAX_IMPACTS = 6;
+    const impactEls: HTMLDivElement[] = Array.from({ length: MAX_IMPACTS }, () => {
+      const d = document.createElement('div');
+      d.className = 'planet-impact-ring';
+      d.style.display = 'none';
+      planetLayer.appendChild(d);
+      return d;
     });
     card.classList.add('card-fixed');
     document.body.appendChild(card);
@@ -352,6 +363,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     interface PlanetState {
       el: HTMLButtonElement;
+      glyphEl: HTMLElement;
       icon: string;
       ring: number;
       angle: number;
@@ -390,6 +402,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       const phaseRad = (phaseDeg * Math.PI) / 180;
       return {
         el,
+        glyphEl: el.querySelector<HTMLElement>('.glyph')!,
         icon,
         ring: parseInt(el.dataset.ring || '1', 10),
         angle: phaseRad,
@@ -428,7 +441,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       maxRadiusPx: number;
       color: [number, number, number];
     }
-    const MAX_IMPACTS = 14;
     const impacts: ActiveImpact[] = Array.from({ length: MAX_IMPACTS }, () => ({
       x: 0,
       y: 0,
@@ -456,13 +468,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       tidalDirY: 0,
       tidalStretch: 0,
       tidalHeat: 0,
-    }));
-    const impactPool: ImpactRing[] = Array.from({ length: MAX_IMPACTS }, (_, idx) => ({
-      x: 0,
-      y: 0,
-      progress: 0,
-      maxRadiusPx: 48,
-      color: impacts[idx].color,
     }));
     const heroCam: HeroCamera = {
       cx: 0,
@@ -517,8 +522,10 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       st.autoReturnAfter = mode === 'grabbed' ? 0 : autoReturnSec;
       st.el.classList.add('is-free');
       st.el.classList.toggle('is-grabbed', mode === 'grabbed');
-      st.el.style.maskImage = 'none';
-      st.el.style.webkitMaskImage = 'none';
+      st.glyphEl.style.maskImage = 'none';
+      st.glyphEl.style.webkitMaskImage = 'none';
+      st.glyphEl.style.opacity = '1';
+      st.glyphEl.style.visibility = 'visible';
       st.el.style.opacity = '1';
       st.el.style.filter = 'none';
       st.el.style.pointerEvents = 'auto';
@@ -590,11 +597,14 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     let rafId = 0;
     let lastTs = 0;
 
-    const planetRenderer = new ScultaPlanetRenderer(planetsCanvas, () => {
+    const planetRenderer = new ScultaPlanetRenderer(tileCanvases, () => {
       measure();
       updateScene(0);
       ensureLoop();
     });
+
+    // Dual-rate adaptive shader clock: 60fps DOM orbit motion + 24fps calm shaders (auto 60fps on action!)
+    let shaderAccum = 1;
 
     // Smooth animation scalars
     let bhTime = 3.2;
@@ -671,7 +681,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     function measure() {
       vpW = Math.max(1, window.innerWidth);
       vpH = Math.max(1, window.innerHeight);
-      planetRenderer.resize(vpW, vpH);
       tdeSystem.resize(vpW, vpH);
 
       const heroRect = hero!.getBoundingClientRect();
@@ -783,8 +792,8 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
             }
           }
 
-          // Throw ANY planet directly into the lurking Black Hole to feed it on demand!
-          if (!offscreen && tdeSystem.phase === 'idle' && st.tdeHeatCool < 0.45) {
+          // Throw ANY user-flung planet directly into the lurking Black Hole to feed it on demand!
+          if (!offscreen && tdeSystem.phase === 'idle' && st.autoReturnAfter <= 0 && st.tdeHeatCool < 0.45) {
             const dBh = Math.hypot(st.x - bhPlacement.vpX, st.y - bhPlacement.vpY);
             if (dBh < bhPlacement.r * 2.55) {
               startBlackHoleCapture(i);
@@ -974,12 +983,15 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     }
 
     function releaseOffscreenCanvases() {
-      sync.release?.();
       planetRenderer.release();
       tdeSystem.clear();
+      sync.release?.();
       for (let i = 0; i < planetStates.length; i++) {
         planetStates[i].el.style.visibility = 'hidden';
         planetStates[i].el.style.pointerEvents = 'none';
+      }
+      for (let i = 0; i < MAX_IMPACTS; i++) {
+        impactEls[i].style.display = 'none';
       }
     }
 
@@ -1189,32 +1201,50 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         return;
       }
 
-      // Render Hero WebGL2 Dyson Sphere + Boiling Star + Deep-Teal Nebula + Relativistic Black Hole
+      // Adaptive GPU shader cadence: 24 FPS in calm idle orbit, instant 60 FPS on interaction/TDE/collisions
+      const highAction =
+        dt === 0 ||
+        dragging ||
+        grabbedIdx >= 0 ||
+        hoveredIdx >= 0 ||
+        active >= 0 ||
+        Math.abs(spinVelocity) > 0.005 ||
+        tdeSystem.isActive() ||
+        hasLoosePlanets() ||
+        impactCount > 0;
+      shaderAccum += dt;
+      const shouldShade = highAction || shaderAccum >= 1 / 24;
+      if (shouldShade) shaderAccum = 0;
+
+      // Render tight Dyson Sphere + Relativistic Black Hole tiles via single shared WebGL2 context
       if (!offscreen) {
-        const uBh = tdeSystem.getShaderUniforms();
-        bhRenderArg.x = bhPlacement.heroX;
-        bhRenderArg.y = bhPlacement.heroY;
-        bhRenderArg.r = bhPlacement.r;
-        bhRenderArg.feed = uBh.feed;
-        bhRenderArg.jet = uBh.jet;
-        bhRenderArg.feedCol = uBh.feedCol;
-        sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY, spinTotal, bhRenderArg);
+        if (shouldShade) {
+          const uBh = tdeSystem.getShaderUniforms();
+          bhRenderArg.x = bhPlacement.heroX;
+          bhRenderArg.y = bhPlacement.heroY;
+          bhRenderArg.r = bhPlacement.r;
+          bhRenderArg.feed = uBh.feed;
+          bhRenderArg.jet = uBh.jet;
+          bhRenderArg.feedCol = uBh.feedCol;
+          sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY, spinTotal, bhRenderArg);
+        }
       } else {
         sync.release?.();
       }
       tdeSystem.render(bhPlacement, offscreen);
 
-      // 3. Apply DOM transforms & fill pre-allocated WebGL2 render pool (zero alloc)
+      // 3. Apply 60fps DOM transforms & fill pre-allocated WebGL2 render pool (zero alloc)
       let renderItemCount = 0;
 
       for (let i = 0; i < planetStates.length; i++) {
         const st = planetStates[i];
         const isExpanded = active === i;
+        const isHovered = isExpanded || hoveredIdx === i;
 
         if (st.mode === 'orbit') {
           const px = st.orbitX - skyRect.left;
           const py = st.orbitY - skyRect.top;
-          const scale = st.orbitScale;
+          const scale = st.orbitScale * (isHovered && !isExpanded ? 1.10 : 1.0);
           const z1 = st.orbitZ1;
           const zNorm = st.orbitZNorm;
 
@@ -1226,41 +1256,44 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
           st.el.style.transform = `translate3d(${(st.orbitX - halfBtn).toFixed(2)}px, ${(st.orbitY - halfBtn).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
           st.el.style.visibility = 'visible';
+          st.el.style.opacity = '1';
+          st.glyphEl.style.visibility = 'visible';
 
           let itemOpacity = 1;
           let isBehind = false;
           if (isExpanded) {
-            st.el.style.zIndex = '14';
-            st.el.style.opacity = '1';
+            st.el.style.zIndex = '28';
             st.el.style.filter = 'none';
-            st.el.style.maskImage = 'none';
-            st.el.style.webkitMaskImage = 'none';
+            st.glyphEl.style.opacity = '1';
+            st.glyphEl.style.maskImage = 'none';
+            st.glyphEl.style.webkitMaskImage = 'none';
             st.el.style.pointerEvents = 'auto';
           } else if (z1 >= 0 || pauseLift > 0.65) {
-            st.el.style.zIndex = String(8 + Math.round(Math.max(0, zNorm) * 4));
-            st.el.style.opacity = '1';
+            st.el.style.zIndex = String(14 + Math.round(Math.max(0, zNorm) * 10));
             const bright = 0.96 + 0.1 * Math.max(0, zNorm);
             st.el.style.filter = `brightness(${bright.toFixed(3)})`;
-            st.el.style.maskImage = 'none';
-            st.el.style.webkitMaskImage = 'none';
+            st.glyphEl.style.opacity = '1';
+            st.glyphEl.style.maskImage = 'none';
+            st.glyphEl.style.webkitMaskImage = 'none';
             st.el.style.pointerEvents = 'auto';
           } else {
             isBehind = true;
             const farFactor = Math.max(0, 1 + zNorm);
-            st.el.style.zIndex = '6';
+            st.el.style.zIndex = String(4 + Math.round(farFactor * 8));
             const op = 0.62 + 0.36 * farFactor;
             itemOpacity = op;
             const bright = 0.72 + 0.24 * farFactor;
-            st.el.style.opacity = op.toFixed(3);
+            st.glyphEl.style.opacity = op.toFixed(3);
             st.el.style.filter = `brightness(${bright.toFixed(3)})`;
 
-            const localCx = (cxSky - px) / scale + halfBtn;
-            const localCy = (cySky - py) / scale + halfBtn;
+            // Mask ONLY the 24x24 icon glyph (planet shader analytically eclipses its own pixels without clipping wide rings)
+            const localCx = (cxSky - px) / scale + 12;
+            const localCy = (cySky - py) / scale + 12;
             const rInner = (shadowR * 0.80) / scale;
             const rOuter = (shadowR * 0.92) / scale;
             const mask = `radial-gradient(circle at ${localCx.toFixed(1)}px ${localCy.toFixed(1)}px, transparent 0px, transparent ${rInner.toFixed(1)}px, rgba(0,0,0,0.65) ${((rInner + rOuter) * 0.5).toFixed(1)}px, black ${rOuter.toFixed(1)}px)`;
-            st.el.style.maskImage = mask;
-            st.el.style.webkitMaskImage = mask;
+            st.glyphEl.style.maskImage = mask;
+            st.glyphEl.style.webkitMaskImage = mask;
 
             const distFromHole = Math.hypot(px - cxSky, py - cySky);
             st.el.style.pointerEvents = distFromHole < shadowR * 0.82 ? 'none' : 'auto';
@@ -1274,7 +1307,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           dst.zNorm = zNorm;
           dst.scale = scale;
           dst.spinAngle = bhTime * 1.25 + spinTotal * 0.55 + st.spinOffset;
-          dst.hovered = isExpanded || hoveredIdx === i;
+          dst.hovered = isHovered;
           dst.opacity = itemOpacity;
           dst.isBehind = isBehind;
           dst.hitFlash = st.hitFlash;
@@ -1290,14 +1323,17 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
             continue;
           }
 
-          st.el.style.visibility = sample.iconOpacity > 0.02 ? 'visible' : 'hidden';
+          // Keep button visible for its spaghettified WebGL2 planet tile; fade ONLY the icon glyph!
+          st.el.style.visibility = 'visible';
           st.el.style.pointerEvents = 'none';
-          st.el.style.opacity = sample.iconOpacity.toFixed(3);
-          st.el.style.maskImage = 'none';
-          st.el.style.webkitMaskImage = 'none';
+          st.el.style.opacity = '1';
           st.el.style.filter = 'none';
           st.el.style.zIndex = '108';
           st.el.style.transform = `translate3d(${(sample.x - halfBtn).toFixed(2)}px, ${(sample.y - halfBtn).toFixed(2)}px, 0) scale(${sample.scale.toFixed(4)})`;
+          st.glyphEl.style.visibility = sample.iconOpacity > 0.02 ? 'visible' : 'hidden';
+          st.glyphEl.style.opacity = sample.iconOpacity.toFixed(3);
+          st.glyphEl.style.maskImage = 'none';
+          st.glyphEl.style.webkitMaskImage = 'none';
 
           const dst = renderItemsPool[renderItemCount++];
           dst.icon = st.icon;
@@ -1323,6 +1359,10 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           st.el.style.zIndex = st.mode === 'grabbed' ? '120' : '111';
           st.el.style.opacity = '1';
           st.el.style.filter = 'none';
+          st.glyphEl.style.visibility = 'visible';
+          st.glyphEl.style.opacity = '1';
+          st.glyphEl.style.maskImage = 'none';
+          st.glyphEl.style.webkitMaskImage = 'none';
 
           const spd = Math.hypot(st.vx, st.vy);
           const ejectStretch = st.tdeHeatCool > 0.05 && spd > 180 ? Math.min(0.42, (spd / 1500) * st.tdeHeatCool) : 0;
@@ -1337,7 +1377,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           dst.zNorm = 1;
           dst.scale = scale;
           dst.spinAngle = bhTime * 1.25 + spinTotal * 0.55 + st.spinOffset;
-          dst.hovered = isExpanded || hoveredIdx === i || st.mode === 'grabbed';
+          dst.hovered = isHovered || st.mode === 'grabbed';
           dst.opacity = 1;
           dst.isBehind = false;
           dst.hitFlash = st.hitFlash;
@@ -1348,17 +1388,32 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         }
       }
 
-      for (let i = 0; i < impactCount; i++) {
-        const imp = impacts[i];
-        const dst = impactPool[i];
-        dst.x = imp.x;
-        dst.y = imp.y;
-        dst.progress = Math.min(1, imp.age / imp.duration);
-        dst.maxRadiusPx = imp.maxRadiusPx;
-        dst.color = imp.color;
+      if (shouldShade) {
+        planetRenderer.render(renderItemsPool, renderItemCount, sunVpX, sunVpY, shadowR * 0.94, isMobile);
       }
 
-      planetRenderer.render(renderItemsPool, renderItemCount, sunVpX, sunVpY, shadowR * 0.94, isMobile, impactPool, impactCount);
+      // Update zero-VRAM DOM shockwave rings
+      for (let i = 0; i < MAX_IMPACTS; i++) {
+        const el = impactEls[i];
+        if (i < impactCount) {
+          const imp = impacts[i];
+          const p = Math.min(1, imp.age / imp.duration);
+          const rad = Math.max(8, imp.maxRadiusPx * (0.24 + p * 0.85));
+          const alpha = (1 - p) * (1 - p) * 0.9;
+          const r = (imp.color[0] * 255) | 0;
+          const g = (imp.color[1] * 255) | 0;
+          const b = (imp.color[2] * 255) | 0;
+          el.style.display = '';
+          el.style.width = `${rad * 2}px`;
+          el.style.height = `${rad * 2}px`;
+          el.style.transform = `translate3d(${(imp.x - rad).toFixed(1)}px, ${(imp.y - rad).toFixed(1)}px, 0)`;
+          el.style.borderColor = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+          el.style.boxShadow = `0 0 14px rgba(${r},${g},${b},${(alpha * 0.75).toFixed(2)})`;
+          el.style.opacity = alpha.toFixed(2);
+        } else if (el.style.display !== 'none') {
+          el.style.display = 'none';
+        }
+      }
 
       if (active >= 0) {
         positionCard();
@@ -1911,13 +1966,25 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     z-index: 1;
   }
 
-  .planets-gl {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+  .planet-tile {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
     pointer-events: none;
-    z-index: 107;
+    z-index: 1;
+    display: block;
+  }
+
+  :global(.planet-impact-ring) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(114, 190, 192, 0.8);
+    pointer-events: none;
+    z-index: 113;
+    box-sizing: border-box;
   }
 
   :global(.bh-tde-fx) {

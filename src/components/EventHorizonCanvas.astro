@@ -7,6 +7,8 @@
 <canvas class="eh-canvas" id="eh-canvas" width="1" height="1" aria-hidden="true"></canvas>
 
 <script>
+  import { getSharedGl } from '../scripts/hero/sharedGl';
+
   (() => {
     const band = document.getElementById('cta-blackhole');
     const canvas = document.getElementById('eh-canvas') as HTMLCanvasElement | null;
@@ -24,6 +26,7 @@ void main() {
 precision highp float;
 
 uniform vec2  uRes;
+uniform vec2  uTileOffset;
 uniform vec2  uCenter;      // normalized [0..1], y=0 at bottom
 uniform float uScale;       // event-horizon shadow radius in physical pixels
 uniform float uTime;
@@ -228,10 +231,11 @@ vec4 evalDisk(vec3 p, vec3 rayDir, float time) {
 }
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 fragPx = gl_FragCoord.xy - uTileOffset;
+  vec2 uv = fragPx / uRes;
   vec2 centerPx = uCenter * uRes;
   float bhScale = max(uScale, 1.0);
-  vec2 p = (gl_FragCoord.xy - centerPx) / bhScale;
+  vec2 p = (fragPx - centerPx) / bhScale;
   float pLen = length(p);
 
   float camDist = 14.0;
@@ -359,82 +363,47 @@ void main() {
   float edgeY = smoothstep(0.0, 0.12, uv.y) * smoothstep(1.0, 0.88, uv.y);
   vec3 finalCol = mix(BG_SRGB, srgb, clamp(max(edgeX * edgeY, 1.0 - smoothstep(1.2, 3.0, pLen)), 0.0, 1.0));
 
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float ign = fract(52.9829189 * fract(dot(fragPx, vec2(0.06711056, 0.00583715))));
   finalCol += (ign - 0.5) / 255.0;
 
   fragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
 }
 `;
 
-    function initWebGL2(cvs: HTMLCanvasElement) {
-      const gl = cvs.getContext('webgl2', {
-        alpha: false,
-        antialias: false,
-        depth: false,
-        stencil: false,
-        powerPreference: 'low-power',
-        preserveDrawingBuffer: false,
-      });
-      if (!gl) return null;
+    function initSharedWebGL2(cvs: HTMLCanvasElement) {
+      const shared = getSharedGl();
+      const ctx2d = cvs.getContext('2d');
+      if (!shared || !ctx2d) return null;
 
-      const compile = (type: number, src: string) => {
-        const sh = gl.createShader(type);
-        if (!sh) return null;
-        gl.shaderSource(sh, src);
-        gl.compileShader(sh);
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('[EventHorizon] Shader compile error:', gl.getShaderInfoLog(sh));
-          gl.deleteShader(sh);
-          return null;
-        }
-        return sh;
-      };
-
-      const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-      const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-      if (!vs || !fs) return null;
-
-      const prog = gl.createProgram();
+      const prog = shared.compileProgram(VERT_SRC, FRAG_SRC, 'EventHorizon');
       if (!prog) return null;
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.error('[EventHorizon] Program link error:', gl.getProgramInfoLog(prog));
-        gl.deleteProgram(prog);
-        return null;
-      }
 
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      gl.useProgram(prog);
-
+      const gl = shared.gl;
       const locRes = gl.getUniformLocation(prog, 'uRes');
+      const locOff = gl.getUniformLocation(prog, 'uTileOffset');
       const locCenter = gl.getUniformLocation(prog, 'uCenter');
       const locScale = gl.getUniformLocation(prog, 'uScale');
       const locTime = gl.getUniformLocation(prog, 'uTime');
       const locTilt = gl.getUniformLocation(prog, 'uTilt');
 
+      const SCALE = 0.55;
       let cssW = 1;
       let cssH = 1;
-      let dpr = 1;
+      let pw = 1;
+      let ph = 1;
       let released = false;
 
       const resize = () => {
         const rect = band.getBoundingClientRect();
         cssW = Math.max(1, rect.width);
         cssH = Math.max(1, rect.height);
-        dpr = Math.min(window.devicePixelRatio || 1, 1.0);
         released = false;
-        const pw = Math.max(1, Math.round(cssW * dpr));
-        const ph = Math.max(1, Math.round(cssH * dpr));
+        pw = Math.max(1, Math.round(cssW * SCALE));
+        ph = Math.max(1, Math.round(cssH * SCALE));
         if (cvs.width !== pw || cvs.height !== ph) {
           cvs.width = pw;
           cvs.height = ph;
         }
-        gl.viewport(0, 0, pw, ph);
       };
 
       const release = () => {
@@ -442,26 +411,31 @@ void main() {
         released = true;
         cvs.width = 1;
         cvs.height = 1;
-        gl.viewport(0, 0, 1, 1);
+        pw = 1;
+        ph = 1;
+        shared.shrinkIfUnused();
       };
 
       const render = (t: number, tiltX: number, tiltY: number) => {
         if (released || cvs.width <= 1 || cvs.height <= 1) resize();
         const wide = cssW >= 820;
         const cxNorm = wide ? 0.73 : 0.50;
-        const cyNorm = wide ? 0.50 : 0.22; // WebGL y=0 is bottom -> sits cleanly below mobile CTA button
+        const cyNorm = wide ? 0.50 : 0.22;
         const shadowR = wide
           ? Math.max(46, Math.min(cssH * 0.145, cssW * 0.056, 66))
           : Math.max(34, Math.min(cssW * 0.092, cssH * 0.088, 44));
 
+        const { offsetY } = shared.beginTile(pw, ph, 1);
         gl.useProgram(prog);
-        gl.bindVertexArray(vao);
-        gl.uniform2f(locRes, cvs.width, cvs.height);
+        gl.bindVertexArray(shared.vao);
+        gl.uniform2f(locRes, pw, ph);
+        gl.uniform2f(locOff, 0, offsetY);
         gl.uniform2f(locCenter, cxNorm, cyNorm);
-        gl.uniform1f(locScale, shadowR * dpr);
+        gl.uniform1f(locScale, shadowR * SCALE);
         gl.uniform1f(locTime, t);
         gl.uniform2f(locTilt, tiltX, tiltY);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        shared.blitTo(ctx2d, pw, ph);
       };
 
       return { resize, render, release };
@@ -472,17 +446,15 @@ void main() {
       if (!ctx) return null;
       let cssW = 1;
       let cssH = 1;
-      let dpr = 1;
       let released = false;
       const resize = () => {
         const rect = band.getBoundingClientRect();
         cssW = Math.max(1, rect.width);
         cssH = Math.max(1, rect.height);
-        dpr = Math.min(window.devicePixelRatio || 1, 1.0);
         released = false;
-        cvs.width = Math.max(1, Math.round(cssW * dpr));
-        cvs.height = Math.max(1, Math.round(cssH * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cvs.width = Math.max(1, Math.round(cssW * 0.55));
+        cvs.height = Math.max(1, Math.round(cssH * 0.55));
+        ctx.setTransform(0.55, 0, 0, 0.55, 0, 0);
       };
       const release = () => {
         if (released) return;
@@ -515,11 +487,11 @@ void main() {
       return { resize, render, release };
     }
 
-    // Lazy-init WebGL2 only when CTA band scrolls into view (saves 1 full WebGL2 context + VRAM on initial load)
+    // Reuses the single shared WebGL2 context lazily ONLY when CTA band enters view (0 extra contexts!)
     type EhEngine = { resize: () => void; render: (t: number, tiltX: number, tiltY: number) => void; release: () => void };
     let engine: EhEngine | null = null;
     const ensureEngine = (): EhEngine | null => {
-      if (!engine) engine = initWebGL2(canvas) ?? initCanvas2D(canvas);
+      if (!engine) engine = initSharedWebGL2(canvas) ?? initCanvas2D(canvas);
       return engine;
     };
 
@@ -527,6 +499,7 @@ void main() {
     let visible = false;
     let rafId = 0;
     let lastTs = 0;
+    let frameAccum = 0;
     let elapsed = 4.2;
     let targetTiltX = 0;
     let targetTiltY = 0;
@@ -550,7 +523,11 @@ void main() {
       if (!reducedMotion) elapsed += dt;
       tiltX += (targetTiltX - tiltX) * Math.min(1, dt * 4.0);
       tiltY += (targetTiltY - tiltY) * Math.min(1, dt * 4.0);
-      engine.render(elapsed, tiltX, tiltY);
+      frameAccum += dt;
+      if (frameAccum >= 1 / 24) {
+        frameAccum = 0;
+        engine.render(elapsed, tiltX, tiltY);
+      }
       if (!reducedMotion) {
         rafId = requestAnimationFrame(tick);
       }

@@ -97,12 +97,15 @@ const KIND_EMBER = 2;
 
 const MAX_TRAIL = 24;
 const T_STRIDE = 3; // x, y, age
+const FX_SCALE = 0.65; // soft glowing plasma streams/jets stay silky at 0.65x while cutting active VRAM 2.4x
 
 export class BlackHoleTdeSystem {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D | null = null;
   private cssW = 1;
   private cssH = 1;
+  private bufW = 1;
+  private bufH = 1;
   private visible = false;
 
   public phase: TdePhase = 'idle';
@@ -171,11 +174,13 @@ export class BlackHoleTdeSystem {
   public resize(cssW: number, cssH: number) {
     this.cssW = Math.max(1, Math.round(cssW));
     this.cssH = Math.max(1, Math.round(cssH));
-    // Keep canvas shrunk at 1x1 while idle so idle VRAM is 4 bytes instead of 40 MiB
+    this.bufW = Math.max(1, Math.round(this.cssW * FX_SCALE));
+    this.bufH = Math.max(1, Math.round(this.cssH * FX_SCALE));
+    // Keep canvas shrunk at 1x1 while idle so idle VRAM is 4 bytes
     if (this.visible) {
-      if (this.canvas.width !== this.cssW || this.canvas.height !== this.cssH) {
-        this.canvas.width = this.cssW;
-        this.canvas.height = this.cssH;
+      if (this.canvas.width !== this.bufW || this.canvas.height !== this.bufH) {
+        this.canvas.width = this.bufW;
+        this.canvas.height = this.bufH;
       }
     }
   }
@@ -646,9 +651,9 @@ export class BlackHoleTdeSystem {
 
     if (!this.visible) {
       this.visible = true;
-      if (this.canvas.width !== this.cssW || this.canvas.height !== this.cssH) {
-        this.canvas.width = this.cssW;
-        this.canvas.height = this.cssH;
+      if (this.canvas.width !== this.bufW || this.canvas.height !== this.bufH) {
+        this.canvas.width = this.bufW;
+        this.canvas.height = this.bufH;
       }
       this.canvas.style.display = '';
     }
@@ -659,9 +664,14 @@ export class BlackHoleTdeSystem {
     }
     const ctx = this.ctx;
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(FX_SCALE, 0, 0, FX_SCALE, 0, 0);
     ctx.clearRect(0, 0, this.cssW, this.cssH);
     ctx.globalCompositeOperation = 'lighter';
+
+    // Twin collimated relativistic polar plasma jets + expanding horizon shock ring on ejection!
+    if (this.jet > 0.005) {
+      this.drawRelativisticJets(ctx, bh);
+    }
 
     if ((this.phase === 'capturing' || this.phase === 'eating') && this.targetIdx >= 0) {
       const strength = this.phase === 'capturing'
@@ -713,6 +723,69 @@ export class BlackHoleTdeSystem {
     }
 
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private drawRelativisticJets(ctx: CanvasRenderingContext2D, bh: BlackHolePlacement) {
+    const j = this.jet;
+    // Aligned with Black Hole spin roll (-0.62 rad -> fires diagonally across solar system)
+    const roll = -0.62;
+    const jx = -Math.sin(roll);
+    const jy = -Math.cos(roll); // DOM Y downward
+    const reach = bh.r * (7.5 + j * 14.5);
+
+    const r0 = Math.min(255, ((this.feedCol[0] * 0.55 + 0.45) * 255) | 0);
+    const g0 = Math.min(255, ((this.feedCol[1] * 0.45 + 0.55) * 255) | 0);
+    const b0 = Math.min(255, ((this.feedCol[2] * 0.45 + 0.55) * 255) | 0);
+
+    // Draw both polar cones (sheath + incandescent core)
+    for (let dir = -1; dir <= 1; dir += 2) {
+      const sx = bh.vpX + jx * dir * (bh.r * 0.95);
+      const sy = bh.vpY + jy * dir * (bh.r * 0.95);
+      const ex = bh.vpX + jx * dir * reach;
+      const ey = bh.vpY + jy * dir * reach;
+
+      const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+      grad.addColorStop(0, `rgba(${r0},${g0},${b0},${(j * 0.82).toFixed(2)})`);
+      grad.addColorStop(0.35, `rgba(${r0},${g0},${b0},${(j * 0.42).toFixed(2)})`);
+      grad.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = Math.max(8, bh.r * (0.65 + j * 0.65));
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      const coreGrad = ctx.createLinearGradient(sx, sy, ex, ey);
+      coreGrad.addColorStop(0, `rgba(255,252,240,${Math.min(1, j * 1.15).toFixed(2)})`);
+      coreGrad.addColorStop(0.42, `rgba(220,250,255,${(j * 0.58).toFixed(2)})`);
+      coreGrad.addColorStop(1, 'rgba(220,250,255,0)');
+
+      ctx.strokeStyle = coreGrad;
+      ctx.lineWidth = Math.max(3, bh.r * (0.20 + j * 0.22));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+
+    // Expanding relativistic horizon shock ring flash
+    const shockR = bh.r * (1.2 + (1 - j) * 5.2);
+    const shockA = j * j * 0.85;
+    if (shockA > 0.01) {
+      ctx.strokeStyle = `rgba(${r0},${g0},${b0},${(shockA * 0.72).toFixed(2)})`;
+      ctx.lineWidth = Math.max(5, bh.r * 0.42 * j);
+      ctx.beginPath();
+      ctx.arc(bh.vpX, bh.vpY, shockR, 0, TAU);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(245,252,255,${(shockA * 0.92).toFixed(2)})`;
+      ctx.lineWidth = Math.max(2, bh.r * 0.14 * j);
+      ctx.beginPath();
+      ctx.arc(bh.vpX, bh.vpY, shockR, 0, TAU);
+      ctx.stroke();
+    }
   }
 
   private drawTidalRibbon(ctx: CanvasRenderingContext2D, bh: BlackHolePlacement, strength: number) {

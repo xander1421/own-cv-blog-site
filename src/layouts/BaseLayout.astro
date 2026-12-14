@@ -77,6 +77,21 @@ const searchData = [
 
 // SEO metadata
 const siteUrl = 'https://www.alexpruteanu.cloud';
+// Build-time zero-VRAM pure-CSS ambient edge matrix rain (replaces 9.89 MiB Canvas2D + 10.5 Hz JS timer)
+const MATRIX_GLYPHS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF/<>{}[]';
+const MATRIX_COLS = [2.2, 6.0, 9.8, 13.5, 17.2, 82.8, 86.5, 90.2, 94.0, 97.6].map((leftPct, cIdx) => {
+  let text = '';
+  for (let r = 0; r < 24; r++) {
+    const h = Math.sin((cIdx + 1) * 78.233 + (r + 1) * 45.164) * 43758.5453;
+    const idx = Math.floor((h - Math.floor(h)) * MATRIX_GLYPHS.length);
+    text += MATRIX_GLYPHS[idx] + '\n';
+  }
+  const color = cIdx % 5 === 1 ? '#cec49e' : cIdx % 7 === 3 ? '#a493be' : cIdx === 8 ? '#df614f' : '#5fa8aa';
+  const dur = (18 + (cIdx * 7) % 13).toFixed(1);
+  const delay = (-((cIdx * 3.7) % 16)).toFixed(1);
+  return { leftPct, text, color, dur, delay };
+});
+
 const canonicalURL = new URL(Astro.url.pathname, siteUrl);
 // Build-time year keeps the footer copyright current without a yearly edit
 const currentYear = new Date().getFullYear();
@@ -182,8 +197,15 @@ const keywords = [
       <>
         <!-- Reading / scroll progress bar (site-wide) -->
         <div id="reading-progress" class="reading-progress-bar"></div>
-        <!-- Subtle Totem-tinted ambient matrix rain (edge-masked so prose stays crisp) -->
-        <canvas id="matrix-rain" class="matrix-background" width="1" height="1" aria-hidden="true"></canvas>
+        <!-- Zero-VRAM pure-CSS Totem-tinted ambient edge matrix rain (0 canvas bytes, 0 JS timers) -->
+        <div id="matrix-rain" class="matrix-background" aria-hidden="true">
+          {MATRIX_COLS.map((col) => (
+            <span
+              class="matrix-col"
+              style={`left:${col.leftPct}%;color:${col.color};animation-duration:${col.dur}s;animation-delay:${col.delay}s`}
+            >{col.text}</span>
+          ))}
+        </div>
         <header class="site-header">
       <nav>
         <a href={getLocalizedPath('/', lang)} class="logo" data-localizable="/">
@@ -434,22 +456,47 @@ const keywords = [
     caret-color: var(--color-coral);
   }
 
-  /* Subtle edge-masked Matrix Rain — quiet in the reading center, soft in margins */
+  /* Zero-VRAM pure-CSS edge-masked Matrix Rain — quiet in center, soft in margins */
   .matrix-background {
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     z-index: 0;
-    opacity: 0.13;
+    opacity: 0.12;
     pointer-events: none;
-    -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 46%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.42) 56%, rgba(0, 0, 0, 1) 100%);
-    mask-image: radial-gradient(ellipse 68% 72% at 50% 46%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.42) 56%, rgba(0, 0, 0, 1) 100%);
+    overflow: hidden;
+    -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 46%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.36) 56%, rgba(0, 0, 0, 1) 100%);
+    mask-image: radial-gradient(ellipse 68% 72% at 50% 46%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.36) 56%, rgba(0, 0, 0, 1) 100%);
+  }
+
+  .matrix-col {
+    position: absolute;
+    top: -100vh;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.75;
+    white-space: pre;
+    user-select: none;
+    animation: matrix-fall linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes matrix-fall {
+    0%   { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(0, 200vh, 0); }
   }
 
   @media (max-width: 768px) {
     .matrix-background {
-      opacity: 0.08;
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .matrix-col {
+      animation: none;
+      top: 0;
     }
   }
 
@@ -1348,124 +1395,6 @@ const keywords = [
       closeSearchModal();
     }
   });
-
-  // Subtle Totem-palette Matrix Rain — sparse, slow, edge-masked
-  function initMatrixRain() {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // Skip ambient edge rain on narrow mobile screens (saves backing-store VRAM on phones)
-    if (window.innerWidth < 768) return;
-
-    const canvas = document.getElementById('matrix-rain') as HTMLCanvasElement;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const MAX_W = 840;
-    const colPitch = 20;
-    const fontSize = 10;
-    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF/<>{}[]'.split('');
-
-    // Totem keycap glyph weights: mostly dusty slate-teal, occasional warm sand, rare plum/coral
-    const pickColor = () => {
-      const r = Math.random();
-      if (r < 0.78) return '#5fa8aa'; // dusty sea-teal alpha
-      if (r < 0.91) return '#cec49e'; // warm sand highlight
-      if (r < 0.97) return '#a493be'; // smoky plum modifier
-      return '#df614f';               // rare coral thumb spark
-    };
-
-    const sizeCanvas = () => {
-      if (window.innerWidth < 768) {
-        canvas.width = 1;
-        canvas.height = 1;
-        return false;
-      }
-      const scale = Math.min(1, MAX_W / window.innerWidth);
-      canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
-      canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
-      return true;
-    };
-
-    requestAnimationFrame(() => {
-      if (!sizeCanvas()) return;
-      const makeDrops = (count: number) =>
-        Array.from({ length: count }, () => ({
-          y: Math.random() * -45,
-          speed: 0.45 + Math.random() * 0.45,
-          active: Math.random() < 0.65,
-        }));
-
-      let drops = makeDrops(Math.ceil(canvas.width / colPitch));
-
-      // Seed a few soft frames immediately so initial paint isn't completely blank
-      const step = () => {
-        if (!ctx || !canvas || canvas.width <= 1) return;
-        // Fade existing glyphs to true alpha=0 so canvas never tints the page backdrop
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.font = `${fontSize}px 'JetBrains Mono', monospace`;
-
-        for (let i = 0; i < drops.length; i++) {
-          const d = drops[i];
-          if (!d.active) {
-            if (Math.random() > 0.992) {
-              d.active = true;
-              d.y = 0;
-            }
-            continue;
-          }
-
-          const x = i * colPitch + 6;
-          const y = Math.floor(d.y) * (fontSize + 6);
-          if (y >= 0 && y < canvas.height) {
-            ctx.fillStyle = pickColor();
-            ctx.fillText(chars[Math.floor(Math.random() * chars.length)], x, y);
-          }
-
-          d.y += d.speed;
-          if (y > canvas.height && Math.random() > 0.96) {
-            d.y = Math.random() * -20;
-            d.active = Math.random() < 0.6;
-          }
-        }
-      };
-
-      // Pre-warm subtle ambient trails so visitors see calm texture right away
-      for (let f = 0; f < 36; f++) step();
-
-      let interval: ReturnType<typeof setInterval> | null = setInterval(step, 95);
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          if (interval) { clearInterval(interval); interval = null; }
-        } else if (!interval) {
-          interval = setInterval(step, 95);
-        }
-      });
-
-      let resizeTimeout: ReturnType<typeof setTimeout>;
-      window.addEventListener('resize', () => {
-        clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(() => {
-          requestAnimationFrame(() => {
-            sizeCanvas();
-            drops = makeDrops(Math.ceil(canvas.width / colPitch));
-          });
-        }, 180);
-      });
-
-      window.addEventListener('beforeunload', () => {
-        if (interval) clearInterval(interval);
-      });
-    });
-  }
-
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(initMatrixRain, { timeout: 1200 });
-  } else {
-    setTimeout(initMatrixRain, 400);
-  }
 
   // Mobile hamburger menu
   const navEl = document.querySelector('.site-header nav');
