@@ -21,6 +21,7 @@ export interface Props {
   // Gates hreflang tags + the language switcher target so we never point at 404s.
   localized?: boolean;
   quiet?: boolean;
+  appMode?: boolean;
 }
 
 const {
@@ -33,7 +34,8 @@ const {
   tags = [],
   author = "Alexandru Pruteanu",
   localized = false,
-  quiet = false
+  quiet = false,
+  appMode = false
 } = Astro.props;
 
 // hreflang alternates for localized pages; the switcher targets the current page
@@ -166,14 +168,19 @@ const keywords = [
       .site-header nav{max-width:1200px;margin:0 auto;padding:0.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center}
       main{flex:1;max-width:1200px;width:100%;margin:0 auto;padding:2.5rem 1.5rem}
       .site-footer{background:#16181d;border-top:1px solid var(--color-border);padding:1.5rem 2rem;text-align:center;color:var(--color-text-dim)}
+      body.app-page{height:100dvh;min-height:100dvh;overflow:hidden;background:#0c0d10}
+      body.app-page main{max-width:none;width:100%;height:100dvh;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+      @media(max-width:960px){body.app-page{height:auto;overflow-y:auto}body.app-page main{height:auto;overflow:visible}}
     </style>
   </head>
-  <body class:list={{ 'quiet-page': quiet }}>
-    <!-- Reading / scroll progress bar (site-wide) -->
-    <div id="reading-progress" class="reading-progress-bar"></div>
-    <!-- Subtle Totem-tinted ambient matrix rain (edge-masked so prose stays crisp) -->
-    <canvas id="matrix-rain" class="matrix-background" aria-hidden="true"></canvas>
-    <header class="site-header">
+  <body class:list={{ 'quiet-page': quiet, 'app-page': appMode }}>
+    {!appMode && (
+      <>
+        <!-- Reading / scroll progress bar (site-wide) -->
+        <div id="reading-progress" class="reading-progress-bar"></div>
+        <!-- Subtle Totem-tinted ambient matrix rain (edge-masked so prose stays crisp) -->
+        <canvas id="matrix-rain" class="matrix-background" aria-hidden="true"></canvas>
+        <header class="site-header">
       <nav>
         <a href={getLocalizedPath('/', lang)} class="logo" data-localizable="/">
           <span class="terminal-prompt">alexpruteanu@cloud</span>
@@ -228,6 +235,8 @@ const keywords = [
         </div>
       </nav>
     </header>
+      </>
+    )}
 
     <!-- Language persistence: remember the user's chosen locale and keep the
          localizable nav links (logo, Services) pointing at it, so navigating to
@@ -283,6 +292,8 @@ const keywords = [
     <main>
       <slot />
     </main>
+    {!appMode && (
+      <>
     <footer class="site-footer">
       <p class="secret-hint">Some codes never expire // Est. 1986</p>
       <div class="footer-links">
@@ -306,6 +317,8 @@ const keywords = [
         <polyline points="18 15 12 9 6 15"></polyline>
       </svg>
     </button>
+      </>
+    )}
     {import.meta.env.PUBLIC_CF_BUILD !== "1" && <Analytics />}
   </body>
 </html>

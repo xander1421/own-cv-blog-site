@@ -25,7 +25,7 @@ const routes = [
 ] as const;
 ---
 
-<BaseLayout title={title} description={description} quiet={true}>
+<BaseLayout title={title} description={description} quiet={true} appMode={true}>
   <section
     class="brick-shell"
     id="brick-root"
@@ -34,6 +34,11 @@ const routes = [
   >
     <header class="brick-bar">
       <div class="brick-title-row">
+        <a href="/" class="studio-home" title="Back to alexpruteanu.cloud">
+          <span aria-hidden="true">←</span>
+          <span>alexpruteanu</span>
+        </a>
+        <span class="bar-sep" aria-hidden="true"></span>
         <h1>{heading}</h1>
         <nav class="brick-routes" aria-label="Classic 3D Games">
           {routes.map((r) => (
@@ -49,7 +54,7 @@ const routes = [
       </div>
       <div class="brick-actions" role="toolbar" aria-label="Console controls">
         <div class="view-seg" role="group" aria-label="Camera view (V)">
-          <button type="button" class="b-seg active" data-view="flat" aria-pressed="true" title="Simple full-window flat view — no 3D drag (V)">Simple</button>
+          <button type="button" class="b-seg active" data-view="flat" aria-pressed="true" title="Simple full-height flat view — no 3D drag (V)">Simple</button>
           <button type="button" class="b-seg" data-view="arena" aria-pressed="false" title="3D Arena slab with orbit (V)">3D Arena</button>
           <button type="button" class="b-seg" data-view="pov" aria-pressed="false" title="Dynamic 3D POV camera (V)">POV</button>
           <button type="button" class="b-seg" data-view="handheld" aria-pressed="false" title="E-9999 3D Handheld Console (V)">Console</button>
@@ -62,32 +67,112 @@ const routes = [
       </div>
     </header>
 
-    <div class="brick-stage-wrap">
+    <div class="studio-main">
+      <aside class="studio-dock studio-dock--left" aria-label="Score and controls">
+        <div class="dock-readouts">
+          <div class="readout">
+            <span class="readout-label">SCORE</span>
+            <strong class="readout-val" id="hud-score">000000</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">HI-SCORE</span>
+            <strong class="readout-val" id="hud-hi">000000</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label" id="hud-count-label">LINES</span>
+            <strong class="readout-val" id="hud-count">0</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">LEVEL</span>
+            <strong class="readout-val" id="hud-level">01</strong>
+          </div>
+        </div>
+
+        {mode === 'classic' && (
+          <div class="brick-panel">
+            <h2>Cartridges</h2>
+            <div class="cart-list">
+              <button type="button" class="b-btn cart-btn" data-launch="tetris">01 · Brick Tetris</button>
+              <button type="button" class="b-btn cart-btn" data-launch="racing">02 · Brick Racing</button>
+              <button type="button" class="b-btn cart-btn" data-launch="snake">03 · Brick Snake</button>
+              <button type="button" class="b-btn cart-btn" data-launch="menu">Return to E-9999 Menu</button>
+            </div>
+            <p class="panel-note">
+              Or pick via keyboard: <kbd>←</kbd>/<kbd>→</kbd> game, <kbd>↑</kbd>/<kbd>↓</kbd> speed, <kbd>Enter</kbd> start.
+            </p>
+          </div>
+        )}
+
+        {mode === 'snake' && (
+          <div class="brick-panel">
+            <h2>Wall mode</h2>
+            <div class="row-inline">
+              <button type="button" id="btn-wrap" class="b-btn">Walls: Solid</button>
+            </div>
+            <p class="panel-note">
+              Toggle solid walls vs. wrap-around anytime or press <kbd>C</kbd>. Eat golden bonus apples for +500.
+            </p>
+          </div>
+        )}
+
+        {mode === 'racing' && (
+          <div class="brick-panel">
+            <h2>Highway rules</h2>
+            <p class="panel-note">
+              Weave through 3 lanes of rival F1 traffic. Hold <kbd>↑</kbd> or <kbd>Space</kbd> for Turbo speed. Levels climb every 10 overtakes.
+            </p>
+          </div>
+        )}
+
+        {mode === 'tetris' && (
+          <div class="brick-panel">
+            <h2>Tetris rules</h2>
+            <p class="panel-note">
+              Synced 7-bag pieces, SRS wall kicks, <kbd>C</kbd> Hold piece, <kbd>Space</kbd> Hard drop. Clearing 2–4 lines sends live garbage in multiplayer.
+            </p>
+          </div>
+        )}
+
+        <div class="brick-panel">
+          <h2>Controls</h2>
+          <dl class="key-grid">
+            <dt><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>Move / steer</dd>
+            <dt><kbd>↑</kbd> / <kbd>W</kbd></dt><dd>Rotate · Turbo · Up</dd>
+            <dt><kbd>↓</kbd> / <kbd>S</kbd></dt><dd>Soft drop · Down</dd>
+            <dt><kbd>Space</kbd></dt><dd>Hard drop · Turbo</dd>
+            <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
+            <dt><kbd>C</kbd></dt><dd>Hold · Wrap walls</dd>
+            <dt><kbd>V</kbd> / <kbd>F</kbd></dt><dd>Camera · Fullscreen</dd>
+            <dt><kbd>P</kbd> / <kbd>R</kbd> / <kbd>M</kbd></dt><dd>Pause · Reset · Mute</dd>
+          </dl>
+        </div>
+      </aside>
+
       <div class="brick-viewport" id="brick-viewport">
         <canvas
           id="brick-gl"
           tabindex="0"
           role="application"
-          aria-label={`${heading} 3D WebGL2 Stage`}
+          aria-label={`${heading} WebGL2 Stage`}
         ></canvas>
         <canvas id="brick-labels" class="brick-labels" aria-hidden="true"></canvas>
 
-        <div class="stage-hud" aria-label="Live telemetry">
+        <div class="stage-fs-hud" aria-hidden="true">
           <div class="hud-chip">
             <span class="readout-label">SCORE</span>
-            <strong class="readout-val" id="hud-score">000000</strong>
+            <strong class="readout-val" id="fs-score">000000</strong>
           </div>
           <div class="hud-chip">
             <span class="readout-label">HI</span>
-            <strong class="readout-val" id="hud-hi">000000</strong>
+            <strong class="readout-val" id="fs-hi">000000</strong>
           </div>
           <div class="hud-chip">
-            <span class="readout-label" id="hud-count-label">LINES</span>
-            <strong class="readout-val" id="hud-count">0</strong>
+            <span class="readout-label" id="fs-count-label">LINES</span>
+            <strong class="readout-val" id="fs-count">0</strong>
           </div>
           <div class="hud-chip">
             <span class="readout-label">LV</span>
-            <strong class="readout-val" id="hud-level">01</strong>
+            <strong class="readout-val" id="fs-level">01</strong>
           </div>
         </div>
 
@@ -109,7 +194,7 @@ const routes = [
           <span>Loading Rust + WebGL2 + Sculta 3D engine…</span>
         </div>
         <div class="brick-hint-strip">
-          <span id="stage-hint">Simple full-window view · Keyboard to play · V switch 3D Arena / POV / Console · F fullscreen</span>
+          <span id="stage-hint">Simple full-height view · Keyboard to play · V camera · F fullscreen</span>
           <div class="hint-actions">
             <button type="button" id="btn-recenter" class="b-link" hidden>Recenter 3D</button>
             <button type="button" id="btn-fs-inline" class="b-link">Fullscreen</button>
@@ -117,36 +202,10 @@ const routes = [
         </div>
       </div>
 
-      <section class="brick-deck" aria-label="Game options and controls">
-
-        {mode === 'classic' && (
-          <div class="brick-panel">
-            <h2>Select cartridge</h2>
-            <div class="cart-list">
-              <button type="button" class="b-btn cart-btn" data-launch="tetris">01 · Brick Tetris</button>
-              <button type="button" class="b-btn cart-btn" data-launch="racing">02 · Brick Racing</button>
-              <button type="button" class="b-btn cart-btn" data-launch="snake">03 · Brick Snake</button>
-              <button type="button" class="b-btn cart-btn" data-launch="menu">Return to E-9999 Menu</button>
-            </div>
-            <p class="panel-note">
-              Or pick right on the 3D console: <kbd>←</kbd>/<kbd>→</kbd> game, <kbd>↑</kbd>/<kbd>↓</kbd> speed, <kbd>Enter</kbd> start.
-            </p>
-          </div>
-        )}
-
-        {mode === 'snake' && (
-          <div class="brick-panel">
-            <h2>Wall mode</h2>
-            <div class="row-inline">
-              <button type="button" id="btn-wrap" class="b-btn">Walls: Solid</button>
-              <span class="panel-note">Toggle anytime or press <kbd>C</kbd> before moving.</span>
-            </div>
-          </div>
-        )}
-
-        {enableMultiplayer && (
-          <div class="brick-panel" id="mp-panel">
-            <h2>Multiplayer · up to 100,000</h2>
+      <aside class="studio-dock studio-dock--right" aria-label={enableMultiplayer ? 'Multiplayer lobby' : 'Views and games'}>
+        {enableMultiplayer ? (
+          <div class="brick-panel brick-panel--grow" id="mp-panel">
+            <h2>Multiplayer · Battle Royale</h2>
             <div id="mp-idle">
               <div class="mp-form">
                 <input
@@ -163,7 +222,7 @@ const routes = [
                 </div>
               </div>
               <p class="panel-note">
-                Same Kayber sub-ms Rust engine: salted SHA-256 room passwords (never in URL), host kick/ban/unban, synced 7-bag piece seed, live garbage attacks.
+                Shareable invite links, salted SHA-256 room passwords (never in URL), host kick/ban/unban, synced 7-bag seeds, live garbage attacks, Nightbot <kbd>!tetris</kbd>, and OBS Crowd Wave.
               </p>
             </div>
 
@@ -230,22 +289,54 @@ const routes = [
               <div id="mp-banned-wrap" class="mp-banned" hidden></div>
             </div>
           </div>
-        )}
+        ) : (
+          <>
+            <div class="brick-panel">
+              <h2>Camera view <span class="panel-kbd">(V)</span></h2>
+              <div class="view-cards">
+                <button type="button" class="view-card active" data-view="flat" aria-pressed="true">
+                  <strong>Simple</strong>
+                  <span>Straight-on full-height board, zero 3D drag.</span>
+                </button>
+                <button type="button" class="view-card" data-view="arena" aria-pressed="false">
+                  <strong>3D Arena</strong>
+                  <span>Floating Kayber Totem 3D slab with orbit.</span>
+                </button>
+                <button type="button" class="view-card" data-view="pov" aria-pressed="false">
+                  <strong>POV 3D</strong>
+                  <span>Dynamic low-angle chase / cockpit camera.</span>
+                </button>
+                <button type="button" class="view-card" data-view="handheld" aria-pressed="false">
+                  <strong>Console 3D</strong>
+                  <span>Classic E-9999 handheld with 3D buttons.</span>
+                </button>
+              </div>
+            </div>
 
-        <div class="brick-panel">
-          <h2>Keyboard controls</h2>
-          <dl class="key-grid">
-            <dt><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>Move / steer</dd>
-            <dt><kbd>↑</kbd> / <kbd>W</kbd></dt><dd>Rotate (Tetris) · Turbo (Racing) · Up (Snake)</dd>
-            <dt><kbd>↓</kbd> / <kbd>S</kbd></dt><dd>Soft drop / Down</dd>
-            <dt><kbd>Space</kbd></dt><dd>Hard drop / Turbo / Dash</dd>
-            <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
-            <dt><kbd>C</kbd></dt><dd>Hold piece / Wrap walls</dd>
-            <dt><kbd>V</kbd> · <kbd>F</kbd></dt><dd>Cycle Simple / 3D Arena / POV / Console · Fullscreen</dd>
-            <dt><kbd>T</kbd> · <kbd>M</kbd> · <kbd>P</kbd></dt><dd>Yellow Theme · Sound · Pause</dd>
-          </dl>
-        </div>
-      </section>
+            <div class="brick-panel">
+              <h2>More games</h2>
+              <div class="mode-links">
+                <a href="/tetris" class="mode-link">
+                  <strong>Brick Tetris 100k</strong>
+                  <span>Live Battle Royale & private rooms</span>
+                </a>
+                <a href="/racing" class="mode-link">
+                  <strong>Brick Racing 3D</strong>
+                  <span>3-lane chase-cam F1 highway</span>
+                </a>
+                <a href="/snake" class="mode-link">
+                  <strong>Brick Snake 3D</strong>
+                  <span>Solid or wrap walls, golden apples</span>
+                </a>
+                <a href="/kayber/#race" class="mode-link">
+                  <strong>Kayber Typing Studio ↗</strong>
+                  <span>3D keyboard & live typing races</span>
+                </a>
+              </div>
+            </div>
+          </>
+        )}
+      </aside>
     </div>
   </section>
 
@@ -265,6 +356,11 @@ const routes = [
     const hudCount = document.getElementById('hud-count');
     const hudCountLabel = document.getElementById('hud-count-label');
     const hudLevel = document.getElementById('hud-level');
+    const fsScore = document.getElementById('fs-score');
+    const fsHi = document.getElementById('fs-hi');
+    const fsCount = document.getElementById('fs-count');
+    const fsCountLabel = document.getElementById('fs-count-label');
+    const fsLevel = document.getElementById('fs-level');
     const hudBanner = document.getElementById('hud-banner');
 
     const viewBtns = Array.from(document.querySelectorAll('[data-view]'));
@@ -381,12 +477,22 @@ const routes = [
 
     function updateHud(snap) {
       const h = snap.hud;
-      hudScore.textContent = String(h.score || 0).padStart(6, '0');
-      hudHi.textContent = String(h.hi_score || 0).padStart(6, '0');
-      hudCount.textContent = String(h.lines_or_count || 0);
-      hudLevel.textContent = String(h.level || snap.start_level || 1).padStart(2, '0');
-      hudCountLabel.textContent =
+      const scoreStr = String(h.score || 0).padStart(6, '0');
+      const hiStr = String(h.hi_score || 0).padStart(6, '0');
+      const countStr = String(h.lines_or_count || 0);
+      const levelStr = String(h.level || snap.start_level || 1).padStart(2, '0');
+      const countLbl =
         snap.game === 'Racing' ? 'CARS' : snap.game === 'Snake' ? 'APPLES' : 'LINES';
+      hudScore.textContent = scoreStr;
+      hudHi.textContent = hiStr;
+      hudCount.textContent = countStr;
+      hudLevel.textContent = levelStr;
+      hudCountLabel.textContent = countLbl;
+      if (fsScore) fsScore.textContent = scoreStr;
+      if (fsHi) fsHi.textContent = hiStr;
+      if (fsCount) fsCount.textContent = countStr;
+      if (fsLevel) fsLevel.textContent = levelStr;
+      if (fsCountLabel) fsCountLabel.textContent = countLbl;
       const viewKey =
         snap.view_mode === 'Arena3D'
           ? 'arena'
@@ -777,8 +883,11 @@ const routes = [
   .brick-shell {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    width: 100%;
+    height: 100dvh;
+    background: #0c0d10;
     color: #ededef;
+    overflow: hidden;
   }
 
   .brick-shell [hidden] {
@@ -786,26 +895,55 @@ const routes = [
   }
 
   .brick-bar {
+    flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem 1.25rem;
-    padding-bottom: 0.85rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    gap: 0.5rem 1rem;
+    padding: 0.55rem 1rem;
+    background: #111318;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 10;
   }
 
   .brick-title-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.9rem 1.25rem;
+    gap: 0.55rem 0.75rem;
+  }
+
+  .studio-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.76rem;
+    color: #9ba3b4;
+    text-decoration: none;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #161921;
+    transition: border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .studio-home:hover {
+    color: #f4f5f8;
+    border-color: rgba(249, 115, 22, 0.5);
+  }
+
+  .bar-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .brick-title-row h1 {
-    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
     color: #f4f5f8;
     margin: 0;
   }
@@ -813,19 +951,19 @@ const routes = [
   .brick-routes {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 
   .brick-tab {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 500;
     color: #9ba3b4;
     text-decoration: none;
-    padding: 0.32rem 0.68rem;
+    padding: 0.26rem 0.62rem;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.09);
-    background: #14161b;
+    background: #151820;
     transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
   }
 
@@ -845,13 +983,13 @@ const routes = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
 
   .view-seg {
     display: inline-flex;
     padding: 2px;
-    background: #101218;
+    background: #0d0f14;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 7px;
     gap: 2px;
@@ -859,13 +997,13 @@ const routes = [
 
   .b-seg {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 500;
     color: #9ba3b4;
     background: transparent;
     border: 0;
     border-radius: 5px;
-    padding: 0.34rem 0.62rem;
+    padding: 0.28rem 0.56rem;
     cursor: pointer;
     transition: background 0.14s ease, color 0.14s ease;
   }
@@ -887,20 +1025,20 @@ const routes = [
 
   .b-btn {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 500;
     color: #e4e7ee;
     background: #181b22;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 6px;
-    padding: 0.42rem 0.72rem;
+    padding: 0.34rem 0.64rem;
     cursor: pointer;
     transition: border-color 0.14s ease, background 0.14s ease;
   }
 
   .b-btn--sm {
     font-size: 0.72rem;
-    padding: 0.28rem 0.55rem;
+    padding: 0.26rem 0.52rem;
   }
 
   .b-btn--active {
@@ -930,20 +1068,60 @@ const routes = [
     border-color: #fb8532;
   }
 
-  .brick-stage-wrap {
+  /* Full-viewport 3-pane Studio Workspace */
+  .studio-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr) 288px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .brick-shell[data-mp='1'] .studio-main {
+    grid-template-columns: 260px minmax(0, 1fr) 326px;
+  }
+
+  .studio-dock {
     display: flex;
     flex-direction: column;
-    gap: 1.15rem;
+    gap: 0.85rem;
+    padding: 0.9rem;
+    background: #101217;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .studio-dock--left {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .studio-dock--right {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .dock-readouts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .readout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+    padding: 0.62rem 0.72rem;
+    background: #161921;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
   }
 
   .brick-viewport {
     position: relative;
     width: 100%;
-    height: min(76dvh, 740px);
-    min-height: 500px;
+    height: 100%;
+    min-height: 460px;
     background: #0c0d10;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 14px;
     overflow: hidden;
   }
 
@@ -960,15 +1138,20 @@ const routes = [
     border: 0;
   }
 
-  .stage-hud {
+  .stage-fs-hud {
+    display: none;
     position: absolute;
     top: 0.85rem;
     left: 0.9rem;
     z-index: 3;
-    display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
     pointer-events: none;
+  }
+
+  .brick-viewport.is-fullscreen .stage-fs-hud,
+  .brick-viewport:fullscreen .stage-fs-hud {
+    display: flex;
   }
 
   .hud-chip {
@@ -976,10 +1159,10 @@ const routes = [
     flex-direction: column;
     gap: 0.08rem;
     padding: 0.38rem 0.65rem;
-    background: rgba(16, 18, 24, 0.78);
+    background: rgba(16, 18, 24, 0.82);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
     min-width: 68px;
   }
@@ -993,7 +1176,7 @@ const routes = [
     align-items: center;
     gap: 0.4rem;
     padding: 0.32rem 0.45rem;
-    background: rgba(16, 18, 24, 0.82);
+    background: rgba(16, 18, 24, 0.84);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1025,27 +1208,104 @@ const routes = [
     flex-shrink: 0;
   }
 
-  .brick-deck {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-    align-items: start;
+  .panel-kbd {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #87909e;
   }
 
-  .brick-deck > .brick-panel:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  .view-cards,
+  .mode-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
   }
 
-  @media (max-width: 820px) {
+  .view-card,
+  .mode-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.14rem;
+    width: 100%;
+    padding: 0.56rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #161921;
+    color: #ededef;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .view-card:hover,
+  .mode-link:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    background: #1b1f29;
+  }
+
+  .view-card.active {
+    border-color: #f97316;
+    background: rgba(249, 115, 22, 0.12);
+  }
+
+  .view-card strong,
+  .mode-link strong {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #f4f5f8;
+  }
+
+  .view-card.active strong {
+    color: #ff9c52;
+  }
+
+  .view-card span,
+  .mode-link span {
+    font-size: 0.73rem;
+    color: #8f98a8;
+    line-height: 1.35;
+  }
+
+  @media (max-width: 1120px) {
+    .studio-main,
+    .brick-shell[data-mp='1'] .studio-main {
+      grid-template-columns: 236px minmax(0, 1fr) 268px;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .brick-shell {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+    .studio-main,
+    .brick-shell[data-mp='1'] .studio-main {
+      grid-template-columns: 1fr 1fr;
+      height: auto;
+    }
     .brick-viewport {
-      height: min(68dvh, 580px);
-      min-height: 420px;
+      grid-column: 1 / -1;
+      order: -1;
+      height: 68dvh;
+      min-height: 440px;
     }
-    .brick-deck {
+    .studio-dock--left,
+    .studio-dock--right {
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .studio-main,
+    .brick-shell[data-mp='1'] .studio-main {
       grid-template-columns: 1fr;
-    }
-    .brick-deck > .brick-panel:last-child:nth-child(odd) {
-      grid-column: auto;
     }
   }
 
