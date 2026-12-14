@@ -331,11 +331,11 @@ vec3 perturbNormal(vec3 p, vec3 N, int pType, float strength) {
 }
 
 void main() {
-  // Event-horizon eclipse masking when planet orbits behind black hole
+  // Solar photosphere eclipse masking when planet orbits behind the Sun
   float eclipse = 1.0;
   if (uIsBehind > 0.5) {
     float dHole = length(vScreenPx - uHoleCenter);
-    eclipse = smoothstep(uShadowR * 0.94, uShadowR * 1.15, dHole);
+    eclipse = smoothstep(uShadowR * 0.85, uShadowR * 0.96, dHole);
     if (eclipse < 0.005) discard;
   }
 

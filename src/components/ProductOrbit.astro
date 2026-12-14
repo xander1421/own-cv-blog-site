@@ -346,7 +346,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       }
 
       tracksSvg.setAttribute('viewBox', `0 0 ${skyW} ${skyH}`);
-      trackMaskHole.setAttribute('r', (shadowR * 1.24).toFixed(1));
+      trackMaskHole.setAttribute('r', (shadowR * 0.98).toFixed(1));
       sync.resize?.();
     }
 
@@ -493,8 +493,8 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           // Local coordinate of black hole center inside this button's box for pixel-exact circular occlusion
           const localCx = cxSky - px + halfBtn;
           const localCy = cySky - py + halfBtn;
-          const rInner = shadowR * 0.96;
-          const rOuter = shadowR * 1.18;
+          const rInner = shadowR * 0.86;
+          const rOuter = shadowR * 0.99;
           const mask = `radial-gradient(circle at ${localCx.toFixed(1)}px ${localCy.toFixed(1)}px, transparent 0px, transparent ${rInner.toFixed(1)}px, rgba(0,0,0,0.65) ${((rInner + rOuter) * 0.5).toFixed(1)}px, black ${rOuter.toFixed(1)}px)`;
           st.el.style.maskImage = mask;
           st.el.style.webkitMaskImage = mask;
