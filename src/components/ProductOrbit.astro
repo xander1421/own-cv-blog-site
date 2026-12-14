@@ -43,7 +43,34 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
 <section id="orbit" aria-label={title}>
   <div class="sky" role="toolbar" aria-label={title}>
-    <canvas class="dyson-bridges" aria-hidden="true"></canvas>
+    <svg class="tracks" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="orbit-grad-warm" x1="0%" y1="50%" x2="100%" y2="50%">
+          <stop offset="0%" stop-color="#ffaa5c" stop-opacity="0.20" />
+          <stop offset="48%" stop-color="#df614f" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#72bec0" stop-opacity="0.18" />
+        </linearGradient>
+        <linearGradient id="orbit-grad-teal" x1="0%" y1="50%" x2="100%" y2="50%">
+          <stop offset="0%" stop-color="#72bec0" stop-opacity="0.10" />
+          <stop offset="55%" stop-color="#72bec0" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#72bec0" stop-opacity="0.09" />
+        </linearGradient>
+        <radialGradient id="bh-hole-fade">
+          <stop offset="0%" stop-color="black" />
+          <stop offset="82%" stop-color="black" />
+          <stop offset="100%" stop-color="white" />
+        </radialGradient>
+        <mask id="bh-track-mask" maskUnits="userSpaceOnUse" x="-800" y="-800" width="1600" height="1600">
+          <rect x="-800" y="-800" width="1600" height="1600" fill="white" />
+          <circle class="track-mask-hole" cx="0" cy="0" r="96" fill="url(#bh-hole-fade)" />
+        </mask>
+      </defs>
+      <g class="tracks-group" mask="url(#bh-track-mask)">
+        <polygon class="track-el track-0" fill="none" stroke="url(#orbit-grad-teal)" stroke-width="1" />
+        <polygon class="track-el track-1" fill="none" stroke="url(#orbit-grad-warm)" stroke-width="1" />
+        <polygon class="track-el track-2" fill="none" stroke="url(#orbit-grad-teal)" stroke-width="1" stroke-dasharray="3 7" />
+      </g>
+    </svg>
     <canvas class="planets-gl" aria-hidden="true"></canvas>
 
     {products.map((product) => {
@@ -195,13 +222,33 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
 <script>
   import { ScultaPlanetRenderer, type PlanetRenderItem, type ImpactRing } from '../scripts/scultaPlanets';
-  import {
-    DysonBridgesRenderer,
-    projectDysonPoint,
-    DYSON_RING_HEIGHTS,
-    type DysonCamera,
-    type DysonNode,
-  } from '../scripts/dysonBridges';
+
+  interface OrbitCamera {
+    cx: number;
+    cy: number;
+    sinInc: number;
+    cosInc: number;
+    sinRoll: number;
+    cosRoll: number;
+    camD: number;
+    shadowR: number;
+  }
+
+  function projectOrbitPoint(wx: number, wy: number, wz: number, cam: OrbitCamera) {
+    const yTilt = wy * cam.cosInc + wz * cam.sinInc;
+    const zTilt = -wy * cam.sinInc + wz * cam.cosInc;
+    const xRoll = wx * cam.cosRoll - yTilt * cam.sinRoll;
+    const yRoll = wx * cam.sinRoll + yTilt * cam.cosRoll;
+    const persp = cam.camD / Math.max(cam.camD - zTilt, cam.shadowR * 4);
+    return {
+      x: cam.cx + xRoll * persp,
+      y: cam.cy + yRoll * persp,
+      z: zTilt,
+      persp,
+    };
+  }
+
+  const RING_HEIGHTS = [-0.08, 0.0, 0.08];
 
   (() => {
     const hero = document.getElementById('hero') as (HTMLElement & {
@@ -226,7 +273,10 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     const sky = orbit.querySelector<HTMLElement>('.sky')!;
     const bhCanvas = document.getElementById('bh-canvas') as HTMLCanvasElement | null;
-    const bridgesCanvas = orbit.querySelector<HTMLCanvasElement>('.dyson-bridges')!;
+    const tracksSvg = orbit.querySelector<SVGSVGElement>('.tracks')!;
+    const tracksGroup = orbit.querySelector<SVGGElement>('.tracks-group')!;
+    const trackMaskHole = orbit.querySelector<SVGCircleElement>('.track-mask-hole')!;
+    const trackEls = Array.from(orbit.querySelectorAll<SVGPolygonElement>('.track-el'));
     const planetsCanvas = orbit.querySelector<HTMLCanvasElement>('.planets-gl')!;
     const resetBtn = document.getElementById('reset-orbits') as HTMLButtonElement | null;
     const planets = Array.from(orbit.querySelectorAll<HTMLButtonElement>('.planet'));
@@ -234,8 +284,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     const views = Array.from(card.querySelectorAll<HTMLElement>('section'));
     const motionBtn = orbit.querySelector<HTMLButtonElement>('.motion')!;
 
-    // Portal full-viewport quantum bridges (behind planets) + photoreal WebGL2 planets + interactive icon layer
-    document.body.appendChild(bridgesCanvas);
+    // Portal photoreal WebGL2 planets + interactive icon layer so grabbed planets roam across whole page
     document.body.appendChild(planetsCanvas);
     const planetLayer = document.createElement('div');
     planetLayer.className = 'planets-free-layer';
@@ -248,15 +297,13 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     document.body.appendChild(card);
     if (resetBtn) document.body.appendChild(resetBtn);
 
-    const dysonRenderer = new DysonBridgesRenderer(bridgesCanvas);
-
     const sync = (hero.__bhSync ??= {});
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = reducedMotionQuery.matches;
 
-    const RING_FACTORS_DESKTOP = [0.74, 0.88, 1.02];
-    const RING_FACTORS_MOBILE  = [0.74, 0.88, 1.02];
-    // Single phase-locked orbital angular velocity keeps all 6 planets & quantum bridges at exact 60-degree spacing
+    const RING_FACTORS_DESKTOP = [0.82, 0.92, 1.03];
+    const RING_FACTORS_MOBILE  = [0.82, 0.92, 1.02];
+    // Single phase-locked orbital angular velocity keeps all 6 planets at exact 60-degree spacing
     const ORBIT_SPEED = 0.165;
     const BASE_ROLL_RAD = -0.14;
     const TAU = Math.PI * 2;
@@ -507,18 +554,19 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       cyHero = skyRect.top - heroRect.top + cySky;
 
       if (isMobile) {
-        maxRingR = Math.max(104, Math.min(skyW * 0.43 - 14, skyH * 0.41));
-        shadowR = Math.min(maxRingR * 0.35, 48);
+        maxRingR = Math.max(120, Math.min(skyW * 0.46 - 10, skyH * 0.44));
+        shadowR = Math.min(maxRingR * 0.245, 36);
       } else {
-        const rightAvail = Math.max(175, heroRect.width - cxHero - 36);
-        const leftAvail = Math.max(175, cxSky - 16);
-        const horizBound = Math.min(rightAvail, leftAvail + 40);
-        const vertBound = Math.max(170, heroRect.height * 0.42);
-        maxRingR = Math.min(horizBound, vertBound * 1.15, 256);
-        shadowR = Math.max(66, Math.min(maxRingR * 0.34, heroRect.height * 0.135, 88));
+        const rightAvail = Math.max(195, heroRect.width - cxHero - 40);
+        const leftAvail = Math.max(195, cxSky - 8);
+        const horizBound = Math.min(rightAvail, leftAvail + 24);
+        const vertBound = Math.max(190, heroRect.height * 0.45);
+        maxRingR = Math.min(horizBound, vertBound * 1.18, 308);
+        shadowR = Math.max(54, Math.min(maxRingR * 0.23, heroRect.height * 0.106, 68));
       }
 
-      dysonRenderer.resize(vpW, vpH);
+      tracksSvg.setAttribute('viewBox', `${-cxSky} ${-cySky} ${skyW} ${skyH}`);
+      trackMaskHole.setAttribute('r', (shadowR * 1.24).toFixed(1));
       sync.resize?.();
     }
 
@@ -549,8 +597,8 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         if (impacts[i].age >= impacts[i].duration) impacts.splice(i, 1);
       }
 
-      const sunVisible = sunVpY > -shadowR * 1.2 && sunVpY < vpH + shadowR * 1.2;
-      const sunColR = shadowR * 0.86;
+      const sunVisible = sunVpY > -shadowR * 1.3 && sunVpY < vpH + shadowR * 1.3;
+      const sunColR = shadowR * 1.12;
 
       // Integrate free & returning planets + wall bounces + solar bounce
       for (let i = 0; i < planetStates.length; i++) {
@@ -806,45 +854,61 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       const roll = BASE_ROLL_RAD + tiltX * 0.022;
       const cosRoll = Math.cos(roll);
       const sinRoll = Math.sin(roll);
-      const baseInc = 0.44 + tiltY * 0.052 + pauseLift * 0.28;
+      const baseInc = 0.64 + tiltY * 0.052 + pauseLift * 0.22;
       const sinInc = Math.sin(baseInc);
       const cosInc = Math.cos(baseInc);
       const camD = shadowR * 14.0;
 
       const ringFactors = isMobile ? RING_FACTORS_MOBILE : RING_FACTORS_DESKTOP;
-      const dysonCam: DysonCamera = {
+      const orbitCam: OrbitCamera = {
         cx: sunVpX,
         cy: sunVpY,
-        shadowR,
-        maxRingR,
         sinInc,
         cosInc,
         sinRoll,
         cosRoll,
         camD,
-        isMobile,
+        shadowR,
       };
+
+      // Update subtle thin orbital guide ellipses in local sky coordinates
+      if (!offscreen) {
+        const localCam: OrbitCamera = { ...orbitCam, cx: 0, cy: 0 };
+        const SEG = 80;
+        for (let rIdx = 0; rIdx < trackEls.length; rIdx++) {
+          const ringR = maxRingR * ringFactors[rIdx];
+          const ringH = RING_HEIGHTS[rIdx] * shadowR;
+          let pts = '';
+          for (let s = 0; s < SEG; s++) {
+            const a = (s / SEG) * TAU;
+            const pr = projectOrbitPoint(ringR * Math.cos(a), ringH, ringR * Math.sin(a), localCam);
+            pts += `${pr.x.toFixed(1)},${pr.y.toFixed(1)} `;
+          }
+          trackEls[rIdx].setAttribute('points', pts);
+        }
+        tracksGroup.style.opacity = '1';
+      }
 
       const btnSize = isMobile ? 54 : 66;
       const halfBtn = btnSize * 0.5;
-      const baseRadiusPx = isMobile ? 27 : 36;
+      const baseRadiusPx = isMobile ? 26 : 35;
 
       // Advance shared phase-locked orbital angle (wrapped in [0, 2pi) -> zero drift forever)
       const dOrbit = dt * ORBIT_SPEED * orbitSpeedMult + spinStep;
       orbitPhase = (((orbitPhase + dOrbit) % TAU) + TAU) % TAU;
       spinTotal += dOrbit;
 
-      // 1. Update orbital positions for every planet using the EXACT shared 3D projection
+      // 1. Update orbital positions for every planet using exact 3D projection
       for (let i = 0; i < planetStates.length; i++) {
         const st = planetStates[i];
         st.angle = (((st.basePhase + orbitPhase) % TAU) + TAU) % TAU;
 
         const ringR = maxRingR * ringFactors[st.ring];
-        const planetH = DYSON_RING_HEIGHTS[st.ring] * shadowR;
+        const planetH = RING_HEIGHTS[st.ring] * shadowR;
         const xr = ringR * Math.cos(st.angle);
         const zr = ringR * Math.sin(st.angle);
 
-        const proj = projectDysonPoint(xr, planetH, zr, dysonCam);
+        const proj = projectOrbitPoint(xr, planetH, zr, orbitCam);
         const zNorm = proj.z / Math.max(ringR, 1);
 
         const isExpanded = active === i;
@@ -857,37 +921,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
       // 2. Step full-page billiard physics & collisions
       stepPhysics(dt, sunVpX, sunVpY, baseRadiusPx);
-
-      // 2B. Render Futuristic Quantum Planet Bridges & Solar Siphon Conduits behind planets!
-      if (!offscreen) {
-        const bridgeNodes: DysonNode[] = planetStates.map((st, idx) => {
-          const ringR = maxRingR * ringFactors[st.ring];
-          const planetH = DYSON_RING_HEIGHTS[st.ring] * shadowR;
-          const liveX = st.mode === 'orbit' ? st.orbitX : st.x;
-          const liveY = st.mode === 'orbit' ? st.orbitY : st.y;
-          const liveScale = st.mode === 'orbit' ? st.orbitScale : st.scale;
-          return {
-            index: idx,
-            ring: st.ring,
-            angle: st.angle,
-            ringR,
-            planetH,
-            x: liveX,
-            y: liveY,
-            orbitX: st.orbitX,
-            orbitY: st.orbitY,
-            z: st.orbitZ1,
-            persp: liveScale,
-            radiusPx: baseRadiusPx * st.colMult * liveScale,
-            mode: st.mode,
-            highlighted: active === idx || hoveredIdx === idx || st.mode === 'grabbed',
-            tint: st.tint,
-          };
-        });
-        dysonRenderer.render(dysonCam, ringFactors, bridgeNodes, spinTotal, bhTime);
-      } else {
-        dysonRenderer.clear();
-      }
 
       // 3. Apply DOM transforms & build WebGL2 render list in viewport coordinates
       const renderItems: PlanetRenderItem[] = [];
@@ -1404,29 +1437,27 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         const roll = BASE_ROLL_RAD + tiltX * 0.022;
         const cosRoll = Math.cos(roll);
         const sinRoll = Math.sin(roll);
-        const baseInc = 0.44 + tiltY * 0.052 + pauseLift * 0.28;
+        const baseInc = 0.64 + tiltY * 0.052 + pauseLift * 0.22;
         const sinInc = Math.sin(baseInc);
         const cosInc = Math.cos(baseInc);
         const camD = shadowR * 14.0;
         const ringFactors = isMobile ? RING_FACTORS_MOBILE : RING_FACTORS_DESKTOP;
-        const snapCam: DysonCamera = {
+        const snapCam: OrbitCamera = {
           cx: sunX,
           cy: sunY,
-          shadowR,
-          maxRingR,
           sinInc,
           cosInc,
           sinRoll,
           cosRoll,
           camD,
-          isMobile,
+          shadowR,
         };
         const list = planetStates.map((st) => {
           const ringR = maxRingR * ringFactors[st.ring];
-          const planetH = DYSON_RING_HEIGHTS[st.ring] * shadowR;
+          const planetH = RING_HEIGHTS[st.ring] * shadowR;
           const xr = ringR * Math.cos(st.angle);
           const zr = ringR * Math.sin(st.angle);
-          const proj = projectDysonPoint(xr, planetH, zr, snapCam);
+          const proj = projectOrbitPoint(xr, planetH, zr, snapCam);
           return {
             icon: st.icon,
             ring: st.ring,
@@ -1472,7 +1503,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
   #orbit {
     position: relative;
     width: 100%;
-    height: clamp(440px, 60vh, 580px);
+    height: clamp(460px, 64vh, 620px);
     min-width: 0;
     z-index: 3;
   }
@@ -1492,13 +1523,14 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     cursor: grabbing;
   }
 
-  :global(.dyson-bridges) {
-    position: fixed;
+  .tracks {
+    position: absolute;
     inset: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
     pointer-events: none;
-    z-index: 106;
+    z-index: 1;
   }
 
   .planets-gl {

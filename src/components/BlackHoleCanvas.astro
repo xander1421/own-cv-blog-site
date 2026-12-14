@@ -1,12 +1,10 @@
 ---
-// Full-bleed real-time WebGL2 Hero BLAME!-inspired Brutalist Megastructure Cavern
-// & Caged Artificial-Sun Dyson Core (Tsutomu Nihei architectural scale):
-//   - Receding cyclopean brutalist megastructure canyon walls, overhead girder trusses,
-//     vertical anchor spires, and infinite vertical elevator tethers fading into eerie slate mist
-//   - Occasional hairline high-voltage Safeguard arcs flickering across upper trusses
-//   - Colossal vertical monolith anchor pylons plunging above & below the caged artificial Sun
-//   - Heavy asymmetrical brutalist Dyson armor slabs & counter-rotating box-girder gantry rings
-//   - Boiling NASA-SDO molten star core casting harsh warm backlight across dark titanium-concrete
+// Full-bleed real-time WebGL2 Hero Kardashev-II Dyson Sphere & Boiling Star Renderer.
+// Pure analytical 3D ray-traced sphere & rings on clean deep-space starfield (zero BG clutter):
+//   - Boiling convective star core (NASA-SDO plasma contrast, rigid spin, zero drift)
+//   - Inner armored titanium hex-lattice Dyson collector shell (front occlusion + inner sunlit back-face)
+//   - Two counter-rotating inclined Dyson Swarm segmented collector rings
+//   - Clean #131418 deep-space starfield, ACES filmic tone mapping, and 1-LSB IGN dithering
 ---
 <canvas class="bh-canvas" id="bh-canvas" aria-hidden="true"></canvas>
 
@@ -48,13 +46,6 @@ const vec3 BG_SRGB = vec3(19.0 / 255.0, 20.0 / 255.0, 24.0 / 255.0);
 const float TAU = 6.28318530718;
 const float PI  = 3.14159265359;
 
-float hash11(float p) {
-  p = fract(p * 0.1031);
-  p *= p + 33.33;
-  p *= p + p;
-  return fract(p);
-}
-
 float hash21(vec2 p) {
   p = fract(p * vec2(234.34, 435.345));
   p += dot(p, p + 34.23);
@@ -65,6 +56,12 @@ float hash31(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.yzx + 33.33);
   return fract((p.x + p.y) * p.z);
+}
+
+vec3 hash33(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
 }
 
 float noise2(vec2 p) {
@@ -133,173 +130,49 @@ vec2 intersectSphere(vec3 ro, vec3 rd, float r) {
   return vec2(-b - h, -b + h);
 }
 
-// ============================================================================
-// PART 1: COLOSSAL BLAME! BRUTALIST MEGASTRUCTURE CAVERN SDF (TSUTOMU NIHEI)
-// ============================================================================
-float sdBox(vec3 p, vec3 b) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+float hexDist(vec2 p) {
+  p = abs(p);
+  return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x);
 }
 
-float mapMegastructure(vec3 p) {
-  // Colossal 100km-scale BLAME! megastructure chasm walls receding into the infinite void
-  float zCell = floor(p.z / 7.2);
-  float wallShift = (hash11(zCell * 1.7 + 3.1) - 0.5) * 1.6;
-  float wallDist = 10.4 + wallShift - abs(p.x);
-
-  // Towering cyclopean concrete buttress ribs along distant chasm walls
-  vec3 qRib = vec3(abs(p.x) - 9.4, p.y, mod(p.z + 3.6, 7.2) - 3.6);
-  float rib = sdBox(qRib, vec3(0.85, 16.0, 0.72));
-
-  // Deep recessed horizontal transit trenches etched into the megastructure walls
-  float yLedge = abs(mod(p.y + 1.9, 3.8) - 1.9);
-  float wallRecess = smoothstep(0.22, 0.30, yLedge);
-  wallDist += (1.0 - wallRecess) * 0.45;
-  float d = min(wallDist, rib);
-
-  // Colossal high overhead brutalist girder ceiling deck (p.y > 5.8) — monumental scale!
-  float ceilDeck = 6.6 - p.y;
-  vec3 qBeamZ = vec3(p.x, p.y - 5.95, mod(p.z + 2.1, 4.2) - 2.1);
-  vec3 qBeamX = vec3(mod(p.x + 2.4, 4.8) - 2.4, p.y - 5.75, p.z);
-  float truss = min(sdBox(qBeamZ, vec3(18.0, 0.44, 0.34)), sdBox(qBeamX, vec3(0.32, 0.54, 60.0)));
-  d = min(d, min(ceilDeck, truss));
-
-  // Massive distant megastructure monolith spires hanging/rising inside the misty abyss (z < -8.0)
-  if (p.z < -7.5) {
-    vec2 cellId = floor(p.xz / vec2(5.2, 5.8));
-    float hRnd = hash21(cellId + vec2(17.3, 9.1));
-    if (hRnd > 0.42) {
-      vec2 localXZ = mod(p.xz, vec2(5.2, 5.8)) - vec2(2.6, 2.9);
-      float wX = 0.28 + 0.42 * hash21(cellId + vec2(3.7, 1.9));
-      float wZ = 0.28 + 0.42 * hash21(cellId + vec2(8.1, 4.3));
-      float clearCore = smoothstep(1.6, 4.0, abs(p.x));
-      if (clearCore > 0.35 || p.z < -17.0) {
-        float spire = sdBox(vec3(localXZ.x, p.y, localXZ.y), vec3(wX, 20.0, wZ));
-        vec3 qStep = vec3(localXZ.x, mod(p.y + 1.8, 3.6) - 1.8, localXZ.y);
-        float ledge = sdBox(qStep, vec3(wX * 1.7, 0.18, wZ * 1.5));
-        d = min(d, min(spire, ledge));
-      }
-    }
-  }
-
-  // Deep cavernous industrial cross-girders spanning the far abyss (z < -11)
-  if (p.z < -11.0) {
-    float gId = floor(p.z / 8.5);
-    float gy = (hash11(gId * 2.3 + 5.1) - 0.5) * 6.4;
-    vec3 qCross = vec3(p.x, p.y - gy, mod(p.z, 8.5) - 4.25);
-    float crossGirder = sdBox(qCross, vec3(14.0, 0.28, 0.38));
-    d = min(d, crossGirder);
-  }
-
-  return d;
+vec4 hexCoords(vec2 uv) {
+  vec2 r = vec2(1.0, 1.7320508);
+  vec2 h = r * 0.5;
+  vec2 a = mod(uv, r) - h;
+  vec2 b = mod(uv - h, r) - h;
+  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+  float edgeDist = 0.5 - hexDist(gv);
+  vec2 id = uv - gv;
+  return vec4(gv.x, gv.y, edgeDist, hash21(id));
 }
 
-vec3 calcMegaNormal(vec3 p) {
-  vec2 e = vec2(0.035, -0.035);
-  return normalize(
-    e.xyy * mapMegastructure(p + e.xyy) +
-    e.yyx * mapMegastructure(p + e.yyx) +
-    e.yxy * mapMegastructure(p + e.yxy) +
-    e.xxx * mapMegastructure(p + e.xxx)
-  );
+// Clean pinpoint deep-space starfield with bounded twinkle phase (zero walls or busy backdrop)
+vec3 sampleStarLayer(vec3 dir, float scale, float threshold, float tMod) {
+  vec3 p = dir * scale;
+  vec3 id = floor(p);
+  vec3 f = fract(p) - 0.5;
+  vec3 rnd = hash33(id);
+  if (rnd.x < threshold) return vec3(0.0);
+
+  vec3 diff = f - (rnd - 0.5) * 0.44;
+  float d2 = dot(diff, diff);
+  float core = exp(-d2 * 260.0);
+  float halo = exp(-d2 * 48.0) * 0.08;
+  float twinkle = 0.78 + 0.22 * sin(tMod * (1.0 + floor(rnd.y * 3.0)) + rnd.z * TAU);
+  float mag = pow(fract(rnd.x * 23.17), 2.4) * (0.28 + 0.78 * rnd.z);
+  vec3 tint = mix(vec3(0.76, 0.90, 1.00), vec3(1.00, 0.88, 0.74), smoothstep(0.32, 0.85, rnd.y));
+  return tint * (core + halo) * mag * twinkle;
 }
 
-// Nihei brutalist architectural ink-seam & micro-scale panel detail (makes walls feel kilometers tall!)
-float megaPanelLines(vec3 p) {
-  vec3 g1 = abs(fract(p * vec3(0.55, 0.60, 0.38)) - 0.5);
-  float seam1 = smoothstep(0.468, 0.496, max(g1.x, max(g1.y, g1.z)));
-  vec3 g2 = abs(fract(p * vec3(2.8, 2.4, 2.0)) - 0.5);
-  float seam2 = smoothstep(0.472, 0.498, max(g2.x, max(g2.y, g2.z)));
-  return clamp(seam1 * 0.90 + seam2 * 0.42, 0.0, 1.0);
+vec3 sampleBackground(vec2 screenP, float time) {
+  vec2 parallax = uTilt * 0.014;
+  vec3 starDir = normalize(vec3(screenP * 0.18 + parallax, -1.0));
+  float tMod = mod(time * 0.82, TAU);
+  return sampleStarLayer(starDir, 56.0, 0.942, tMod) * 0.80
+       + sampleStarLayer(starDir, 114.0, 0.955, tMod) * 0.38;
 }
 
-// Render the receding BLAME! Megastructure Cavern + vertical abyss cables + Safeguard arcs
-vec3 renderBlameCavern(vec2 screenP, float time) {
-  vec3 ro = vec3(uTilt.x * 0.55, uTilt.y * 0.32 + 0.12, 3.2);
-  vec3 rd = normalize(vec3(screenP.x * 0.36 - uTilt.x * 0.04, screenP.y * 0.36 - uTilt.y * 0.03, -1.0));
-
-  // Stark cold Nihei monochrome mist (deep abyss charcoal -> eerie pale steel-slate chasm fog)
-  float chasmGlow = exp(-dot(screenP * vec2(0.24, 0.28), screenP * vec2(0.24, 0.28)));
-  vec3 mistCol = mix(vec3(0.018, 0.020, 0.026), vec3(0.072, 0.080, 0.096), chasmGlow * 0.88);
-  // Drifting misty cloud banks deep in the megastructure cavern (Panel 3!)
-  float cloud = fbm3(screenP * vec2(0.46, 0.90) + vec2(time * 0.022, -time * 0.006));
-  mistCol += vec3(0.036, 0.042, 0.052) * smoothstep(0.44, 0.84, cloud) * chasmGlow;
-
-  float t = 1.6;
-  bool hit = false;
-  for (int i = 0; i < 38; i++) {
-    vec3 p = ro + rd * t;
-    float d = mapMegastructure(p);
-    if (d < 0.028) {
-      hit = true;
-      break;
-    }
-    if (t > 46.0) break;
-    t += d * 0.92;
-  }
-
-  vec3 col = mistCol;
-  if (hit) {
-    vec3 p = ro + rd * t;
-    vec3 N = calcMegaNormal(p);
-    vec3 toSun = vec3(0.0, 0.0, -2.5) - p;
-    float sunDist = length(toSun);
-    vec3 Lsun = toSun / max(sunDist, 0.001);
-    float diffSun = max(dot(N, Lsun), 0.0);
-    float attenSun = 1.0 / (1.0 + 0.042 * sunDist * sunDist);
-    float diffSky = 0.5 + 0.5 * N.y;
-
-    float seams = megaPanelLines(p);
-    float grime = fbm3(p.zy * 0.95 + vec2(p.x * 0.45, 0.0));
-    // Cold stark Nihei monochrome concrete-titanium palette (never warm beige!)
-    vec3 concrete = mix(vec3(0.042, 0.047, 0.056), vec3(0.118, 0.128, 0.145), grime * 0.65);
-    concrete *= (1.0 - seams * 0.78);
-
-    float fres = pow(1.0 - max(dot(N, -rd), 0.0), 3.0);
-    vec3 lit = concrete * (0.14 + 0.26 * diffSky)
-             + concrete * vec3(1.18, 0.82, 0.54) * diffSun * attenSun * 1.45
-             + vec3(0.56, 0.64, 0.78) * fres * 0.20 * (1.0 - seams * 0.5);
-
-    // Tiny micro-scale distant architectural indicator slits (kilometer-scale detail, never blocky!)
-    vec2 microCell = floor(p.yz * vec2(7.5, 14.0));
-    vec2 microUv = fract(p.yz * vec2(7.5, 14.0)) - 0.5;
-    float slitOn = step(0.992, hash21(microCell + floor(p.x * 2.0)));
-    float slitShape = smoothstep(0.32, 0.18, abs(microUv.x)) * smoothstep(0.18, 0.06, abs(microUv.y));
-    lit += vec3(1.25, 0.42, 0.18) * slitOn * slitShape * (1.0 - seams);
-
-    float fog = 1.0 - exp(-t * 0.062);
-    col = mix(lit, mistCol, clamp(fog, 0.0, 0.97));
-  }
-
-  // Infinite hairline vertical elevator tethers plunging through the misty chasm (Panel 3!)
-  for (int c = 0; c < 6; c++) {
-    float fi = float(c);
-    float cxPos = (hash11(fi * 7.13 + 1.9) - 0.5) * 6.8;
-    // Keep away from the exact Sun center so core stays clean
-    if (abs(cxPos) < 1.35) cxPos += sign(cxPos + 0.001) * 1.45;
-    float dx = abs(screenP.x - cxPos - uTilt.x * (0.04 + fi * 0.012));
-    float cable = smoothstep(0.014, 0.003, dx);
-    col = mix(col, vec3(0.015, 0.017, 0.022), cable * 0.55);
-  }
-
-  // Occasional subtle jagged Safeguard high-voltage arc flickering near upper trusses (Panel 4!)
-  float arcPeriod = floor(time * 0.55);
-  float arcPhase = fract(time * 0.55);
-  float arcActive = step(0.84, hash11(arcPeriod * 13.7)) * smoothstep(0.0, 0.04, arcPhase) * (1.0 - smoothstep(0.08, 0.22, arcPhase));
-  if (arcActive > 0.01 && screenP.y > 0.85 && screenP.y < 2.6) {
-    float arcX = (hash11(arcPeriod * 3.1) - 0.5) * 3.2;
-    float jag = (noise2(vec2(screenP.y * 9.5, arcPeriod * 5.0 + time * 18.0)) - 0.5) * 0.24;
-    float dArc = abs(screenP.x - arcX - jag);
-    float bolt = exp(-dArc * dArc * 2800.0) + exp(-dArc * dArc * 160.0) * 0.25;
-    col += vec3(0.88, 0.94, 1.00) * bolt * arcActive * 1.15;
-  }
-
-  return col;
-}
-
-// ============================================================================
-// PART 2: BRUTALIST BLAME! DYSON MEGASTRUCTURE SHELL + BOILING ARTIFICIAL SUN
-// ============================================================================
+// Cyclic boiling solar plasma granulation (zero latitude shear forever)
 vec2 sampleSolarBoiling(vec3 rotN, float time) {
   const float CYCLE = 18.0;
   float p0 = fract(time / CYCLE);
@@ -321,143 +194,95 @@ vec2 sampleSolarBoiling(vec3 rotN, float time) {
   return vec2(gran0 * w0 + gran1 * w1, micro0 * w0 + micro1 * w1);
 }
 
-// Evaluate heavy asymmetrical brutalist BLAME! Dyson armor slabs & box-girder rings
-vec4 evalBrutalistDyson(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer, float time, bool isInner) {
+// Evaluate futuristic PBR Dyson Shell surface at local normalized point on sphere.
+vec4 evalDysonShell(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer, float time, bool isInner) {
   vec3 lp = normalize(toLocal * worldPos);
   float lat = asin(clamp(lp.y, -1.0, 1.0));
   float lon = atan(lp.z, lp.x);
   float NoV = abs(dot(worldN, V));
-  float fres = pow(1.0 - NoV, 2.8);
+  float fres = pow(1.0 - NoV, 3.0);
 
-  vec3 L_key = normalize(vec3(-0.42, 0.78, 0.46));
+  vec3 L_key = normalize(vec3(-0.45, 0.72, 0.52));
   vec3 H = normalize(L_key + V);
-  float spec = pow(max(dot(isInner ? -worldN : worldN, H), 0.0), 28.0);
+  float spec = pow(max(dot(isInner ? -worldN : worldN, H), 0.0), 36.0);
 
   if (layer == 0) {
-    // LAYER 0 (R=1.15): COLOSSAL ASYMMETRICAL BRUTALIST ARMOR SLABS CAGING THE STAR
+    // LAYER 0 (R=1.16): PRIMARY EQUATORIAL TITANIUM HEX-LATTICE DYSON COLLECTOR SHELL
     float absLat = abs(lat);
-    if (absLat > 0.78) return vec4(0.0);
+    if (absLat > 0.56) return vec4(0.0);
 
-    // Irregular brutalist megastructure plate subdivisions (longitude + latitude grid)
-    float colIdx = floor((lon + PI) / TAU * 14.0);
-    float colU = fract((lon + PI) / TAU * 14.0);
-    float rowIdx = floor((lat + 1.0) * 4.5);
-    float rowV = fract((lat + 1.0) * 4.5);
-    float cellRnd = hash21(vec2(colIdx, rowIdx));
+    float rimRail = smoothstep(0.41, 0.43, absLat) * (1.0 - smoothstep(0.535, 0.555, absLat));
+    float subGroove = smoothstep(0.465, 0.472, absLat) * (1.0 - smoothstep(0.495, 0.502, absLat));
 
-    // Equatorial molten light chasm: keep a jagged brutalist gap near equator so blinding star blasts through!
-    float gapHalf = 0.14 + 0.10 * hash11(colIdx * 3.7 + 1.2);
-    float isCanyon = 1.0 - smoothstep(gapHalf - 0.02, gapHalf + 0.02, absLat);
+    vec2 hexUv = vec2(lon / TAU * 24.0, lat / PI * 14.0);
+    vec4 hx = hexCoords(hexUv);
+    float inGridZone = 1.0 - smoothstep(0.40, 0.43, absLat);
+    float isPanel = step(0.68, hx.w);
+    float strut = (1.0 - smoothstep(0.065, 0.095, hx.z)) * inGridZone;
+    float panelMask = isPanel * (1.0 - smoothstep(0.015, 0.035, hx.z)) * inGridZone;
+    float solid = clamp(max(rimRail, max(strut, panelMask)), 0.0, 1.0);
+    if (solid < 0.01) return vec4(0.0);
 
-    // Heavy structural vertical girder ribs bridging across the solar canyon
-    float girder = smoothstep(0.075, 0.045, abs(colU - 0.5)) * step(0.45, hash11(colIdx * 5.3));
+    float busPulse = 0.65 + 0.35 * sin(lon * 6.0 - time * 2.6);
+    float nodeGlow = smoothstep(0.09, 0.02, abs(hx.z - 0.075)) * isPanel * inGridZone;
+    float rimCyan = subGroove * (0.55 + 0.45 * sin(lon * 12.0 + time * 2.2));
 
-    // Upper & lower brutalist megastructure armor plates with recessed expansion joints & carved vent windows
-    float joint = smoothstep(0.035, 0.065, colU) * (1.0 - smoothstep(0.935, 0.965, colU))
-                * smoothstep(0.045, 0.085, rowV) * (1.0 - smoothstep(0.915, 0.955, rowV));
-    float armorSlab = (1.0 - isCanyon) * step(0.24, cellRnd);
-    // Horizontal collar ring rails locking the slabs together
-    float collarRail = smoothstep(0.66, 0.69, absLat) * (1.0 - smoothstep(0.75, 0.78, absLat));
-
-    float solid = clamp(max(collarRail, max(girder, armorSlab * (0.28 + 0.72 * joint))), 0.0, 1.0);
-    if (solid < 0.02) return vec4(0.0);
-
-    // Micro-etched brutalist steel concrete seams
-    float subGrid = smoothstep(0.46, 0.495, max(abs(fract(colU * 4.0) - 0.5), abs(fract(rowV * 3.0) - 0.5)));
-    float edgeGap = (1.0 - joint) * armorSlab + smoothstep(gapHalf + 0.05, gapHalf, absLat) * armorSlab;
-
-    // Sparse industrial amber-red Safeguard beacon slits on heavy blocks
-    float beacon = step(0.90, cellRnd) * smoothstep(0.07, 0.02, abs(colU - 0.5)) * smoothstep(0.08, 0.02, abs(rowV - 0.5)) * armorSlab;
-
-    vec3 col;
+    vec3 armorCol;
     if (isInner) {
-      // Concave inner megastructure walls illuminated violently by the trapped Sun!
-      col = vec3(0.22, 0.14, 0.10) + vec3(1.45, 0.62, 0.16) * (0.55 + 0.45 * NoV) * (1.0 - subGrid * 0.5);
+      armorCol = vec3(0.24, 0.14, 0.08) + vec3(1.15, 0.54, 0.14) * (0.55 + 0.35 * NoV);
+      armorCol += vec3(0.18, 0.82, 0.96) * rimCyan * 0.9;
     } else {
-      // Ink-dark Nihei brutalist titanium-concrete exterior with razor white-steel edges & molten seam bleed!
-      vec3 darkConcrete = mix(vec3(0.018, 0.021, 0.027), vec3(0.092, 0.102, 0.118), 0.32 + spec * 1.4);
-      darkConcrete *= (1.0 - subGrid * 0.65);
-      vec3 steelRim = vec3(0.62, 0.68, 0.78) * (fres * 0.48 + spec * 0.52);
-      vec3 moltenBleed = vec3(1.65, 0.58, 0.12) * (edgeGap * 0.58 + fres * 0.35);
-      vec3 warnLight = vec3(1.55, 0.28, 0.12) * beacon * (0.75 + 0.25 * sin(time * 3.5 + colIdx));
-      col = darkConcrete + steelRim + moltenBleed + warnLight;
+      vec3 titanium = mix(vec3(0.022, 0.028, 0.038), vec3(0.095, 0.125, 0.168), 0.25 + spec * 1.5);
+      float edgeHeat = smoothstep(0.11, 0.035, hx.z) * inGridZone * (1.0 - isPanel * 0.92);
+      vec3 solarEdge = vec3(1.60, 0.58, 0.12) * (edgeHeat * 0.78 + fres * 0.42);
+      vec3 cyanTech = vec3(0.18, 0.90, 1.00) * (rimCyan * 1.45 + nodeGlow * 0.95 * busPulse + fres * 0.34);
+      armorCol = titanium + vec3(0.62, 0.78, 0.96) * spec * 0.62 + solarEdge + cyanTech;
     }
-    return vec4(col, solid);
+    return vec4(armorCol, solid);
   }
 
   if (layer == 1) {
-    // LAYER 1 (R=1.38): HEAVY INDUSTRIAL BOX-GIRDER TRANSIT RING (18 SEGMENTED BLOCKS)
+    // LAYER 1 (R=1.38): INCLINED DYSON SWARM SEGMENTED COLLECTOR RING (24 MIRROR ARRAYS)
     float absLat = abs(lat);
-    if (absLat > 0.125) return vec4(0.0);
+    if (absLat > 0.145) return vec4(0.0);
 
-    float segU = fract((lon + PI) / TAU * 18.0);
-    float segId = floor((lon + PI) / TAU * 18.0);
-    float block = smoothstep(0.05, 0.09, segU) * (1.0 - smoothstep(0.91, 0.95, segU)) * (1.0 - smoothstep(0.075, 0.095, absLat));
-    float twinSpine = smoothstep(0.085, 0.095, absLat) * (1.0 - smoothstep(0.112, 0.122, absLat));
-    float alpha = clamp(max(twinSpine, block), 0.0, 1.0);
+    float segAngle = fract(lon / TAU * 24.0);
+    float gap = smoothstep(0.05, 0.09, segAngle) * (1.0 - smoothstep(0.91, 0.95, segAngle));
+    float twinRail = smoothstep(0.095, 0.105, absLat) * (1.0 - smoothstep(0.128, 0.140, absLat));
+    float panel = (1.0 - smoothstep(0.072, 0.085, absLat)) * gap;
+    float alpha = clamp(max(twinRail * 0.92, panel), 0.0, 1.0);
     if (alpha < 0.01) return vec4(0.0);
 
-    float rib = smoothstep(0.42, 0.49, abs(fract(segU * 3.0) - 0.5));
-    float warn = step(0.82, hash11(segId * 4.7)) * smoothstep(0.12, 0.03, abs(segU - 0.5)) * (1.0 - smoothstep(0.02, 0.04, absLat));
+    float cellId = floor(lon / TAU * 24.0);
+    float pulse = 0.5 + 0.5 * sin(cellId * 1.7 - time * 3.2);
+    float plasmaSlit = (1.0 - gap) * (1.0 - smoothstep(0.05, 0.08, absLat));
     vec3 col;
     if (isInner) {
-      col = vec3(1.15, 0.52, 0.16) * 0.65 * (1.0 - rib * 0.4);
+      col = vec3(0.95, 0.52, 0.18) * 0.65 + vec3(0.22, 0.92, 1.00) * (twinRail * 0.85 + pulse * 0.35);
     } else {
-      vec3 steel = mix(vec3(0.024, 0.028, 0.036), vec3(0.14, 0.155, 0.18), spec * 1.4 + fres * 0.55) * (1.0 - rib * 0.55);
-      vec3 edgeRim = vec3(0.75, 0.80, 0.88) * (twinSpine * 0.35 + fres * 0.45);
-      col = steel + edgeRim + vec3(1.45, 0.42, 0.12) * warn * 1.25;
+      vec3 hull = mix(vec3(0.055, 0.070, 0.095), vec3(0.16, 0.22, 0.29), spec * 1.6 + fres * 0.4);
+      vec3 cyanEdge = vec3(0.22, 0.92, 1.00) * (twinRail * (0.65 + 0.55 * pulse) + fres * 0.55);
+      vec3 warmCore = vec3(1.40, 0.65, 0.20) * (panel * (1.0 - smoothstep(0.02, 0.06, absLat)) * 0.28 + plasmaSlit);
+      col = hull + cyanEdge + warmCore;
     }
     return vec4(col, alpha);
   }
 
-  // LAYER 2 (R=1.60): OUTER COUNTER-ROTATING MEGASTRUCTURE CABLE-TRUSS GANTRY RING
+  // LAYER 2 (R=1.56): OUTER COUNTER-ROTATING HARMONIC CONTAINMENT RING + 12 RELAY BEACONS
   float absLat = abs(lat);
-  if (absLat > 0.068) return vec4(0.0);
+  if (absLat > 0.075) return vec4(0.0);
 
-  float rail = 1.0 - smoothstep(0.020, 0.034, absLat);
-  float pylonPhase = fract((lon + PI) / TAU * 10.0 + 0.5) - 0.5;
-  float pylon = smoothstep(0.10, 0.03, abs(pylonPhase)) * (1.0 - smoothstep(0.048, 0.064, absLat));
-  float alpha = clamp(max(rail * 0.90, pylon), 0.0, 1.0);
+  float mainBeam = 1.0 - smoothstep(0.028, 0.044, absLat);
+  float beaconPhase = fract(lon / TAU * 12.0 + 0.5) - 0.5;
+  float beacon = smoothstep(0.11, 0.03, abs(beaconPhase)) * (1.0 - smoothstep(0.052, 0.070, absLat));
+  float alpha = clamp(max(mainBeam * 0.88, beacon), 0.0, 1.0);
   if (alpha < 0.01) return vec4(0.0);
 
-  vec3 steel = mix(vec3(0.026, 0.030, 0.038), vec3(0.18, 0.20, 0.23), spec * 1.3 + fres * 0.65);
-  vec3 edge = vec3(0.78, 0.84, 0.92) * (fres * 0.38 + pylon * 0.28);
-  vec3 amberNode = vec3(1.45, 0.72, 0.22) * pylon * smoothstep(0.04, 0.01, abs(pylonPhase)) * 0.85;
-  return vec4(steel + edge + amberNode, alpha);
-}
-
-// Colossal vertical BLAME! Megastructure anchor shaft plunging through North & South poles
-vec4 evalPolarMonolithShaft(vec2 pSun, mat3 baseTilts, float sunR) {
-  vec3 axisDir = normalize(transpose(baseTilts) * vec3(0.0, 1.0, 0.0));
-  vec2 ax = normalize(axisDir.xy);
-  vec2 perp = vec2(-ax.y, ax.x);
-  float along = dot(pSun, ax);
-  float across = dot(pSun, perp);
-
-  // Only outside the central star sphere, plunging all the way up & down into the abyss
-  float outMask = smoothstep(sunR * 1.05, sunR * 1.18, abs(along));
-  if (outMask < 0.01) return vec4(0.0);
-
-  // Main stepped brutalist pylon body + flanked vertical tension guide cables
-  float stepW = 0.145 + 0.035 * step(0.5, fract(abs(along) * 1.1));
-  float shaftMask = 1.0 - smoothstep(stepW - 0.012, stepW + 0.012, abs(across));
-  float cableL = 1.0 - smoothstep(0.008, 0.016, abs(across - (stepW + 0.075)));
-  float cableR = 1.0 - smoothstep(0.008, 0.016, abs(across + (stepW + 0.075)));
-  float alpha = clamp(max(shaftMask, max(cableL, cableR) * 0.75), 0.0, 1.0) * outMask;
-  if (alpha < 0.01) return vec4(0.0);
-
-  // Cylindrical-box shading + horizontal concrete expansion seams + warm solar bounce near core
-  float sideShade = clamp(across / max(stepW, 0.01), -1.0, 1.0);
-  float seamY = smoothstep(0.44, 0.49, abs(fract(along * 3.8) - 0.5));
-  float solarBounce = exp(-max(abs(along) - sunR * 1.1, 0.0) * 1.35);
-  vec3 concrete = mix(vec3(0.016, 0.019, 0.025), vec3(0.11, 0.125, 0.145), smoothstep(-0.8, 0.9, -sideShade));
-  concrete *= (1.0 - seamY * 0.75);
-  // Crisp sunlit rim along left edge + golden under-bounce near star
-  float rim = smoothstep(0.65, 0.98, abs(sideShade));
-  vec3 col = concrete + vec3(0.55, 0.62, 0.72) * rim * 0.38 + vec3(1.45, 0.62, 0.16) * solarBounce * 0.55;
-  // Fade smoothly into upper & lower chasm mist far from the core
-  float distFade = exp(-max(abs(along) - 1.5, 0.0) * 0.24);
-  return vec4(col, alpha * distFade);
+  float sweep = 0.5 + 0.5 * sin(lon * 3.0 + time * 3.8);
+  vec3 hull = vec3(0.06, 0.08, 0.11) + vec3(0.45, 0.72, 0.92) * spec * 0.8;
+  vec3 glow = mix(vec3(0.18, 0.88, 1.00), vec3(1.00, 0.72, 0.30), beacon * 0.55)
+            * (beacon * 1.45 + mainBeam * (0.35 + 0.50 * sweep) + fres * 0.45);
+  return vec4(hull + glow, alpha);
 }
 
 vec3 compositeLayer(vec3 dst, vec4 src) {
@@ -472,53 +297,48 @@ void main() {
   float rSun = length(pSun);
 
   vec2 screenP = (gl_FragCoord.xy - centerPx) / max(uScale, 1.0);
-
-  // 1. Colossal receding BLAME! Megastructure Cavern backdrop
-  vec3 col = renderBlameCavern(screenP, uTime);
+  vec3 col = sampleBackground(screenP, uTime) + pow(BG_SRGB, vec3(2.2));
 
   const float CAM_D = 7.2;
   vec3 ro = vec3(0.0, 0.0, CAM_D);
   vec3 rd = normalize(vec3(pSun, -CAM_D));
   vec3 V = -rd;
 
-  float spinSun = mod(uTime * 0.12 + uSpin * 0.25, TAU);
-  float spinS0  = mod(uTime * 0.11 + uSpin * 0.55, TAU);
-  float spinS1  = mod(-uTime * 0.20 - uSpin * 0.85, TAU);
-  float spinS2  = mod(uTime * 0.26 + uSpin * 1.10, TAU);
+  float spinSun = mod(uTime * 0.13 + uSpin * 0.25, TAU);
+  float spinS0  = mod(uTime * 0.18 + uSpin * 0.65, TAU);
+  float spinS1  = mod(-uTime * 0.28 - uSpin * 0.90, TAU);
+  float spinS2  = mod(uTime * 0.34 + uSpin * 1.15, TAU);
 
-  mat3 baseTilts = rotX3(0.30 + uTilt.y * 0.08) * rotZ3(-0.16 + uTilt.x * 0.05);
+  mat3 baseTilts = rotX3(0.32 + uTilt.y * 0.09) * rotZ3(-0.18 + uTilt.x * 0.06);
   mat3 matL0 = rotY3(spinS0) * baseTilts;
-  mat3 matL1 = rotY3(spinS1) * rotX3(-0.58 + uTilt.y * 0.07) * rotZ3(0.44 + uTilt.x * 0.05);
-  mat3 matL2 = rotY3(spinS2) * rotX3(0.55 + uTilt.y * 0.06) * rotZ3(-0.52 + uTilt.x * 0.05);
+  mat3 matL1 = rotY3(spinS1) * rotX3(-0.62 + uTilt.y * 0.08) * rotZ3(0.46 + uTilt.x * 0.06);
+  mat3 matL2 = rotY3(spinS2) * rotX3(0.58 + uTilt.y * 0.07) * rotZ3(-0.56 + uTilt.x * 0.05);
 
   const float R_SUN = 0.90;
   const float R_L0  = 1.16;
   const float R_L1  = 1.38;
-  const float R_L2  = 1.58;
+  const float R_L2  = 1.56;
 
   vec2 hitSun = intersectSphere(ro, rd, R_SUN);
   vec2 hit0   = intersectSphere(ro, rd, R_L0);
   vec2 hit1   = intersectSphere(ro, rd, R_L1);
   vec2 hit2   = intersectSphere(ro, rd, R_L2);
 
-  // 2. Polar Monolith Anchor Shafts plunging into upper ceiling & lower void
-  col = compositeLayer(col, evalPolarMonolithShaft(pSun, baseTilts, R_SUN));
-
-  // 3. Far-side Brutalist Dyson Megastructure shells (backlit inner walls behind Star)
+  // 1. Far-side Dyson shells (physically behind the boiling Sun)
   if (hit2.y > 0.0 && (hitSun.x < 0.0 || hit2.y < hitSun.x)) {
     vec3 p = ro + rd * hit2.y;
-    col = compositeLayer(col, evalBrutalistDyson(p, normalize(p), V, matL2, 2, uTime, true));
+    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, true));
   }
   if (hit1.y > 0.0 && (hitSun.x < 0.0 || hit1.y < hitSun.x)) {
     vec3 p = ro + rd * hit1.y;
-    col = compositeLayer(col, evalBrutalistDyson(p, normalize(p), V, matL1, 1, uTime, true));
+    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, true));
   }
   if (hit0.y > 0.0 && (hitSun.x < 0.0 || hit0.y < hitSun.x)) {
     vec3 p = ro + rd * hit0.y;
-    col = compositeLayer(col, evalBrutalistDyson(p, normalize(p), V, matL0, 0, uTime, true));
+    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, true));
   }
 
-  // 4. Trapped Boiling Artificial Star Core (blazing molten orange-gold inside brutalist cage)
+  // 2. Blazing boiling convective Star core
   float sunOpaque = 0.0;
   if (hitSun.x > 0.0) {
     vec3 p = ro + rd * hitSun.x;
@@ -540,51 +360,56 @@ void main() {
     float heat = clamp(limb * 0.66 + cellContrast * 0.44 + flare * 0.28 - sunspot * 0.64, 0.0, 1.25);
 
     vec3 colChrom  = vec3(0.68, 0.09, 0.02);
-    vec3 colOrange = vec3(1.44, 0.38, 0.04);
-    vec3 colGold   = vec3(2.05, 1.06, 0.20);
-    vec3 colCore   = vec3(2.50, 2.08, 1.28);
+    vec3 colOrange = vec3(1.42, 0.36, 0.04);
+    vec3 colGold   = vec3(2.00, 1.02, 0.18);
+    vec3 colCore   = vec3(2.48, 2.04, 1.24);
 
     vec3 surfCol = mix(colChrom, colOrange, smoothstep(0.06, 0.38, heat));
     surfCol = mix(surfCol, colGold, smoothstep(0.36, 0.74, heat));
     surfCol = mix(surfCol, colCore, smoothstep(0.74, 1.14, heat));
-    surfCol += vec3(1.85, 0.44, 0.06) * pow(1.0 - mu, 3.0) * (0.72 + 0.55 * flare);
+    surfCol += vec3(1.85, 0.42, 0.06) * pow(1.0 - mu, 3.0) * (0.72 + 0.55 * flare);
 
     sunOpaque = smoothstep(0.0, 0.08, mu);
     col = mix(col, surfCol, sunOpaque);
   }
 
-  // Harsh atmospheric solar light-scatter bleeding through the fractured Dyson armor slabs
-  float radialOut = max(rSun - R_SUN * 0.94, 0.0);
-  float innerCorona = exp(-radialOut * 10.0) * 0.82;
-  float outerCorona = exp(-radialOut * 2.2) * 0.36;
-  float wideHaze    = exp(-rSun * 0.72) * 0.16;
-  col += (vec3(1.90, 0.72, 0.16) * innerCorona
-        + vec3(1.25, 0.62, 0.24) * outerCorona
-        + vec3(0.85, 0.50, 0.26) * wideHaze) * (1.0 - sunOpaque * 0.86);
+  // Tight volumetric solar corona aura around the star
+  float ang = atan(pSun.y, pSun.x);
+  float radialOut = max(rSun - R_SUN * 0.96, 0.0);
+  float cPhase = mod(uTime * 0.22, TAU);
+  vec2 cDir = vec2(cos(ang), sin(ang));
+  float rn1 = fbm3(cDir * 2.3 + vec2(cos(cPhase), sin(cPhase)) * 0.42 + vec2(log(max(rSun, 0.5)) * 1.3));
+  float rn2 = noise2(cDir * 5.2 - vec2(sin(cPhase * 2.0), cos(cPhase * 2.0)) * 0.5 + vec2(rSun * 1.5));
+  float innerCorona = exp(-radialOut * 10.5) * (0.72 + 0.40 * rn2);
+  float outerCorona = exp(-radialOut * 2.45) * (0.50 + 0.48 * rn1 + 0.25 * rn2) * 0.34;
+  float wideGlow    = exp(-rSun * 0.95) * 0.12;
+  col += (vec3(1.90, 0.70, 0.14) * innerCorona
+        + vec3(1.22, 0.56, 0.18) * outerCorona
+        + vec3(0.90, 0.42, 0.14) * wideGlow) * (1.0 - sunOpaque * 0.85);
 
-  // 5. Near-side Brutalist Dyson Megastructure Slabs & Gantry Rings (crisp ink-dark foreground silhouette!)
+  // 3. Near-side Dyson shells (physically in front of the blazing Sun)
   if (hit0.x > 0.0) {
     vec3 p = ro + rd * hit0.x;
-    col = compositeLayer(col, evalBrutalistDyson(p, normalize(p), V, matL0, 0, uTime, false));
+    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, false));
   }
   if (hit1.x > 0.0) {
     vec3 p = ro + rd * hit1.x;
-    col = compositeLayer(col, evalBrutalistDyson(p, normalize(p), V, matL1, 1, uTime, false));
+    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, false));
   }
   if (hit2.x > 0.0) {
     vec3 p = ro + rd * hit2.x;
-    col = compositeLayer(col, evalBrutalistDyson(p, normalize(p), V, matL2, 2, uTime, false));
+    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, false));
   }
 
-  vec3 mapped = acesToneMap(col * 0.98);
+  vec3 mapped = acesToneMap(col * 0.96);
   vec3 srgb = pow(max(mapped, 0.0), vec3(1.0 / 2.2));
 
   // Seamless blend into exact site #131418 at top & bottom hero margins
   float topFade    = smoothstep(1.0, 0.88, uv.y);
   float bottomFade = smoothstep(0.0, 0.16, uv.y);
   float edgeBlend  = topFade * bottomFade;
-  float coreProtect = 1.0 - smoothstep(1.6, 3.6, rSun);
-  float finalAlpha = clamp(max(edgeBlend, coreProtect * 0.96), 0.0, 1.0);
+  float coreProtect = 1.0 - smoothstep(1.6, 3.4, rSun);
+  float finalAlpha = clamp(max(edgeBlend, coreProtect * 0.95), 0.0, 1.0);
   vec3 finalCol = mix(BG_SRGB, srgb, finalAlpha);
 
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -611,7 +436,7 @@ void main() {
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
         if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('[BlameMegaHero] Shader compile error:', gl.getShaderInfoLog(sh));
+          console.error('[DysonHero] Shader compile error:', gl.getShaderInfoLog(sh));
           gl.deleteShader(sh);
           return null;
         }
@@ -630,7 +455,7 @@ void main() {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.error('[BlameMegaHero] Program link error:', gl.getProgramInfoLog(prog));
+        console.error('[DysonHero] Program link error:', gl.getProgramInfoLog(prog));
         gl.deleteProgram(prog);
         return null;
       }
@@ -705,7 +530,7 @@ void main() {
         const g = ctx.createRadialGradient(cx, cy, sunR * 0.2, cx, cy, sunR * 2.5);
         g.addColorStop(0, '#fff4cc');
         g.addColorStop(0.32, '#ff9020');
-        g.addColorStop(0.65, 'rgba(72, 82, 98, 0.22)');
+        g.addColorStop(0.65, 'rgba(30, 140, 175, 0.20)');
         g.addColorStop(1, 'rgba(19, 20, 24, 0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, cssW, cssH);
@@ -727,7 +552,7 @@ void main() {
       const mobile = rect.width <= 900;
       const cx = mobile ? rect.width * 0.5 : rect.width * 0.68;
       const cy = mobile ? rect.height * 0.68 : rect.height * 0.5;
-      const r = mobile ? Math.min(rect.width * 0.14, 52) : Math.min(rect.height * 0.14, rect.width * 0.072, 92);
+      const r = mobile ? Math.min(rect.width * 0.11, 38) : Math.min(rect.height * 0.105, rect.width * 0.055, 68);
       engine.render(3.2, cx, cy, r, 0, 0, 0);
     }
   })();
