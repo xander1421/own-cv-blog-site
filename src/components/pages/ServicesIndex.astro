@@ -163,8 +163,12 @@ const itemListSchema = {
 
   .svc-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.4rem;
+  }
+
+  .svc-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .svc-card {
@@ -249,5 +253,10 @@ const itemListSchema = {
 
   @media (max-width: 768px) {
     .services-index { padding: 1rem 0.25rem 3rem; }
+  }
+
+  @media (max-width: 680px) {
+    .svc-cards { grid-template-columns: 1fr; }
+    .svc-card:last-child:nth-child(odd) { grid-column: auto; }
   }
 </style>
