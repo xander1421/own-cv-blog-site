@@ -1,7 +1,7 @@
-// Futuristic Kardashev Type-II Quantum Planet Bridges, Solar Siphon Conduits,
-// and Holographic Orbital Telemetry Renderer for the Hero Dyson Sphere.
+// BLAME! (Tsutomu Nihei) Brutalist Megastructure Planet Bridges, Cable-Slung Box-Girder
+// Causeways, Docking Gantries & Vertical Drop-Pylons for the Hero Dyson Megastructure.
 // Shares the EXACT 3D perspective camera (`projectDysonPoint`) with `ProductOrbit.astro`
-// so every quantum bridge & energy conduit stays pixel-locked (`0.00 px` drift) to all 6 planets.
+// so every brutalist bridge & docking gantry stays pixel-locked (`0.00 px` drift) to all 6 worlds.
 
 const TAU = Math.PI * 2;
 
@@ -31,10 +31,8 @@ export interface DysonNode {
   angle: number;
   ringR: number;
   planetH: number;
-  // Current live viewport/canvas screen position (follows planet even while dragged!)
   x: number;
   y: number;
-  // Orbital anchor point in current canvas coords
   orbitX: number;
   orbitY: number;
   z: number;
@@ -45,7 +43,6 @@ export interface DysonNode {
   tint: [number, number, number];
 }
 
-// Gentle futuristic harmonic elevation across the 3 orbital rings (units of shadowR)
 export const DYSON_RING_HEIGHTS = [0.14, -0.06, 0.20] as const;
 
 export function projectDysonPoint(
@@ -67,23 +64,18 @@ export function projectDysonPoint(
   };
 }
 
-function rgba(c: [number, number, number], a: number): string {
-  return `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a.toFixed(3)})`;
-}
-
-// Subtle sci-fi holographic telemetry phase tracks & outer quantum containment boundary
-function drawOrbitalTelemetry(
+// Monumental dark-steel brutalist megastructure perimeter transit rails (replacing bright neon tracks)
+function drawMegastructureRails(
   ctx: CanvasRenderingContext2D,
   cam: DysonCamera,
   ringFactors: readonly number[],
   spinPhase: number,
-  time: number,
 ) {
-  const segs = 84;
+  const segs = 88;
   ctx.save();
-  ctx.lineCap = 'round';
+  ctx.lineCap = 'butt';
 
-  // 1. Three precision segmented holographic orbital phase rails
+  // 1. Subtle technical architectural elevation rails in Nihei graphite-ink + pale steel hairlines
   for (let rIdx = 0; rIdx < 3; rIdx++) {
     const r = cam.maxRingR * ringFactors[rIdx];
     const h = DYSON_RING_HEIGHTS[rIdx] * cam.shadowR;
@@ -94,52 +86,70 @@ function drawOrbitalTelemetry(
       if (k === 0) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
     }
-    ctx.setLineDash(rIdx === 1 ? [] : rIdx === 0 ? [12, 8] : [3, 9]);
-    ctx.lineDashOffset = -time * (rIdx === 1 ? 0 : rIdx === 0 ? 14 : -10);
-    ctx.strokeStyle = rIdx === 1
-      ? 'rgba(56, 226, 248, 0.20)'
-      : 'rgba(114, 198, 224, 0.13)';
-    ctx.lineWidth = rIdx === 1 ? 1.15 : 0.9;
+    ctx.strokeStyle = rIdx === 1 ? 'rgba(130, 142, 160, 0.22)' : 'rgba(98, 108, 124, 0.14)';
+    ctx.lineWidth = rIdx === 1 ? 1.25 : 0.85;
     ctx.stroke();
   }
-  ctx.setLineDash([]);
 
-  // 2. Outer wide Kardashev telemetry containment ring (segmented hard-light arcs + degree ticks)
-  const outerR = cam.maxRingR * 1.24;
-  const arcCount = 6;
-  const arcSpan = (TAU / arcCount) * 0.74;
-  for (let g = 0; g < arcCount; g++) {
-    const aStart = spinPhase * 0.22 + (g / arcCount) * TAU;
-    const sub = 18;
-    ctx.beginPath();
+  // 2. Colossal segmented outer brutalist structural gantry ring with rib brackets
+  const outerR = cam.maxRingR * 1.26;
+  const blocks = 12;
+  const span = (TAU / blocks) * 0.72;
+  for (let b = 0; b < blocks; b++) {
+    const a0 = spinPhase * 0.15 + (b / blocks) * TAU;
+    const sub = 10;
+    const pts: Projected3D[] = [];
     for (let k = 0; k <= sub; k++) {
-      const a = aStart + (k / sub) * arcSpan;
-      const p = projectDysonPoint(Math.cos(a) * outerR, 0, Math.sin(a) * outerR, cam);
-      if (k === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
+      const a = a0 + (k / sub) * span;
+      pts.push(projectDysonPoint(Math.cos(a) * outerR, 0, Math.sin(a) * outerR, cam));
     }
-    ctx.strokeStyle = 'rgba(72, 222, 244, 0.16)';
-    ctx.lineWidth = 1.2;
+
+    // Ink-black structural underside shadow
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y + 1.5);
+    for (let k = 1; k <= sub; k++) ctx.lineTo(pts[k].x, pts[k].y + 1.5);
+    ctx.strokeStyle = 'rgba(8, 9, 12, 0.78)';
+    ctx.lineWidth = 4.2;
     ctx.stroke();
 
-    // Terminal capacitor node ticks at arc endpoints
-    for (const endA of [aStart, aStart + arcSpan]) {
-      const pIn = projectDysonPoint(Math.cos(endA) * (outerR - 6), 0, Math.sin(endA) * (outerR - 6), cam);
-      const pOut = projectDysonPoint(Math.cos(endA) * (outerR + 5), 0, Math.sin(endA) * (outerR + 5), cam);
+    // Concrete-steel box girder body
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let k = 1; k <= sub; k++) ctx.lineTo(pts[k].x, pts[k].y);
+    ctx.strokeStyle = 'rgba(54, 61, 74, 0.72)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Crisp cold-steel top architectural drafting highlight
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y - 1.0);
+    for (let k = 1; k <= sub; k++) ctx.lineTo(pts[k].x, pts[k].y - 1.0);
+    ctx.strokeStyle = 'rgba(176, 188, 206, 0.34)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    // Vertical structural rib stanchion dropping briefly into chasm mist at every 3rd segment
+    if (b % 3 === 0) {
+      const mid = pts[Math.floor(sub / 2)];
+      const dropLen = (cam.isMobile ? 28 : 44) * mid.persp;
+      const g = ctx.createLinearGradient(mid.x, mid.y, mid.x, mid.y + dropLen);
+      g.addColorStop(0, 'rgba(26, 30, 38, 0.82)');
+      g.addColorStop(0.55, 'rgba(64, 72, 86, 0.32)');
+      g.addColorStop(1, 'rgba(19, 20, 24, 0)');
       ctx.beginPath();
-      ctx.moveTo(pIn.x, pIn.y);
-      ctx.lineTo(pOut.x, pOut.y);
-      ctx.strokeStyle = 'rgba(255, 178, 84, 0.42)';
-      ctx.lineWidth = 1.3;
+      ctx.moveTo(mid.x, mid.y);
+      ctx.lineTo(mid.x, mid.y + dropLen);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
     }
   }
   ctx.restore();
 }
 
-// Draw a curved futuristic quantum planet-to-planet bridge (twin hard-light rails +
-// phase-gate rungs + live streaming light packets)
-function drawQuantumPlanetBridge(
+// Draw a monumental BLAME! segmented concrete-steel box-girder planet-to-planet bridge
+// with expansion joints, structural underside shadow, slung corrugated cables & crawling transit light!
+function drawBlamePlanetBridge(
   ctx: CanvasRenderingContext2D,
   ax: number,
   ay: number,
@@ -150,15 +160,14 @@ function drawQuantumPlanetBridge(
   boost: number,
   time: number,
   seed: number,
-  cA: [number, number, number],
-  cB: [number, number, number],
+  depthScale: number,
 ) {
   const dx = bx - ax;
   const dy = by - ay;
   const dist = Math.hypot(dx, dy);
-  if (dist < 28 || dist > 640) return;
+  if (dist < 32 || dist > 620) return;
 
-  // Curve gently outward away from the Dyson core like a curved spacetime / mag-rail conduit!
+  // Sweep outward like Panel 2's colossal cantilevered highway snaking through the void!
   const midX = (ax + bx) * 0.5;
   const midY = (ay + by) * 0.5;
   let outX = midX - cx;
@@ -166,7 +175,7 @@ function drawQuantumPlanetBridge(
   const outLen = Math.hypot(outX, outY) || 1;
   outX /= outLen;
   outY /= outLen;
-  const bow = Math.min(dist * 0.22, 54);
+  const bow = Math.min(dist * 0.20, 48);
   const ctrlX = midX + outX * bow;
   const ctrlY = midY + outY * bow;
 
@@ -174,88 +183,131 @@ function drawQuantumPlanetBridge(
     const omt = 1 - t;
     const px = omt * omt * ax + 2 * omt * t * ctrlX + t * t * bx;
     const py = omt * omt * ay + 2 * omt * t * ctrlY + t * t * by;
-    // Unit normal perpendicular to curve tangent for twin parallel energy rails + phase rungs
     const tx = 2 * omt * (ctrlX - ax) + 2 * t * (bx - ctrlX);
     const ty = 2 * omt * (ctrlY - ay) + 2 * t * (by - ctrlY);
     const tl = Math.hypot(tx, ty) || 1;
-    return [px, py, -ty / tl, tx / tl];
+    // Outward normal pointing generally "down/away" for underside truss thickness
+    let nx = -ty / tl;
+    let ny = tx / tl;
+    if (ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    return [px, py, nx, ny];
   };
 
-  const alphaBase = (0.30 + boost * 0.52) * Math.max(0.15, 1.0 - Math.max(0, dist - 340) / 300);
-  const railGap = 2.6 + boost * 1.1;
-  const N = 22;
+  const fadeDist = Math.max(0.18, 1.0 - Math.max(0, dist - 340) / 280);
+  const deckW = (4.8 + boost * 1.4) * depthScale;
+  const N = 24;
 
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'butt';
+  ctx.globalAlpha = fadeDist;
 
-  const grad = ctx.createLinearGradient(ax, ay, bx, by);
-  grad.addColorStop(0.0, rgba(cA, alphaBase * 0.95));
-  grad.addColorStop(0.5, `rgba(92, 236, 255, ${(alphaBase * 1.05).toFixed(3)})`);
-  grad.addColorStop(1.0, rgba(cB, alphaBase * 0.95));
-
-  // 1. Soft volumetric plasma corridor glow
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.quadraticCurveTo(ctrlX, ctrlY, bx, by);
-  ctx.strokeStyle = `rgba(56, 220, 248, ${(alphaBase * 0.26).toFixed(3)})`;
-  ctx.lineWidth = 7.5 + boost * 4.0;
-  ctx.stroke();
-
-  // 2. Twin parallel hard-light conduit rails
-  for (const side of [-1, 1]) {
+  // 1. Heavy slung corrugated industrial cable bundles drooping underneath the bridge (Panel 2!)
+  for (let c = 0; c < 2; c++) {
+    const sag = (7.5 + c * 5.2) * depthScale;
     ctx.beginPath();
     for (let k = 0; k <= N; k++) {
       const t = k / N;
       const [px, py, nx, ny] = evalQ(t);
-      // Taper gently into docking nodes at both planets
-      const pinch = Math.sin(t * Math.PI);
-      const off = side * railGap * (0.35 + 0.65 * pinch);
-      if (k === 0) ctx.moveTo(px + nx * off, py + ny * off);
-      else ctx.lineTo(px + nx * off, py + ny * off);
+      const droop = Math.sin(t * Math.PI) * sag + deckW * 0.55;
+      if (k === 0) ctx.moveTo(px + nx * droop, py + ny * droop);
+      else ctx.lineTo(px + nx * droop, py + ny * droop);
     }
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.0 + boost * 0.45;
+    ctx.strokeStyle = c === 0 ? 'rgba(10, 12, 16, 0.92)' : 'rgba(18, 21, 28, 0.78)';
+    ctx.lineWidth = (2.1 - c * 0.55) * depthScale;
     ctx.stroke();
+
+    // Faint pale corrugated metallic sheen on cable crest
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.strokeStyle = c === 0 ? 'rgba(132, 144, 162, 0.34)' : 'rgba(106, 118, 134, 0.24)';
+    ctx.lineWidth = 0.85 * depthScale;
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
-  // 3. Impossible future-tech floating phase-gate rungs spaced evenly along the bridge
-  const rungCount = Math.max(4, Math.min(12, Math.floor(dist / 26)));
+  // 2. Deep ink-black structural girder underside wall
   ctx.beginPath();
-  for (let r = 1; r < rungCount; r++) {
-    const t = r / rungCount;
-    const [px, py, nx, ny] = evalQ(t);
-    const w = railGap * (0.65 + 0.55 * Math.sin(t * Math.PI));
-    ctx.moveTo(px - nx * w, py - ny * w);
-    ctx.lineTo(px + nx * w, py + ny * w);
+  for (let k = 0; k <= N; k++) {
+    const [px, py, nx, ny] = evalQ(k / N);
+    const ox = px + nx * (deckW * 0.55);
+    const oy = py + ny * (deckW * 0.55);
+    if (k === 0) ctx.moveTo(ox, oy);
+    else ctx.lineTo(ox, oy);
   }
-  ctx.strokeStyle = `rgba(180, 246, 255, ${(alphaBase * 0.55).toFixed(3)})`;
-  ctx.lineWidth = 0.85;
+  ctx.strokeStyle = 'rgba(7, 8, 11, 0.96)';
+  ctx.lineWidth = deckW * 1.18;
   ctx.stroke();
 
-  // 4. Two counter-streaming luminous quantum energy packets traversing the bridge!
-  const speed = 0.34 + boost * 0.35;
-  for (let pIdx = 0; pIdx < 2; pIdx++) {
-    const rawT = (time * speed + seed * 0.37 + pIdx * 0.5) % 1;
-    const pt = pIdx === 0 ? rawT : 1 - rawT;
-    const [px, py] = evalQ(pt);
-    const fade = Math.sin(pt * Math.PI);
-    const pR = (2.2 + boost * 1.4) * (0.6 + 0.4 * fade);
-    const pg = ctx.createRadialGradient(px, py, 0.2, px, py, pR * 3.4);
-    pg.addColorStop(0.0, `rgba(245, 255, 255, ${(0.95 * fade).toFixed(3)})`);
-    pg.addColorStop(0.35, `rgba(82, 236, 255, ${(0.65 * fade).toFixed(3)})`);
-    pg.addColorStop(1.0, 'rgba(56, 200, 255, 0)');
+  // 3. Solid brutalist concrete-titanium bridge box deck
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.quadraticCurveTo(ctrlX, ctrlY, bx, by);
+  ctx.strokeStyle = boost > 0.2 ? '#4b5566' : '#2a303c';
+  ctx.lineWidth = deckW * 0.82;
+  ctx.stroke();
+
+  // 4. Crisp pale Nihei sunlit concrete top cornice edge (catches artificial starlight!)
+  ctx.beginPath();
+  for (let k = 0; k <= N; k++) {
+    const [px, py, nx, ny] = evalQ(k / N);
+    const ox = px - nx * (deckW * 0.34);
+    const oy = py - ny * (deckW * 0.34);
+    if (k === 0) ctx.moveTo(ox, oy);
+    else ctx.lineTo(ox, oy);
+  }
+  ctx.strokeStyle = boost > 0.2 ? 'rgba(232, 238, 248, 0.88)' : 'rgba(176, 186, 202, 0.52)';
+  ctx.lineWidth = Math.max(0.9, deckW * 0.22);
+  ctx.stroke();
+
+  // 5. Sharp ink-black precast architectural block expansion joints + vertical clamp brackets (Panel 2!)
+  const joints = Math.max(6, Math.min(18, Math.floor(dist / 16)));
+  for (let j = 1; j < joints; j++) {
+    const t = j / joints;
+    const [px, py, nx, ny] = evalQ(t);
+    const isMajorClamp = j % 4 === 0;
+    const halfSpan = deckW * (isMajorClamp ? 0.95 : 0.52);
     ctx.beginPath();
-    ctx.arc(px, py, pR * 3.4, 0, TAU);
-    ctx.fillStyle = pg;
+    ctx.moveTo(px - nx * (deckW * 0.48), py - ny * (deckW * 0.48));
+    ctx.lineTo(px + nx * halfSpan, py + ny * halfSpan);
+    ctx.strokeStyle = isMajorClamp ? 'rgba(7, 8, 11, 0.96)' : 'rgba(10, 12, 16, 0.82)';
+    ctx.lineWidth = isMajorClamp ? 2.1 : 1.1;
+    ctx.stroke();
+
+    if (isMajorClamp) {
+      // Crisp sunlit edge of structural support rib bracket
+      ctx.beginPath();
+      ctx.moveTo(px - nx * (deckW * 0.42) + 1.2, py - ny * (deckW * 0.42));
+      ctx.lineTo(px + nx * (halfSpan * 0.85) + 1.2, py + ny * (halfSpan * 0.85));
+      ctx.strokeStyle = 'rgba(162, 174, 192, 0.36)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+  }
+
+  // 6. Tiny crawling amber/ivory transit carriage light creeping along the monumental bridge
+  const tCar = (time * (0.14 + boost * 0.20) + seed * 0.31) % 1;
+  const [tx, ty] = evalQ(tCar);
+  const fadeCar = Math.sin(tCar * Math.PI);
+  if (fadeCar > 0.05) {
+    const cr = 2.6 + boost * 1.4;
+    const cg = ctx.createRadialGradient(tx, ty, 0.2, tx, ty, cr * 2.8);
+    cg.addColorStop(0, `rgba(255, 234, 192, ${(0.95 * fadeCar).toFixed(3)})`);
+    cg.addColorStop(0.4, `rgba(255, 134, 48, ${(0.55 * fadeCar).toFixed(3)})`);
+    cg.addColorStop(1, 'rgba(255, 100, 32, 0)');
+    ctx.beginPath();
+    ctx.arc(tx, ty, cr * 2.8, 0, TAU);
+    ctx.fillStyle = cg;
     ctx.fill();
   }
 
   ctx.restore();
 }
 
-// Draw curved Solar Energy Siphon Beam streaming from the Dyson Sphere collector shell -> Planet!
-function drawDysonSiphonBeam(
+// Draw heavy brutalist X-truss radial girder causeway + tension cables from Dyson Core -> Planet!
+function drawRadialTrussCauseway(
   ctx: CanvasRenderingContext2D,
   cam: DysonCamera,
   node: DysonNode,
@@ -264,102 +316,141 @@ function drawDysonSiphonBeam(
   const dx = node.x - cam.cx;
   const dy = node.y - cam.cy;
   const dist = Math.hypot(dx, dy);
-  const startR = cam.shadowR * 1.05;
-  if (dist <= startR + 12) return;
+  const startR = cam.shadowR * 1.06;
+  if (dist <= startR + 14) return;
 
-  // If planet is dragged far away (> 420px), tether snaps cleanly
-  const tension = node.mode === 'orbit' ? 0 : Math.min(1, Math.max(0, (dist - cam.maxRingR * 1.1) / 280));
-  if (node.mode === 'free' && dist > 440) return;
+  // Snaps cleanly when planet is dragged far across the page
+  if (node.mode === 'free' && dist > 420) return;
+  const stretch = node.mode === 'orbit' ? 0 : Math.min(1, Math.max(0, (dist - cam.maxRingR * 1.12) / 260));
 
   const ux = dx / dist;
   const uy = dy / dist;
-  const sx = cam.cx + ux * startR;
-  const sy = cam.cy + uy * startR;
-  const ex = node.x - ux * (node.radiusPx * 0.85);
-  const ey = node.y - uy * (node.radiusPx * 0.85);
-
-  // Subtle curved magnetic flux-tube arc
   const perpX = -uy;
   const perpY = ux;
-  const curveAmt = (node.ring === 1 ? -1 : 1) * Math.min(28, dist * 0.12) * (1 - tension * 0.8);
-  const ctrlX = (sx + ex) * 0.5 + perpX * curveAmt;
-  const ctrlY = (sy + ey) * 0.5 + perpY * curveAmt;
 
-  const boost = node.highlighted ? 1.0 : 0.0;
-  const alpha = (0.28 + boost * 0.45) * (1.0 - tension * 0.65);
+  const sx = cam.cx + ux * startR;
+  const sy = cam.cy + uy * startR;
+  const ex = node.x - ux * (node.radiusPx * 0.88);
+  const ey = node.y - uy * (node.radiusPx * 0.88);
+
+  const halfW = (2.6 + (node.highlighted ? 0.8 : 0)) * node.persp * (1 - stretch * 0.45);
+  const alpha = (0.78 + (node.highlighted ? 0.22 : 0)) * (1 - stretch * 0.72);
 
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.lineCap = 'round';
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = 'butt';
 
-  const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-  grad.addColorStop(0.0, `rgba(255, 176, 68, ${(alpha * 1.15).toFixed(3)})`); // Golden solar plasma at Dyson Shell
-  grad.addColorStop(0.42, tension > 0.25
-    ? `rgba(232, 121, 249, ${(alpha * 0.95).toFixed(3)})`
-    : `rgba(72, 232, 255, ${(alpha * 0.92).toFixed(3)})`);
-  grad.addColorStop(1.0, rgba(node.tint, alpha * 0.95));
+  // 1. Twin dark steel girder chords
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(sx + perpX * side * halfW, sy + perpY * side * halfW);
+    ctx.lineTo(ex + perpX * side * halfW, ey + perpY * side * halfW);
+    ctx.strokeStyle = 'rgba(10, 12, 16, 0.92)';
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
 
-  // Soft volumetric beam sheath
+    ctx.strokeStyle = side < 0 ? 'rgba(156, 168, 186, 0.48)' : 'rgba(62, 70, 84, 0.65)';
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+  }
+
+  // 2. Industrial cross-braced X-truss diagonal struts along the causeway (Panel 1!)
+  const bays = Math.max(4, Math.min(16, Math.floor(Math.hypot(ex - sx, ey - sy) / 14)));
   ctx.beginPath();
-  ctx.moveTo(sx, sy);
-  ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = (4.8 + boost * 2.8) * (1 - tension * 0.4);
-  ctx.globalAlpha = 0.26;
+  for (let b = 0; b < bays; b++) {
+    const t0 = b / bays;
+    const t1 = (b + 1) / bays;
+    const x0 = sx + (ex - sx) * t0;
+    const y0 = sy + (ey - sy) * t0;
+    const x1 = sx + (ex - sx) * t1;
+    const y1 = sy + (ey - sy) * t1;
+    ctx.moveTo(x0 - perpX * halfW, y0 - perpY * halfW);
+    ctx.lineTo(x1 + perpX * halfW, y1 + perpY * halfW);
+    ctx.moveTo(x0 + perpX * halfW, y0 + perpY * halfW);
+    ctx.lineTo(x1 - perpX * halfW, y1 - perpY * halfW);
+  }
+  ctx.strokeStyle = node.highlighted ? 'rgba(182, 194, 212, 0.56)' : 'rgba(92, 102, 118, 0.40)';
+  ctx.lineWidth = 0.75;
   ctx.stroke();
 
-  // Crisp energy filament core
-  ctx.globalAlpha = 1.0;
+  // 3. Sagging underside catenary suspension cable + warm molten starlight bleed near Dyson core
+  const midX = (sx + ex) * 0.5;
+  const midY = (sy + ey) * 0.5 + 10 * node.persp * (1 - stretch);
   ctx.beginPath();
   ctx.moveTo(sx, sy);
-  ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = (1.15 + boost * 0.55) * (1 - tension * 0.3);
+  ctx.quadraticCurveTo(midX, midY, ex, ey);
+  ctx.strokeStyle = 'rgba(14, 16, 22, 0.78)';
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // Outward-streaming solar plasma energy packet (Dyson -> Planet)
-  const pt = (time * (0.52 + boost * 0.35) + node.index * 0.21) % 1;
-  const omt = 1 - pt;
-  const px = omt * omt * sx + 2 * omt * pt * ctrlX + pt * pt * ex;
-  const py = omt * omt * sy + 2 * omt * pt * ctrlY + pt * pt * ey;
-  const fade = Math.sin(pt * Math.PI);
-  const pg = ctx.createRadialGradient(px, py, 0.2, px, py, 7.5);
-  pg.addColorStop(0, `rgba(255, 250, 224, ${(0.95 * fade).toFixed(3)})`);
-  pg.addColorStop(0.4, `rgba(255, 174, 68, ${(0.60 * fade).toFixed(3)})`);
-  pg.addColorStop(1, 'rgba(56, 220, 255, 0)');
-  ctx.beginPath();
-  ctx.arc(px, py, 7.5, 0, TAU);
-  ctx.fillStyle = pg;
-  ctx.fill();
+  // Brief Safeguard electrical tension spark when user pulls a planet off its megastructure gantry
+  if (stretch > 0.15) {
+    const pt = (time * 3.2 + node.index * 0.4) % 1;
+    const px = sx + (ex - sx) * pt + (Math.sin(time * 38 + node.index) * 3.5);
+    const py = sy + (ey - sy) * pt + (Math.cos(time * 42 + node.index) * 3.5);
+    ctx.beginPath();
+    ctx.arc(px, py, 2.2, 0, TAU);
+    ctx.fillStyle = 'rgba(255, 196, 130, 0.85)';
+    ctx.fill();
+  }
 
   ctx.restore();
 }
 
-// Sleek floating futuristic holographic warp-relay stabilizer ring around each orbiting planet
-function drawPlanetRelayHalo(
+// Brutalist orbital docking clamp gantry + vertical drop-pylon plunging beneath each orbiting world (Panel 3!)
+function drawPlanetDockingGantry(
   ctx: CanvasRenderingContext2D,
   node: DysonNode,
   time: number,
 ) {
   if (node.mode !== 'orbit') return;
-  const r = node.radiusPx * (1.28 + (node.highlighted ? 0.10 : 0));
-  const rot = time * (node.ring % 2 === 0 ? 0.75 : -0.65) + node.index * 1.1;
+  const r = node.radiusPx * (1.26 + (node.highlighted ? 0.08 : 0));
 
   ctx.save();
-  ctx.translate(node.x, node.y);
-  ctx.rotate(-0.26);
-  ctx.scale(1, 0.40);
-  ctx.globalCompositeOperation = 'lighter';
 
-  // 3 segmented futuristic hard-light arcs orbiting the planet
-  const alpha = node.highlighted ? 0.82 : 0.42;
-  for (let s = 0; s < 3; s++) {
-    const a0 = rot + (s / 3) * TAU;
-    const a1 = a0 + 1.18;
+  // 1. Vertical brutalist anchor drop-pylon + hair-thin elevator cable plunging into the misty abyss below the planet
+  const pylonTop = node.y + node.radiusPx * 0.72;
+  const pylonLen = (24 + node.ring * 12) * node.persp;
+  const pg = ctx.createLinearGradient(node.x, pylonTop, node.x, pylonTop + pylonLen);
+  pg.addColorStop(0.0, 'rgba(18, 21, 28, 0.92)');
+  pg.addColorStop(0.45, 'rgba(66, 74, 88, 0.45)');
+  pg.addColorStop(1.0, 'rgba(19, 20, 24, 0)');
+  ctx.beginPath();
+  ctx.moveTo(node.x - 1.6, pylonTop);
+  ctx.lineTo(node.x - 0.8, pylonTop + pylonLen);
+  ctx.lineTo(node.x + 0.8, pylonTop + pylonLen);
+  ctx.lineTo(node.x + 1.6, pylonTop);
+  ctx.closePath();
+  ctx.fillStyle = pg;
+  ctx.fill();
+
+  // Thin crisp left sunlit rim on the vertical anchor spire
+  ctx.beginPath();
+  ctx.moveTo(node.x - 1.5, pylonTop);
+  ctx.lineTo(node.x - 0.8, pylonTop + pylonLen * 0.72);
+  ctx.strokeStyle = 'rgba(176, 188, 206, 0.42)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // 2. Heavy brutalist segmented steel docking collar bracketing the planet
+  ctx.translate(node.x, node.y);
+  ctx.rotate(-0.22);
+  ctx.scale(1, 0.36);
+
+  const rot = time * (node.ring % 2 === 0 ? 0.24 : -0.20) + node.index * 1.1;
+  for (let s = 0; s < 4; s++) {
+    const a0 = rot + (s / 4) * TAU;
+    const a1 = a0 + 0.92;
     ctx.beginPath();
     ctx.arc(0, 0, r, a0, a1);
-    ctx.strokeStyle = rgba(node.tint, alpha);
-    ctx.lineWidth = node.highlighted ? 2.4 : 1.5;
+    ctx.strokeStyle = 'rgba(8, 9, 12, 0.88)';
+    ctx.lineWidth = node.highlighted ? 4.4 : 3.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r, a0, a1);
+    ctx.strokeStyle = node.highlighted ? 'rgba(218, 226, 238, 0.85)' : 'rgba(128, 138, 154, 0.56)';
+    ctx.lineWidth = node.highlighted ? 1.8 : 1.25;
     ctx.stroke();
   }
   ctx.restore();
@@ -408,22 +499,22 @@ export class DysonBridgesRenderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.cssW, this.cssH);
 
-    // 1. Precision holographic orbital phase tracks & outer containment arcs
-    drawOrbitalTelemetry(ctx, cam, ringFactors, spinPhase, time);
+    // 1. Monumental dark-steel architectural rails & outer segmented megastructure gantry
+    drawMegastructureRails(ctx, cam, ringFactors, spinPhase);
 
-    // 2. Solar Energy Siphon Conduits (Dyson Collector Shell -> Each Planet)
+    // 2. Heavy radial X-truss girder causeways radiating from Dyson Core -> Each Planet
     for (let i = 0; i < nodes.length; i++) {
-      drawDysonSiphonBeam(ctx, cam, nodes[i], time);
+      drawRadialTrussCauseway(ctx, cam, nodes[i], time);
     }
 
-    // 3. Inter-Planetary Quantum Bridges linking planets in ascending orbital angle order!
+    // 3. Colossal BLAME! segmented concrete-steel box-girder bridges + slung cables between adjacent worlds
     const sorted = [...nodes].sort((a, b) => a.angle - b.angle);
     for (let i = 0; i < sorted.length; i++) {
       const a = sorted[i];
       const b = sorted[(i + 1) % sorted.length];
-      // Connect both orbiting planets AND nearby detached planets (live stretching quantum bridges!)
       const boost = a.highlighted || b.highlighted ? 1.0 : 0.0;
-      drawQuantumPlanetBridge(
+      const depthScale = (a.persp + b.persp) * 0.5;
+      drawBlamePlanetBridge(
         ctx,
         a.x,
         a.y,
@@ -434,39 +525,13 @@ export class DysonBridgesRenderer {
         boost,
         time,
         i,
-        a.tint,
-        b.tint,
+        depthScale,
       );
     }
 
-    // 4. Secondary cross-ring quantum resonance relay chords (between opposing high-tier nodes)
-    for (let i = 0; i < 3; i++) {
-      const a = sorted[i];
-      const b = sorted[i + 2];
-      if (!a || !b) continue;
-      if (a.mode !== 'orbit' || b.mode !== 'orbit') continue;
-      const boost = a.highlighted || b.highlighted ? 0.65 : -0.18;
-      if (boost > -0.25) {
-        drawQuantumPlanetBridge(
-          ctx,
-          a.x,
-          a.y,
-          b.x,
-          b.y,
-          cam.cx,
-          cam.cy,
-          Math.max(0, boost),
-          time * 0.8,
-          i + 7,
-          a.tint,
-          b.tint,
-        );
-      }
-    }
-
-    // 5. Sleek floating holographic orbital stabilizer halos around each orbiting planet
+    // 4. Brutalist orbital docking gantries & vertical abyss drop-pylons under each planet
     for (let i = 0; i < nodes.length; i++) {
-      drawPlanetRelayHalo(ctx, nodes[i], time);
+      drawPlanetDockingGantry(ctx, nodes[i], time);
     }
   }
 }
