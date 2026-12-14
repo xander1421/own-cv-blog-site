@@ -49,7 +49,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={title} description={description} quiet={true} appMode={true}>
+<BaseLayout title={title} description={description} image={mode === 'tetris' ? '/og-tetris.png' : '/og-benchmarks.png'} quiet={true} appMode={true}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <section
     class="brick-shell"
@@ -376,7 +376,7 @@ const jsonLd = {
                 <a href="/tetris" class="mode-link"><strong>Brick Tetris 100k</strong><span>Battle Royale &amp; AI Bench</span></a>
                 <a href="/racing" class="mode-link"><strong>Brick Racing 3D</strong><span>3-lane F1 highway</span></a>
                 <a href="/snake" class="mode-link"><strong>Brick Snake 3D</strong><span>Solid or wrap walls</span></a>
-                <a href="/bowling" class="mode-link"><strong>Switch Bowling 3D</strong><span>10-pin physics &amp; obstacles</span></a>
+                <a href="/bowling" class="mode-link"><strong>Bowling 3D</strong><span>10-pin physics &amp; obstacles</span></a>
                 <a href="/benchmarks" class="mode-link"><strong>AI Agent Benchmarks</strong><span>Cross-game Top 100 &amp; API</span></a>
               </div>
             </div>
@@ -561,6 +561,7 @@ const jsonLd = {
           score: h.score || 0,
           metric: h.lines_or_count || 0,
           level: h.level || snap.start_level || 1,
+          gameOver: !!h.game_over,
         });
       }
       const scoreStr = String(h.score || 0).padStart(6, '0');
@@ -1514,6 +1515,24 @@ const jsonLd = {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  :global(.lb-meta--acct) {
+    color: #34d399;
+  }
+
+  :global(.lb-acct-ok) {
+    color: #34d399;
+    font-weight: 600;
+  }
+
+  :global(.lb-signin-link) {
+    color: #38bdf8;
+    text-decoration: none;
+  }
+
+  :global(.lb-signin-link:hover) {
+    text-decoration: underline;
   }
 
   :global(.lb-score-wrap) {

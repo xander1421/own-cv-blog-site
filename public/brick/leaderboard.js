@@ -62,7 +62,12 @@ function renderList(el, rows, { game, kind, highlightHandle, emptyText }) {
     nameEl.title = [r.name, r.provider, r.harness].filter(Boolean).join(' · ');
     nameWrap.appendChild(nameEl);
 
-    if (kind === 'agent' && (r.provider || r.trace_hash)) {
+    if (kind === 'human' && r.verified) {
+      const meta = document.createElement('span');
+      meta.className = 'lb-meta lb-meta--acct';
+      meta.textContent = '✓ Account';
+      nameWrap.appendChild(meta);
+    } else if (kind === 'agent' && (r.provider || r.trace_hash)) {
       const meta = document.createElement('span');
       meta.className = 'lb-meta';
       const bits = [];
@@ -98,11 +103,21 @@ function renderList(el, rows, { game, kind, highlightHandle, emptyText }) {
 export function createLeaderboardController(opts) {
   let activeGame = VALID_GAMES.has(opts.game) ? opts.game : 'tetris';
   let latestData = { humans: [], agents: [] };
+  let account = null; // { uid, provider, handle } when signed in via /kayber/#account
+  let accountBests = {};
   let lastScore = 0;
   let lastMetric = 0;
   let lastLevel = 1;
+  let wasGameOver = false;
   let submitting = false;
+  let autoPostTimer = null;
+  let lastAutoPostedScore = 0;
+  let lastAutoPostedGame = '';
   let timer = null;
+
+  const isOfficialOrigin =
+    typeof location !== 'undefined' &&
+    location.origin === 'https://www.alexpruteanu.cloud';
 
   const savedHandle = (() => {
     try {
@@ -117,7 +132,53 @@ export function createLeaderboardController(opts) {
   }
 
   function currentHandle() {
-    return (opts.handleInput?.value || savedHandle || '').trim();
+    return (opts.handleInput?.value || account?.handle || savedHandle || '').trim().slice(0, 32);
+  }
+
+  function currentBestOnBoard(handle) {
+    const acctBest = accountBests[activeGame]?.score || 0;
+    const norm = handle.trim().toLowerCase();
+    if (!norm) return acctBest;
+    const hit = (latestData.humans || []).find((r) => (r.name || '').toLowerCase() === norm);
+    return Math.max(acctBest, hit ? Number(hit.score || 0) : 0);
+  }
+
+  function updateAccountHint() {
+    if (!opts.submitStatus) return;
+    if (account) {
+      const best = accountBests[activeGame]?.score;
+      opts.submitStatus.innerHTML = best
+        ? `<span class="lb-acct-ok">✓ Account synced</span> · PB ${fmtNum(best)} (auto-saves)`
+        : `<span class="lb-acct-ok">✓ Account synced</span> · New PBs auto-save permanently.`;
+    } else if (isOfficialOrigin) {
+      opts.submitStatus.innerHTML =
+        'Auto-saves new PBs · <a href="/kayber/#account" class="lb-signin-link">Sign in to sync across devices →</a>';
+    }
+  }
+
+  async function loadAccountProfile() {
+    if (!isOfficialOrigin) return;
+    try {
+      const res = await fetch('/kayber/api/arcade/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.account?.uid) {
+        account = data.account;
+        accountBests = data.bests || {};
+        if (account.handle && opts.handleInput) {
+          opts.handleInput.value = account.handle;
+          try { localStorage.setItem('brick-player-handle', account.handle); } catch {}
+        }
+        updateAccountHint();
+        paint();
+      } else {
+        updateAccountHint();
+      }
+    } catch {}
   }
 
   function paint() {
@@ -152,16 +213,48 @@ export function createLeaderboardController(opts) {
     }
   }
 
+  function mergeHumans(verifiedRows, guestRows) {
+    const map = new Map();
+    for (const r of guestRows || []) {
+      const key = (r.name || '').toLowerCase();
+      if (key) map.set(key, r);
+    }
+    for (const r of verifiedRows || []) {
+      const key = (r.name || '').toLowerCase();
+      if (!key) continue;
+      const prev = map.get(key);
+      // Verified registered account always wins (or takes max score if guest had older higher run)
+      if (!prev || r.score >= prev.score) {
+        map.set(key, { ...r, verified: true });
+      } else {
+        map.set(key, { ...prev, verified: true });
+      }
+    }
+    return [...map.values()]
+      .sort((a, b) => b.score - a.score || (b.metric || 0) - (a.metric || 0) || (a.ts || 0) - (b.ts || 0))
+      .slice(0, 100);
+  }
+
   async function refresh() {
     try {
-      const res = await fetch(`${API_BASE}/api/leaderboard?game=${encodeURIComponent(activeGame)}`, {
-        mode: 'cors',
-      });
-      if (!res.ok) return latestData;
-      const json = await res.json();
+      const roomsPromise = fetch(
+        `${API_BASE}/api/leaderboard?game=${encodeURIComponent(activeGame)}`,
+        { mode: 'cors' },
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      const acctPromise = isOfficialOrigin
+        ? fetch(`/kayber/api/arcade/leaderboard?game=${encodeURIComponent(activeGame)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const [roomsJson, acctJson] = await Promise.all([roomsPromise, acctPromise]);
+      const guestHumans = Array.isArray(roomsJson?.humans) ? roomsJson.humans : latestData.humans;
+      const verifiedHumans = Array.isArray(acctJson?.humans) ? acctJson.humans : [];
       latestData = {
-        humans: Array.isArray(json.humans) ? json.humans : [],
-        agents: Array.isArray(json.agents) ? json.agents : [],
+        humans: mergeHumans(verifiedHumans, guestHumans),
+        agents: Array.isArray(roomsJson?.agents) ? roomsJson.agents : latestData.agents,
       };
       paint();
       return latestData;
@@ -190,17 +283,17 @@ export function createLeaderboardController(opts) {
     return json;
   }
 
-  async function submitHuman() {
+  async function submitHuman({ silent = false } = {}) {
     if (submitting) return;
     const score = Math.floor(lastScore);
     if (score <= 0) {
-      if (opts.submitStatus) opts.submitStatus.textContent = 'Score > 0 required first.';
+      if (!silent && opts.submitStatus) opts.submitStatus.textContent = 'Score > 0 required first.';
       return;
     }
-    const name = (opts.handleInput?.value || '').trim().slice(0, 32);
+    const name = currentHandle();
     if (!name) {
-      if (opts.submitStatus) opts.submitStatus.textContent = 'Enter a handle first.';
-      opts.handleInput?.focus();
+      if (!silent && opts.submitStatus) opts.submitStatus.textContent = 'Enter a handle to auto-save scores.';
+      if (!silent) opts.handleInput?.focus();
       return;
     }
     try {
@@ -209,20 +302,49 @@ export function createLeaderboardController(opts) {
 
     submitting = true;
     if (opts.submitBtn) opts.submitBtn.disabled = true;
-    if (opts.submitStatus) opts.submitStatus.textContent = 'Saving…';
+    if (opts.submitStatus) opts.submitStatus.textContent = silent ? 'Auto-saving new PB…' : 'Saving…';
     try {
-      const out = await submitEntry({
-        game: activeGame,
-        kind: 'human',
-        name,
-        score,
-        metric: Math.floor(lastMetric),
-        level: Math.floor(lastLevel),
-        harness: 'web-player',
-      });
+      let out;
+      if (account && isOfficialOrigin) {
+        // Persist permanently to registered account SQLite Durable Object under verified uid
+        const res = await fetch('/kayber/api/arcade/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            game: activeGame,
+            name,
+            score,
+            metric: Math.floor(lastMetric),
+            level: Math.floor(lastLevel),
+          }),
+        });
+        out = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+        if (!res.ok) throw new Error(out.error || `Save failed (${res.status})`);
+        account.handle = out.handle || name;
+        accountBests[activeGame] = {
+          score: Math.max(accountBests[activeGame]?.score || 0, out.best || score),
+          metric: Math.floor(lastMetric),
+          level: Math.floor(lastLevel),
+        };
+        await refresh();
+      } else {
+        out = await submitEntry({
+          game: activeGame,
+          kind: 'human',
+          name,
+          score,
+          metric: Math.floor(lastMetric),
+          level: Math.floor(lastLevel),
+          harness: 'web-player',
+        });
+      }
+      lastAutoPostedGame = activeGame;
+      lastAutoPostedScore = Math.max(lastAutoPostedScore, score);
       if (opts.submitStatus) {
         opts.submitStatus.textContent = out.improved
-          ? `Saved! Ranked #${out.rank} of ${out.total}.`
+          ? account
+            ? `✓ Account PB saved! Ranked #${out.rank} of ${out.total}.`
+            : `Auto-saved PB! Ranked #${out.rank} of ${out.total}.`
           : `PB stands at #${out.rank} (beat it to climb).`;
       }
     } catch (err) {
@@ -236,20 +358,69 @@ export function createLeaderboardController(opts) {
   if (opts.submitForm) {
     opts.submitForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      submitHuman();
+      submitHuman({ silent: false });
     });
   }
 
-  function updateRun({ game, score, metric, level }) {
+  function scheduleAutoPost(immediate) {
+    const handle = currentHandle();
+    const score = Math.floor(lastScore);
+    if (score <= 0) return;
+    if (!handle) {
+      if (immediate && opts.submitStatus) {
+        opts.submitStatus.textContent = `Score ${fmtNum(score)}! Enter handle to auto-save.`;
+      }
+      return;
+    }
+    const knownBest = Math.max(
+      lastAutoPostedGame === activeGame ? lastAutoPostedScore : 0,
+      currentBestOnBoard(handle),
+    );
+    if (score <= knownBest) return;
+
+    if (immediate) {
+      if (autoPostTimer) {
+        clearTimeout(autoPostTimer);
+        autoPostTimer = null;
+      }
+      submitHuman({ silent: true });
+      return;
+    }
+    if (!autoPostTimer) {
+      autoPostTimer = setTimeout(() => {
+        autoPostTimer = null;
+        submitHuman({ silent: true });
+      }, 3000);
+    }
+  }
+
+  function updateRun({ game, score, metric, level, gameOver = false }) {
     if (game && VALID_GAMES.has(game) && game !== activeGame) {
       activeGame = game;
+      lastAutoPostedScore = 0;
+      lastAutoPostedGame = game;
+      wasGameOver = false;
+      if (autoPostTimer) {
+        clearTimeout(autoPostTimer);
+        autoPostTimer = null;
+      }
       refresh();
     }
+    const prevScore = lastScore;
     lastScore = Number(score || 0);
     lastMetric = Number(metric || 0);
     lastLevel = Number(level || 1);
     if (opts.submitBtn && !submitting) {
       opts.submitBtn.disabled = lastScore <= 0;
+    }
+
+    const justFinished = !!gameOver && !wasGameOver;
+    wasGameOver = !!gameOver;
+
+    if (justFinished && lastScore > 0) {
+      scheduleAutoPost(true);
+    } else if (lastScore > prevScore) {
+      scheduleAutoPost(false);
     }
   }
 
@@ -294,6 +465,7 @@ export function createLeaderboardController(opts) {
   };
 
   paint();
+  loadAccountProfile();
   refresh();
   timer = setInterval(refresh, 30_000);
 

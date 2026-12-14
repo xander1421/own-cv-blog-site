@@ -182,6 +182,26 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
         {product.icon === 'keyboard' && <KeychronLink lang={lang} />}
+        {product.icon === 'youtube' && product.live2 && (
+          <div class="store-links" role="group" aria-label="Install browser extension">
+            <a class="store-btn store-btn--chrome" href={product.live} target="_blank" rel="noopener noreferrer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8" />
+                <circle cx="12" cy="12" r="3.6" fill="currentColor" />
+                <path d="M12 8.4h8.6M8.8 13.8 4.6 6.6M15.1 13.8l-4.2 7.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span>Chrome</span>
+              <span class="store-arr" aria-hidden="true">↗</span>
+            </a>
+            <a class="store-btn store-btn--firefox" href={product.live2} target="_blank" rel="noopener noreferrer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20.2 12.2a8.2 8.2 0 1 1-14.6-5c.9 1.6 2.1 2.2 3.2 2.4-.5-1.4-.1-3 1.2-4.2 2.5.4 4.2 2 4.8 4 .9-.8 1.5-1.9 1.6-3.1 2.3 1.4 3.8 3.6 3.8 5.9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span>Firefox</span>
+              <span class="store-arr" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        )}
       </section>
     ))}
   </div>
@@ -657,17 +677,55 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     z-index: 1;
   }
 
-  /* Precision anodized dark-glass orbital medallions */
+  /* True transparent optical glass orbital tiles tinted with each mark's color */
   .planet {
+    --glass-tint: rgba(96, 196, 204, 0.20);
+    --glass-edge: rgba(182, 238, 240, 0.48);
+    --glass-glow: rgba(114, 190, 192, 0.38);
     position: absolute;
     top: 0;
     left: 0;
-    width: 50px;
-    height: 50px;
+    width: 54px;
+    height: 54px;
     padding: 0;
-    border-radius: 14px;
+    border-radius: 15px;
     will-change: transform, opacity;
-    transition: box-shadow 0.22s ease;
+  }
+
+  .planet[data-icon="blackhole"] {
+    --glass-tint: rgba(38, 206, 188, 0.20);
+    --glass-edge: rgba(168, 248, 238, 0.52);
+    --glass-glow: rgba(45, 212, 191, 0.40);
+  }
+
+  .planet[data-icon="keyboard"] {
+    --glass-tint: rgba(0, 204, 242, 0.20);
+    --glass-edge: rgba(252, 238, 120, 0.50);
+    --glass-glow: rgba(0, 224, 255, 0.40);
+  }
+
+  .planet[data-icon="youtube"] {
+    --glass-tint: rgba(235, 42, 42, 0.28);
+    --glass-edge: rgba(255, 168, 168, 0.54);
+    --glass-glow: rgba(239, 68, 68, 0.48);
+  }
+
+  .planet[data-icon="memory"] {
+    --glass-tint: rgba(96, 196, 204, 0.20);
+    --glass-edge: rgba(185, 238, 240, 0.50);
+    --glass-glow: rgba(114, 190, 192, 0.40);
+  }
+
+  .planet[data-icon="brick"] {
+    --glass-tint: rgba(236, 184, 92, 0.22);
+    --glass-edge: rgba(255, 226, 166, 0.52);
+    --glass-glow: rgba(236, 198, 126, 0.42);
+  }
+
+  .planet[data-icon="spotify"] {
+    --glass-tint: rgba(46, 208, 126, 0.22);
+    --glass-edge: rgba(168, 248, 204, 0.52);
+    --glass-glow: rgba(98, 217, 152, 0.44);
   }
 
   .medallion {
@@ -676,82 +734,116 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     place-items: center;
     width: 100%;
     height: 100%;
-    border-radius: 14px;
-    background: radial-gradient(circle at 30% 22%, rgba(36, 42, 54, 0.92), rgba(15, 17, 23, 0.94));
-    border: 1px solid rgba(114, 190, 192, 0.3);
+    border-radius: 15px;
+    overflow: hidden;
+    background: linear-gradient(
+      142deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      var(--glass-tint) 38%,
+      rgba(10, 14, 22, 0.14) 72%,
+      rgba(255, 255, 255, 0.10) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-top-color: rgba(255, 255, 255, 0.62);
+    border-left-color: rgba(255, 255, 255, 0.40);
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+    border-right-color: var(--glass-edge);
+    backdrop-filter: blur(5px) saturate(185%) contrast(1.06);
+    -webkit-backdrop-filter: blur(5px) saturate(185%) contrast(1.06);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      0 10px 26px rgba(0, 0, 0, 0.58);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
+      inset 1px 0 1px rgba(255, 255, 255, 0.24),
+      inset 0 -1.5px 2px rgba(255, 255, 255, 0.16),
+      inset 0 0 16px var(--glass-tint),
+      0 8px 22px rgba(0, 0, 0, 0.34),
+      0 0 18px -5px var(--glass-glow);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
   }
 
-  .planet[data-accent="coral"] .medallion {
-    border-color: rgba(223, 97, 79, 0.34);
+  /* Optical specular glass reflection sweep + crystal edge glint */
+  .medallion::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      radial-gradient(ellipse 80% 42% at 24% 8%, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.08) 50%, transparent 74%),
+      linear-gradient(130deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 34%, transparent 46%, transparent 76%, rgba(255, 255, 255, 0.14) 100%);
+    pointer-events: none;
+    z-index: 2;
   }
 
-  .planet[data-accent="sand"] .medallion {
-    border-color: rgba(206, 196, 158, 0.32);
+  /* Subtle etched optical-glass micro texture (feTurbulence grain, stays crystal-clear) */
+  .medallion::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E");
+    background-size: 64px 64px;
+    opacity: 0.12;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    z-index: 1;
   }
 
   .glyph {
+    position: relative;
+    z-index: 3;
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    color: #8ad6d8;
+    width: 30px;
+    height: 30px;
+    color: #c2f6f8;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 8px var(--glass-glow));
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
   }
 
   .glyph :global(img) {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: 7px;
     display: block;
   }
 
   .glyph :global(svg) {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     display: block;
   }
 
-  /* Harmonize bright product icons inside unified anodized medallions */
   .planet[data-icon="spotify"] .glyph {
-    color: #62d998;
+    color: #62e89f;
   }
 
   .planet[data-icon="brick"] .glyph {
-    color: #e6c78d;
+    color: #ffe0a3;
   }
 
   .planet[data-icon="memory"] .glyph {
-    color: #82d3d5;
-  }
-
-  .planet[data-icon="youtube"] .glyph :global(img) {
-    filter: saturate(0.84) brightness(0.95);
+    color: #a8f0f3;
   }
 
   .planet:hover .medallion,
   .planet:focus-visible .medallion,
   .planet[aria-expanded="true"] .medallion {
-    background: radial-gradient(circle at 30% 20%, rgba(46, 54, 68, 0.96), rgba(18, 21, 29, 0.98));
-    border-color: rgba(223, 97, 79, 0.78);
+    transform: scale(1.1);
+    border-color: rgba(255, 255, 255, 0.56);
+    border-right-color: var(--glass-edge);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      0 14px 32px rgba(0, 0, 0, 0.68),
-      0 0 0 3px rgba(223, 97, 79, 0.16);
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.72),
+      inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
+      inset 0 0 18px var(--glass-glow),
+      0 12px 28px rgba(0, 0, 0, 0.38),
+      0 0 24px -2px var(--glass-glow);
   }
 
-  .planet[data-accent="teal"]:hover .medallion,
-  .planet[data-accent="teal"][aria-expanded="true"] .medallion {
-    border-color: rgba(114, 190, 192, 0.85);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      0 14px 32px rgba(0, 0, 0, 0.68),
-      0 0 0 3px rgba(114, 190, 192, 0.16);
+  .planet:hover .glyph,
+  .planet:focus-visible .glyph,
+  .planet[aria-expanded="true"] .glyph {
+    transform: scale(1.06);
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 14px var(--glass-glow));
   }
 
   /* Refined Pause / Resume control tucked cleanly in bottom-right corner */
@@ -905,6 +997,61 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     color: var(--color-primary);
     font-size: 1.15rem;
     transition: transform 0.16s ease, color 0.16s ease;
+  }
+
+  .store-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .store-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: #eef1f7;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
+  }
+
+  .store-btn--chrome {
+    color: #93e8f0;
+    border-color: rgba(114, 190, 192, 0.34);
+    background: rgba(114, 190, 192, 0.10);
+  }
+
+  .store-btn--chrome:hover {
+    background: rgba(114, 190, 192, 0.22);
+    border-color: rgba(147, 232, 240, 0.65);
+    transform: translateY(-1px);
+  }
+
+  .store-btn--firefox {
+    color: #ffb88c;
+    border-color: rgba(249, 115, 22, 0.36);
+    background: rgba(249, 115, 22, 0.11);
+  }
+
+  .store-btn--firefox:hover {
+    background: rgba(249, 115, 22, 0.24);
+    border-color: rgba(255, 184, 140, 0.72);
+    transform: translateY(-1px);
+  }
+
+  .store-arr {
+    opacity: 0.75;
+    font-size: 0.8em;
   }
 
   .action:hover .meta strong {

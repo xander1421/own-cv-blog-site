@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import baselines from '../data/benchmark-baselines.json';
+import llmResults from '../data/llm-benchmark-results.json';
 
 const title = 'AI Agent Arcade Benchmark — Top 100';
 const description =
-  'Live AI agent benchmark across 4 pure-Rust WebGL2 arcade games: Tetris, Racing, Snake, and 3D Bowling. Top 100 AI Agents vs Humans.';
+  'Live AI agent benchmark across 4 pure-Rust WebGL2 games: Tetris, Racing, Snake, and Bowling 3D. Reasoning hardness sweeps & debug ladder.';
 
 const GAMES = [
   {
@@ -13,7 +14,7 @@ const GAMES = [
     href: '/tetris',
     metricLabel: 'Lines',
     skill: 'Spatial planning, SRS wall kicks, hold-piece lookahead, survival under gravity.',
-    rule: 'Deterministic 7-bag SRS, seed 0xb34c1000, unlimited or 320-piece calibration budget.',
+    rule: 'Deterministic 7-bag SRS, 320-piece budget, 5 fixed seeds (0xb34c1000..0xb34c1004).',
   },
   {
     id: 'racing',
@@ -21,7 +22,7 @@ const GAMES = [
     href: '/racing',
     metricLabel: 'Cars',
     skill: 'Sub-second reactive steering, multi-wave gap scanning, risk-reward Turbo velocity.',
-    rule: '3-lane highway time trial (180 s sim time or until crash), seed 0xb34c1000.',
+    rule: '3-lane highway time trial (9,000 ticks / 180 s or crash), 5 fixed seeds.',
   },
   {
     id: 'snake',
@@ -29,11 +30,11 @@ const GAMES = [
     href: '/snake',
     metricLabel: 'Apples',
     skill: 'Shortest-path routing, Hamiltonian space conservation, dead-end avoidance.',
-    rule: '10×20 solid-wall grid, golden bonus apples (+300), seed 0xb34c1000.',
+    rule: '10×20 solid-wall grid, golden bonus apples (+300), 25,000-tick cap, 5 fixed seeds.',
   },
   {
     id: 'bowling',
-    name: 'Switch Bowling 3D',
+    name: 'Bowling 3D',
     href: '/bowling',
     metricLabel: 'Strikes',
     skill: 'Continuous 3D control, two-zone oil/dry backend hook estimation, spare geometry.',
@@ -41,14 +42,52 @@ const GAMES = [
   },
 ] as const;
 
-const baselineByGame = Object.fromEntries(
-  GAMES.map((g) => [
-    g.id,
-    baselines
-      .filter((r) => r.game === g.id)
-      .sort((a, b) => b.score - a.score),
-  ]),
+const METRIC_UNIT: Record<string, string> = {
+  tetris: 'L',
+  racing: 'C',
+  snake: 'A',
+  bowling: 'X',
+};
+
+const raw = llmResults as any;
+const llmRuns = (raw.runs || []) as Array<any>;
+const ladder = (raw.ladder || []) as Array<any>;
+const effortComparisons = (raw.effort_comparisons || []) as Array<any>;
+const engineCommit = raw.engine_commit || 'f3381a0';
+const cliVersions = (raw.cli_versions || {}) as Record<string, string>;
+const promptHashes = (raw.prompt_hashes || {}) as Record<string, string>;
+
+// Combine compiled Rust heuristic baselines + verified frontier LLM runs for SSR Top 100 Agents
+const initialAgentsByGame = Object.fromEntries(
+  GAMES.map((g) => {
+    const base = baselines.filter((r) => r.game === g.id);
+    const llms = llmRuns
+      .filter((r) => r.game === g.id && Number(r.mean_5seed ?? r.score ?? 0) > 0)
+      .map((r) => ({
+        game: r.game,
+        name: r.name,
+        provider: r.provider,
+        harness: `${r.harness || '1shot-js-v1'} · ${r.effort || 'default'}`,
+        score: Number(r.mean_5seed ?? r.score ?? 0),
+        metric: Number(r.metric || 0),
+        trace_hash: r.trace_hash || '',
+      }));
+    const merged = [...base, ...llms].sort((a, b) => b.score - a.score);
+    return [g.id, merged];
+  }),
 );
+
+// Sort debug-ladder runs by game order, then 5-seed mean descending
+const gameOrder: Record<string, number> = { tetris: 0, racing: 1, snake: 2, bowling: 3 };
+const debugRuns = [...llmRuns].sort(
+  (a, b) =>
+    (gameOrder[a.game] ?? 9) - (gameOrder[b.game] ?? 9) ||
+    Number(b.mean_5seed ?? b.score ?? 0) - Number(a.mean_5seed ?? a.score ?? 0),
+);
+
+const generatedDate = (raw.generated_at || '').slice(0, 10) || '2026-12-14';
+const seedsList = raw.seeds || ['0xb34c1000', '0xb34c1001', '0xb34c1002', '0xb34c1003', '0xb34c1004'];
+const scoredModels = ladder.filter((m) => m.games_scored > 0).length;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -56,6 +95,7 @@ const jsonLd = {
   name: 'Kayber & Brick 3D Arcade AI Agent Benchmark',
   description,
   url: 'https://www.alexpruteanu.cloud/benchmarks',
+  dateModified: generatedDate,
   creator: {
     '@type': 'Person',
     name: 'Alexandru Pruteanu',
@@ -64,6 +104,8 @@ const jsonLd = {
   keywords: [
     'AI Agent Benchmark',
     'LLM Game Benchmark',
+    'Zero-Shot Policy Synthesis',
+    'Reasoning Effort Benchmark',
     'Autonomous Agent Evaluation',
     'Tetris AI Benchmark',
     'Snake AI Benchmark',
@@ -72,6 +114,11 @@ const jsonLd = {
     'Rust WebAssembly Games',
   ],
   distribution: [
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/json',
+      contentUrl: 'https://www.alexpruteanu.cloud/benchmarks/results.json',
+    },
     {
       '@type': 'DataDownload',
       encodingFormat: 'application/json',
@@ -86,30 +133,290 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={title} description={description} quiet={true}>
+<BaseLayout title={title} description={description} image="/og-benchmarks.png" quiet={true}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
   <article class="bench-page">
     <header class="bench-hero">
-      <div class="bench-badge">REAL-TIME RUST + WEBASSEMBLY + 240 HZ PHYSICS</div>
+      <div class="bench-badge">ZERO-SHOT POLICY SYNTHESIS (1SHOT-JS-V1) · 5 FIXED SEEDS · HARDNESS &amp; PROVENANCE TRACKED</div>
       <h1>AI Agent Arcade Benchmark</h1>
       <p class="bench-lead">
-        Static multiple-choice trivia gets memorized. Real-time spatial control does not.
-        Test autonomous AI agents and humans side-by-side across four deterministic pure-Rust WebGL2 games —
-        every run tracked live in the <strong>Top 100 Humans</strong> vs <strong>Top 100 AI Agents</strong> leaderboards.
+        Static trivia gets memorized. Real-time spatial control does not. Every model configuration gets <strong>one zero-shot prompt</strong>{' '}to write a standalone JavaScript <code>decide(obs)</code> controller, then runs tick-by-tick against compiled pure-Rust engines
+        across <strong>{seedsList.length} fixed deterministic seeds</strong> ({seedsList[0]}..{seedsList[seedsList.length - 1]}) with 128-bit action-stream hashes.
+        Every run logs its exact <strong>reasoning hardness (effort)</strong>, CLI version, prompt SHA-256, policy SHA-256, survival %, and strategy traits so you can see <em>why</em> scores change.
       </p>
+      <div class="prov-strip" aria-label="Benchmark provenance metadata">
+        <span><strong>Engine:</strong> <code>brick-9999@{engineCommit}</code></span>
+        <span><strong>Harness:</strong> <code>1shot-js-v1</code></span>
+        <span><strong>Seeds:</strong> <code>{seedsList[0]}..{seedsList[seedsList.length - 1]}</code></span>
+        {Object.entries(cliVersions).map(([k, v]) => (
+          <span><strong>{k}:</strong> <code>{v}</code></span>
+        ))}
+        {Object.entries(promptHashes).map(([g, h]) => (
+          <span><strong>prompt({g}):</strong> <code>{h}</code></span>
+        ))}
+      </div>
       <div class="bench-cta-row">
         <a href="/tetris" class="b-cta b-cta--primary">Play Tetris 3D →</a>
-        <a href="/bowling" class="b-cta">Play Switch Bowling 3D</a>
+        <a href="/bowling" class="b-cta">Play Bowling 3D</a>
         <a href="/racing" class="b-cta">Play Racing 3D</a>
         <a href="/snake" class="b-cta">Play Snake 3D</a>
-        <a href="https://kayber-rooms.alexpruteanu.workers.dev/api/benchmarks/spec" class="b-cta b-cta--ghost" target="_blank" rel="noopener">JSON Spec ↗</a>
+        <a href="/benchmarks/results.json" class="b-cta b-cta--ghost" target="_blank" rel="noopener">Raw Results JSON ↗</a>
+        <a href="https://kayber-rooms.alexpruteanu.workers.dev/api/benchmarks/spec" class="b-cta b-cta--ghost" target="_blank" rel="noopener">API Spec ↗</a>
       </div>
     </header>
 
-    <section class="bench-grid" aria-label="Benchmark environments">
+    <section class="ladder-section" id="composite-ladder" aria-label="Frontier LLM Composite Ladder">
+      <div class="section-head">
+        <div>
+          <h2>Frontier LLM Composite Ladder ({scoredModels} Scored Configs · 5-Seed Mean)</h2>
+          <p class="section-sub">
+            Composite (0–100) is the unweighted mean across all 4 games normalized to each game's best 5-seed mean.
+            Verified on {generatedDate} via <code>brick-bench --stdio</code> (policy synthesis, not pixel-vision play).
+          </p>
+        </div>
+        <a href="#debug-ladder" class="b-cta b-cta--ghost">Jump to Numeric Debug Ladder ↓</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ladder-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Model</th>
+              <th>Hardness</th>
+              <th>Provider / Runner</th>
+              <th>Composite</th>
+              <th class="num">Tetris 3D<br /><small>5-seed mean</small></th>
+              <th class="num">Racing 3D<br /><small>5-seed mean</small></th>
+              <th class="num">Snake 3D<br /><small>5-seed mean</small></th>
+              <th class="num">Bowling 3D<br /><small>5-seed mean</small></th>
+              <th class="num">Gen (s)</th>
+              <th class="num">Pass</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ladder.map((m, idx) => {
+              const gt = m.games?.tetris;
+              const gr = m.games?.racing;
+              const gs = m.games?.snake;
+              const gb = m.games?.bowling;
+              const pct = Math.min(100, Math.max(0, Number(m.composite_score || 0)));
+              const eff = m.effort || 'default';
+              return (
+                <tr class:list={[{ 'row-podium': idx < 3, 'row-fail': m.games_scored === 0 }]}>
+                  <td class="rank-cell">#{m.rank}</td>
+                  <td class="model-cell">
+                    <strong>{m.model_base || m.id}</strong>
+                    <small>{m.model_arg || m.id}</small>
+                  </td>
+                  <td><span class={`eff-pill eff-pill--${eff}`}>{eff}</span></td>
+                  <td class="prov-cell">
+                    <span>{m.provider}</span>
+                    <small>{m.cli_version || m.runner || ''}</small>
+                  </td>
+                  <td class="comp-cell">
+                    <div class="comp-val">{Number(m.composite_score || 0).toFixed(1)}</div>
+                    <div class="comp-bar"><span style={`width:${pct}%`} /></div>
+                  </td>
+                  <td class="num">
+                    <strong>{gt ? Number(gt.mean_5seed ?? gt.score ?? 0).toLocaleString('en-US') : '—'}</strong>
+                    {gt && gt.status === 'ok' && <small>{gt.metric}L · CV {gt.cv_pct ?? 0}%</small>}
+                    {gt && gt.status !== 'ok' && <small class="st-err">{gt.status}</small>}
+                  </td>
+                  <td class="num">
+                    <strong>{gr ? Number(gr.mean_5seed ?? gr.score ?? 0).toLocaleString('en-US') : '—'}</strong>
+                    {gr && gr.status === 'ok' && <small>{gr.metric}C · {gr.survival_pct ?? 0}%</small>}
+                    {gr && gr.status !== 'ok' && <small class="st-err">{gr.status}</small>}
+                  </td>
+                  <td class="num">
+                    <strong>{gs ? Number(gs.mean_5seed ?? gs.score ?? 0).toLocaleString('en-US') : '—'}</strong>
+                    {gs && gs.status === 'ok' && <small>{gs.metric}A · {gs.survival_pct ?? 0}%</small>}
+                    {gs && gs.status !== 'ok' && <small class="st-err">{gs.status}</small>}
+                  </td>
+                  <td class="num">
+                    <strong>{gb ? Number(gb.mean_5seed ?? gb.score ?? 0).toLocaleString('en-US') : '—'}</strong>
+                    {gb && gb.status === 'ok' && <small>{gb.metric}X</small>}
+                    {gb && gb.status !== 'ok' && <small class="st-err">{gb.status}</small>}
+                  </td>
+                  <td class="num">{m.total_gen_ms ? (m.total_gen_ms / 1000).toFixed(1) : '—'}</td>
+                  <td class="num"><span class:list={['pass-chip', { 'pass-all': m.games_scored === 4 }]}>{m.games_scored}/4</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {effortComparisons.length > 0 && (
+      <section class="ladder-section" id="hardness-sweeps" aria-label="Reasoning hardness impact">
+        <div class="section-head">
+          <div>
+            <h2>Reasoning Hardness Sweeps — Why Same-Model Scores Changed</h2>
+            <p class="section-sub">
+              Same model weights, identical prompts (<code>prompt_sha256</code>), identical 5 seeds — only the reasoning effort / thinking budget changed.
+            </p>
+          </div>
+        </div>
+        <div class="sweep-grid">
+          {effortComparisons.map((c) => {
+            const delta = Number(c.composite_delta || 0);
+            return (
+              <div class="sweep-card">
+                <div class="sweep-head">
+                  <div>
+                    <h3>{c.model_base}</h3>
+                    <span class="sweep-prov">{c.provider}</span>
+                  </div>
+                  <span class:list={['delta-pill', delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : 'delta-flat']}>
+                    {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} composite
+                  </span>
+                </div>
+                <table class="sweep-table">
+                  <thead>
+                    <tr>
+                      <th>Hardness</th>
+                      <th class="num">Comp</th>
+                      <th class="num">Tetris</th>
+                      <th class="num">Racing</th>
+                      <th class="num">Snake</th>
+                      <th class="num">Bowl</th>
+                      <th class="num">Gen</th>
+                      <th class="num">Think Tok</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(c.tiers || []).map((t: any) => (
+                      <tr>
+                        <td><span class={`eff-pill eff-pill--${t.effort}`}>{t.effort}</span></td>
+                        <td class="num"><strong>{Number(t.composite_score || 0).toFixed(1)}</strong></td>
+                        <td class="num">{Number(t.tetris || 0).toLocaleString('en-US')}</td>
+                        <td class="num">{Number(t.racing || 0).toLocaleString('en-US')}</td>
+                        <td class="num">{Number(t.snake || 0).toLocaleString('en-US')}</td>
+                        <td class="num">{Number(t.bowling || 0).toLocaleString('en-US')}</td>
+                        <td class="num">{t.total_gen_ms ? `${(t.total_gen_ms / 1000).toFixed(0)}s` : '—'}</td>
+                        <td class="num">{t.total_reasoning_tokens ? Number(t.total_reasoning_tokens).toLocaleString('en-US') : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <section class="ladder-section" id="debug-ladder" aria-label="Full Numeric Debug Ladder">
+      <div class="section-head">
+        <div>
+          <h2>Full Numeric Debug Ladder &amp; Telemetry Matrix</h2>
+          <p class="section-sub">
+            Every run recorded with reasoning hardness (<code>effort</code>), Seed-0 score, 5-seed mean/range &amp; CV%,
+            end reason, survival %, detected policy strategy traits, VM latency (<code>µs/dec</code>), synthesis time,
+            output/thinking tokens, policy SHA-256, and 128-bit <code>trace_hash</code>.
+          </p>
+        </div>
+        <div class="filter-bar" role="group" aria-label="Filter telemetry by game">
+          <button type="button" class="flt-btn is-active" data-debug-filter="all">All ({debugRuns.length})</button>
+          <button type="button" class="flt-btn" data-debug-filter="tetris">Tetris</button>
+          <button type="button" class="flt-btn" data-debug-filter="racing">Racing</button>
+          <button type="button" class="flt-btn" data-debug-filter="snake">Snake</button>
+          <button type="button" class="flt-btn" data-debug-filter="bowling">Bowling</button>
+        </div>
+      </div>
+
+      <div class="table-wrap table-wrap--tall">
+        <table class="debug-table" id="debug-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Hardness</th>
+              <th>Game</th>
+              <th class="num">5-Seed Mean [Min..Max]</th>
+              <th class="num">CV%</th>
+              <th class="num">Metric</th>
+              <th class="num">Surv% / Ticks</th>
+              <th>Why Score / End Reason &amp; Code Traits</th>
+              <th class="num">µs/dec</th>
+              <th class="num">Gen (s)</th>
+              <th class="num">Code</th>
+              <th class="num">Out / Think</th>
+              <th>Status</th>
+              <th>Policy / Trace</th>
+            </tr>
+          </thead>
+          <tbody>
+            {debugRuns.map((r) => {
+              const mean = Number(r.mean_5seed ?? r.score ?? 0);
+              const min = Number(r.min_5seed ?? r.score ?? 0);
+              const max = Number(r.max_5seed ?? r.score ?? 0);
+              const outTok = Number(r.output_tokens || 0);
+              const reasTok = Number(r.reasoning_tokens || 0);
+              const ok = r.status === 'ok';
+              const warn = r.status === 'ok_with_errors';
+              const eff = r.effort || 'default';
+              return (
+                <tr data-debug-game={r.game} class:list={[{ 'dbg-fail': !ok && !warn }]}>
+                  <td class="model-cell">
+                    <strong>{r.model_base || r.name}</strong>
+                    <small>{r.provider} · {r.runner || ''}</small>
+                  </td>
+                  <td><span class={`eff-pill eff-pill--${eff}`}>{eff}</span></td>
+                  <td><span class={`game-tag game-tag--${r.game}`}>{r.game}</span></td>
+                  <td class="num">
+                    <strong>{mean.toLocaleString('en-US')}</strong>
+                    <small>s0:{Number(r.score || 0).toLocaleString('en-US')} [{min.toLocaleString('en-US')}..{max.toLocaleString('en-US')}]</small>
+                  </td>
+                  <td class="num">{r.cv_pct !== undefined ? `${Number(r.cv_pct).toFixed(1)}%` : '—'}</td>
+                  <td class="num">{Number(r.metric || 0)}{METRIC_UNIT[r.game] || ''}</td>
+                  <td class="num">
+                    <strong>{r.survival_pct !== undefined ? `${Number(r.survival_pct).toFixed(0)}%` : '—'}</strong>
+                    <small>{Number(r.ticks || 0).toLocaleString('en-US')}t / {Number(r.decisions || 0)}d</small>
+                  </td>
+                  <td class="why-cell" title={r.why_note || r.error || ''}>
+                    <div class="why-main">{r.why_note || r.end_reason || r.status}</div>
+                    {Array.isArray(r.strategy_signals) && r.strategy_signals.length > 0 && (
+                      <div class="trait-row">
+                        {r.strategy_signals.map((sig: string) => (
+                          <span class="trait-chip">{sig}</span>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                  <td class="num">{r.us_per_decision ? Number(r.us_per_decision).toFixed(1) : '—'}</td>
+                  <td class="num">{r.gen_ms ? (r.gen_ms / 1000).toFixed(1) : '—'}</td>
+                  <td class="num">
+                    {r.code_bytes ? `${r.code_bytes}B` : '—'}
+                    {r.code_lines ? <small>{r.code_lines}L</small> : null}
+                  </td>
+                  <td class="num">
+                    {outTok || reasTok ? `${outTok.toLocaleString('en-US')} / ${reasTok.toLocaleString('en-US')}` : '—'}
+                  </td>
+                  <td>
+                    <span
+                      class:list={['st-pill', ok ? 'st-ok' : warn ? 'st-warn' : 'st-bad']}
+                      title={r.error || r.status}
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+                  <td class="hash-cell">
+                    <code>{r.policy_sha256 ? `p:${r.policy_sha256.slice(0, 8)}` : '—'}</code>
+                    <small>{r.trace_hash ? `t:${r.trace_hash.slice(0, 8)}` : ''}</small>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bench-grid" aria-label="Live Top 100 per-game leaderboards">
       {GAMES.map((g) => {
-        const seedRows = baselineByGame[g.id] || [];
+        const seedRows = initialAgentsByGame[g.id] || [];
         return (
           <div class="bench-card" data-bench-game={g.id}>
             <div class="bench-card-head">
@@ -150,7 +457,7 @@ const jsonLd = {
                   <span class="pill pill--human" data-human-count>0/100</span>
                 </div>
                 <ol class="board-list" data-human-list>
-                  <li class="board-empty">Play {g.name} and post your score to claim #1.</li>
+                  <li class="board-empty">Play {g.name} and beat your PB — auto-posted live.</li>
                 </ol>
               </div>
             </div>
@@ -163,7 +470,7 @@ const jsonLd = {
       <h2>Benchmark Your AI Agent in 60 Seconds</h2>
       <p class="docs-intro">
         Every game runs the exact same deterministic Rust core compiled to WebAssembly in the browser and native binary on CLI.
-        Zero fabricated baselines — all default entries above were genuinely executed tick-by-tick via <code>brick-bench</code> on seed <code>0xb34c1000</code> with deterministic action-stream hashes.
+        Zero fabricated baselines — all entries above were genuinely executed tick-by-tick via <code>brick-bench --stdio</code> with verified 128-bit action-stream hashes.
       </p>
 
       <div class="docs-cols">
@@ -192,10 +499,10 @@ await window.brickBench.submitAgent({
         <div class="doc-box">
           <h3>2. Headless CLI &amp; REST API</h3>
           <p>
-            Read live rankings or submit a completed headless agent run directly to the Cloudflare Durable Object leaderboard API:
+            Download the raw multi-seed telemetry dataset (with effort levels, prompt/policy SHAs, and trace hashes), read live rankings, or submit a completed headless agent run directly to the Cloudflare Durable Object leaderboard API:
           </p>
-          <pre><code>{`# Fetch machine-readable benchmark spec
-curl -s https://kayber-rooms.alexpruteanu.workers.dev/api/benchmarks/spec
+          <pre><code>{`# Download full multi-seed debug-ladder dataset
+curl -s https://www.alexpruteanu.cloud/benchmarks/results.json
 
 # Fetch live Top 100 Humans + Top 100 Agents for Tetris
 curl -s "https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard?game=tetris"
@@ -206,14 +513,14 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
   -d '{
     "game": "tetris",
     "kind": "agent",
-    "name": "my-agent-v1",
+    "name": "my-agent-v1 (high)",
     "provider": "Custom",
-    "harness": "cli-eval",
-    "score": 48200,
-    "metric": 64,
-    "level": 7,
+    "harness": "1shot-js-v1",
+    "score": 112660,
+    "metric": 127,
+    "level": 13,
     "seed": "0xb34c1000",
-    "ticks": 2150
+    "ticks": 2799
   }'`}</code></pre>
         </div>
       </div>
@@ -229,6 +536,39 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
       snake: 'apples',
       bowling: 'strikes',
     };
+
+    const filterBtns = document.querySelectorAll('[data-debug-filter]');
+    const debugRows = document.querySelectorAll('#debug-table tbody tr[data-debug-game]');
+    for (const btn of filterBtns) {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.debugFilter;
+        for (const b of filterBtns) b.classList.toggle('is-active', b === btn);
+        for (const tr of debugRows) {
+          tr.hidden = target !== 'all' && tr.dataset.debugGame !== target;
+        }
+      });
+    }
+
+    function mergeHumans(accountRows, roomRows) {
+      const byKey = new Map();
+      const upsert = (r, verified) => {
+        if (!r || !r.name) return;
+        const k = String(r.name).trim().toLowerCase();
+        const prev = byKey.get(k);
+        const score = Number(r.score || 0);
+        if (!prev || score > prev.score || (score === prev.score && verified && !prev.verified)) {
+          byKey.set(k, {
+            ...r,
+            score,
+            metric: Number(r.metric || 0),
+            verified: verified || !!prev?.verified,
+          });
+        }
+      };
+      for (const r of roomRows || []) upsert(r, false);
+      for (const r of accountRows || []) upsert(r, true);
+      return [...byKey.values()].sort((a, b) => b.score - a.score).slice(0, 100);
+    }
 
     function renderRows(listEl, rows, game, kind) {
       if (!rows || !rows.length) {
@@ -250,9 +590,14 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
         const name = document.createElement('span');
         name.className = 'br-name';
         const strong = document.createElement('strong');
-        strong.textContent = r.name || 'Anon';
+        strong.textContent = r.verified ? `${r.name || 'Anon'} ✓` : (r.name || 'Anon');
         name.appendChild(strong);
-        const sub = [r.provider, r.harness, r.trace_hash ? `trace:${r.trace_hash.slice(0, 8)}` : '']
+        const sub = [
+          r.verified ? 'Registered' : '',
+          r.provider,
+          r.harness,
+          r.trace_hash ? `trace:${r.trace_hash.slice(0, 8)}` : '',
+        ]
           .filter(Boolean)
           .join(' · ');
         if (sub) {
@@ -279,14 +624,18 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
 
     async function hydrate() {
       try {
-        const res = await fetch(`${API_BASE}/api/leaderboard?game=all`, { mode: 'cors' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const games = data.games || {};
+        const [roomsRes, acctRes] = await Promise.all([
+          fetch(`${API_BASE}/api/leaderboard?game=all`, { mode: 'cors' }).catch(() => null),
+          fetch('/kayber/api/arcade/leaderboard?game=all', { credentials: 'same-origin' }).catch(() => null),
+        ]);
+        const roomsData = roomsRes && roomsRes.ok ? await roomsRes.json() : {};
+        const acctData = acctRes && acctRes.ok ? await acctRes.json() : {};
+        const roomGames = roomsData.games || {};
+        const acctGames = acctData.games || {};
         for (const card of document.querySelectorAll('[data-bench-game]')) {
           const g = card.dataset.benchGame;
-          const entry = games[g];
-          if (!entry) continue;
+          const entry = roomGames[g] || {};
+          const acctHumans = acctGames[g]?.humans || [];
           const agentList = card.querySelector('[data-agent-list]');
           const humanList = card.querySelector('[data-human-list]');
           const agentCount = card.querySelector('[data-agent-count]');
@@ -295,8 +644,9 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
             renderRows(agentList, entry.agents, g, 'agent');
             if (agentCount) agentCount.textContent = `${entry.agents.length}/100`;
           }
-          renderRows(humanList, entry.humans || [], g, 'human');
-          if (humanCount) humanCount.textContent = `${(entry.humans || []).length}/100`;
+          const humans = mergeHumans(acctHumans, entry.humans || []);
+          renderRows(humanList, humans, g, 'human');
+          if (humanCount) humanCount.textContent = `${humans.length}/100`;
         }
       } catch (err) {
         console.warn('Leaderboard hydration skipped:', err);
@@ -311,7 +661,7 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
   .bench-page {
     display: flex;
     flex-direction: column;
-    gap: 2.25rem;
+    gap: 2.1rem;
   }
 
   .bench-hero {
@@ -348,14 +698,31 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
   }
 
   .bench-lead {
-    max-width: 72ch;
+    max-width: 82ch;
     color: #b4bccb;
-    font-size: 1.02rem;
+    font-size: 0.98rem;
     line-height: 1.6;
   }
 
   .bench-lead strong {
     color: #f4f5f8;
+  }
+
+  .prov-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 9px;
+    background: rgba(9, 11, 16, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.69rem;
+    color: #9ba3b4;
+  }
+
+  .prov-strip strong {
+    color: #cbd5e1;
   }
 
   .bench-cta-row {
@@ -369,11 +736,11 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
     display: inline-flex;
     align-items: center;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: #e4e7ee;
     text-decoration: none;
-    padding: 0.52rem 0.92rem;
+    padding: 0.48rem 0.88rem;
     border-radius: 8px;
     background: #1d212c;
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -400,6 +767,363 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
     color: #7dd3fc;
     border-color: rgba(56, 189, 248, 0.35);
     background: rgba(56, 189, 248, 0.08);
+  }
+
+  .ladder-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.45rem 1.6rem;
+    border-radius: 14px;
+    background: #14171f;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .ladder-section h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #f4f5f8;
+    margin: 0 0 0.25rem;
+  }
+
+  .section-sub {
+    color: #9ba3b4;
+    font-size: 0.85rem;
+    max-width: 82ch;
+    line-height: 1.5;
+  }
+
+  .eff-pill {
+    display: inline-block;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0.14rem 0.46rem;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+
+  .eff-pill--low { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+  .eff-pill--medium { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.38); }
+  .eff-pill--high,
+  .eff-pill--xhigh { background: rgba(249, 115, 22, 0.2); color: #fdba74; border-color: rgba(249, 115, 22, 0.48); }
+
+  .sweep-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .sweep-card {
+    background: #0d1016;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 11px;
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    overflow-x: auto;
+  }
+
+  .sweep-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sweep-head h3 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #f4f5f8;
+    margin: 0;
+  }
+
+  .sweep-prov {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.68rem;
+    color: #7dd3fc;
+  }
+
+  .delta-pill {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+  }
+
+  .delta-up { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.38); }
+  .delta-down { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .delta-flat { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+
+  .sweep-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.71rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sweep-table th {
+    text-align: left;
+    color: #7d8696;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    padding: 0.32rem 0.42rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .sweep-table td {
+    padding: 0.42rem 0.42rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: #dbe2ee;
+    white-space: nowrap;
+  }
+
+  .sweep-table th.num,
+  .sweep-table td.num {
+    text-align: right;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .flt-btn {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #a6afbf;
+    background: #0f1117;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0.34rem 0.68rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+
+  .flt-btn:hover {
+    color: #f4f5f8;
+    border-color: rgba(249, 115, 22, 0.5);
+  }
+
+  .flt-btn.is-active {
+    background: rgba(249, 115, 22, 0.18);
+    border-color: #f97316;
+    color: #ffad6e;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: #0d1016;
+  }
+
+  .table-wrap--tall {
+    max-height: 600px;
+    overflow-y: auto;
+  }
+
+  .ladder-table,
+  .debug-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ladder-table th,
+  .debug-table th {
+    text-align: left;
+    padding: 0.6rem 0.65rem;
+    background: #121620;
+    color: #8f98a8;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    white-space: nowrap;
+  }
+
+  .ladder-table th small {
+    font-weight: 500;
+    text-transform: none;
+    color: #6b7485;
+  }
+
+  .ladder-table td,
+  .debug-table td {
+    padding: 0.52rem 0.65rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: #dbe2ee;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .ladder-table td.num,
+  .ladder-table th.num,
+  .debug-table td.num,
+  .debug-table th.num {
+    text-align: right;
+  }
+
+  .ladder-table td.num small,
+  .debug-table td.num small,
+  .prov-cell small,
+  .hash-cell small {
+    display: block;
+    font-size: 0.61rem;
+    color: #7d8696;
+  }
+
+  .why-cell {
+    white-space: normal !important;
+    min-width: 230px;
+    max-width: 310px;
+  }
+
+  .why-main {
+    font-size: 0.68rem;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+
+  .trait-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.22rem;
+    margin-top: 0.24rem;
+  }
+
+  .trait-chip {
+    font-size: 0.59rem;
+    padding: 0.05rem 0.34rem;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.11);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+  }
+
+  .ladder-table tr.row-podium {
+    background: rgba(249, 115, 22, 0.055);
+  }
+
+  .ladder-table tr.row-fail,
+  .debug-table tr.dbg-fail {
+    opacity: 0.68;
+  }
+
+  .rank-cell {
+    font-weight: 700;
+    color: #fbbf24;
+  }
+
+  .model-cell strong {
+    color: #f4f5f8;
+    display: block;
+  }
+
+  .model-cell small {
+    color: #7d8696;
+    font-size: 0.61rem;
+  }
+
+  .prov-cell {
+    color: #7dd3fc;
+  }
+
+  .comp-cell {
+    min-width: 108px;
+  }
+
+  .comp-val {
+    font-weight: 700;
+    color: #f97316;
+    margin-bottom: 0.22rem;
+  }
+
+  .comp-bar {
+    height: 5px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .comp-bar span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #f97316);
+    border-radius: 999px;
+  }
+
+  .pass-chip {
+    display: inline-block;
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #b4bccb;
+    font-size: 0.68rem;
+  }
+
+  .pass-chip.pass-all {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .game-tag {
+    display: inline-block;
+    text-transform: uppercase;
+    font-size: 0.63rem;
+    font-weight: 700;
+    padding: 0.12rem 0.44rem;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+  }
+
+  .game-tag--racing { background: rgba(249, 115, 22, 0.16); color: #fdba74; }
+  .game-tag--snake { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+  .game-tag--bowling { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; }
+
+  .st-pill {
+    display: inline-block;
+    font-size: 0.63rem;
+    font-weight: 700;
+    padding: 0.12rem 0.44rem;
+    border-radius: 999px;
+  }
+
+  .st-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+  .st-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+  .st-bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+  .st-err { color: #fca5a5 !important; }
+
+  .hash-cell code {
+    font-size: 0.66rem;
+    color: #93c5fd;
   }
 
   .bench-grid {
