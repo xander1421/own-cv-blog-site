@@ -1,18 +1,32 @@
 ---
-// Full-bleed real-time WebGL2 Hero Kardashev-II Dyson Sphere & Boiling Star Renderer.
-// Pure analytical 3D ray-traced sphere & rings on clean deep-space starfield (zero BG clutter):
-//   - Boiling convective star core (NASA-SDO plasma contrast, rigid spin, zero drift)
-//   - Inner armored titanium hex-lattice Dyson collector shell (front occlusion + inner sunlit back-face)
-//   - Two counter-rotating inclined Dyson Swarm segmented collector rings
-//   - Clean #131418 deep-space starfield, ACES filmic tone mapping, and 1-LSB IGN dithering
+// Full-bleed real-time WebGL2 multi-scene Hero backdrop supporting all 7 Hero iterations:
+//   1. dyson-kepler  — Clean Kardashev-II Dyson Sphere + Boiling Star on dark space
+//   2. blame         — BLAME! Brutalist Megastructure Cavern + Caged Dyson Core
+//   3. dyson-bridges — Kardashev-II Dyson Sphere + Axial Siphon Beams + Nebula
+//   4. orrery        — Pearlescent Incandescent Sun for Brass Clockwork Orrery
+//   5. solar-clean   — Boiling NASA-SDO Convective Sun + Corona Streamers
+//   6. sun-blackhole — Boiling 3D Sun + Deep-Space Relativistic Black Hole
+//   7. blackhole     — Relativistic Gargantua Black Hole + Doppler Accretion Disk
+// Programs compile lazily on first switch and stay GPU-cached for instant <0.1ms switching.
 ---
 <canvas class="bh-canvas" id="bh-canvas" aria-hidden="true"></canvas>
 
 <script>
+  import { HERO_VERT_SRC, HERO_FRAG_SHADERS, type HeroSceneId } from '../scripts/hero/shaders';
+
   (() => {
     const hero = document.getElementById('hero') as (HTMLElement & {
       __bhSync?: {
-        render?: (t: number, cx: number, cy: number, shadowR: number, tiltX: number, tiltY: number, spinPhase?: number) => void;
+        render?: (
+          t: number,
+          cx: number,
+          cy: number,
+          shadowR: number,
+          tiltX: number,
+          tiltY: number,
+          spinPhase?: number,
+          sceneId?: HeroSceneId,
+        ) => void;
         resize?: () => void;
         onReady?: () => void;
       };
@@ -22,402 +36,15 @@
 
     const sync = (hero.__bhSync ??= {});
 
-    const VERT_SRC = `#version 300 es
-precision highp float;
-const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
-void main() {
-  gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0);
-}
-`;
-
-    const FRAG_SRC = `#version 300 es
-precision highp float;
-
-uniform vec2  uRes;
-uniform vec2  uCenter;      // normalized [0..1], y=0 at bottom
-uniform float uScale;       // orbit core scale in physical pixels
-uniform float uTime;
-uniform vec2  uTilt;        // subtle damped pointer parallax [-1..1]
-uniform float uSpin;        // coupled user drag-spin phase
-
-out vec4 fragColor;
-
-const vec3 BG_SRGB = vec3(19.0 / 255.0, 20.0 / 255.0, 24.0 / 255.0);
-const float TAU = 6.28318530718;
-const float PI  = 3.14159265359;
-
-float hash21(vec2 p) {
-  p = fract(p * vec2(234.34, 435.345));
-  p += dot(p, p + 34.23);
-  return fract(p.x * p.y);
-}
-
-float hash31(vec3 p) {
-  p = fract(p * 0.1031);
-  p += dot(p, p.yzx + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-
-vec3 hash33(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.xxy + p.yxx) * p.zyx);
-}
-
-float noise2(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
-    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-
-float fbm3(vec2 p) {
-  float v = 0.0;
-  float a = 0.52;
-  const mat2 m = mat2(0.80, -0.60, 0.60, 0.80);
-  for (int i = 0; i < 3; i++) {
-    v += a * noise2(p);
-    p = m * p * 2.12 + vec2(13.7, 27.3);
-    a *= 0.48;
-  }
-  return v;
-}
-
-float noise3(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float n000 = hash31(i + vec3(0, 0, 0)), n100 = hash31(i + vec3(1, 0, 0));
-  float n010 = hash31(i + vec3(0, 1, 0)), n110 = hash31(i + vec3(1, 1, 0));
-  float n001 = hash31(i + vec3(0, 0, 1)), n101 = hash31(i + vec3(1, 0, 1));
-  float n011 = hash31(i + vec3(0, 1, 1)), n111 = hash31(i + vec3(1, 1, 1));
-  return mix(
-    mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-    mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
-    f.z
-  );
-}
-
-float fbm3D(vec3 p) {
-  float v = 0.0;
-  float a = 0.52;
-  for (int i = 0; i < 4; i++) {
-    v += a * noise3(p);
-    p = p * 2.12 + vec3(11.3, 7.1, 17.9);
-    a *= 0.48;
-  }
-  return v;
-}
-
-mat3 rotX3(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c); }
-mat3 rotY3(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c); }
-mat3 rotZ3(float a) { float c = cos(a), s = sin(a); return mat3(c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0); }
-
-vec3 acesToneMap(vec3 x) {
-  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-}
-
-vec2 intersectSphere(vec3 ro, vec3 rd, float r) {
-  float b = dot(ro, rd);
-  float c = dot(ro, ro) - r * r;
-  float h = b * b - c;
-  if (h < 0.0) return vec2(-1.0);
-  h = sqrt(h);
-  return vec2(-b - h, -b + h);
-}
-
-float hexDist(vec2 p) {
-  p = abs(p);
-  return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x);
-}
-
-vec4 hexCoords(vec2 uv) {
-  vec2 r = vec2(1.0, 1.7320508);
-  vec2 h = r * 0.5;
-  vec2 a = mod(uv, r) - h;
-  vec2 b = mod(uv - h, r) - h;
-  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
-  float edgeDist = 0.5 - hexDist(gv);
-  vec2 id = uv - gv;
-  return vec4(gv.x, gv.y, edgeDist, hash21(id));
-}
-
-// Clean pinpoint deep-space starfield with bounded twinkle phase (zero walls or busy backdrop)
-vec3 sampleStarLayer(vec3 dir, float scale, float threshold, float tMod) {
-  vec3 p = dir * scale;
-  vec3 id = floor(p);
-  vec3 f = fract(p) - 0.5;
-  vec3 rnd = hash33(id);
-  if (rnd.x < threshold) return vec3(0.0);
-
-  vec3 diff = f - (rnd - 0.5) * 0.44;
-  float d2 = dot(diff, diff);
-  float core = exp(-d2 * 260.0);
-  float halo = exp(-d2 * 48.0) * 0.08;
-  float twinkle = 0.78 + 0.22 * sin(tMod * (1.0 + floor(rnd.y * 3.0)) + rnd.z * TAU);
-  float mag = pow(fract(rnd.x * 23.17), 2.4) * (0.28 + 0.78 * rnd.z);
-  vec3 tint = mix(vec3(0.76, 0.90, 1.00), vec3(1.00, 0.88, 0.74), smoothstep(0.32, 0.85, rnd.y));
-  return tint * (core + halo) * mag * twinkle;
-}
-
-vec3 sampleBackground(vec2 screenP, float time) {
-  vec2 parallax = uTilt * 0.014;
-  vec3 starDir = normalize(vec3(screenP * 0.18 + parallax, -1.0));
-  float tMod = mod(time * 0.82, TAU);
-  return sampleStarLayer(starDir, 56.0, 0.942, tMod) * 0.80
-       + sampleStarLayer(starDir, 114.0, 0.955, tMod) * 0.38;
-}
-
-// Cyclic boiling solar plasma granulation (zero latitude shear forever)
-vec2 sampleSolarBoiling(vec3 rotN, float time) {
-  const float CYCLE = 18.0;
-  float p0 = fract(time / CYCLE);
-  float p1 = fract(time / CYCLE + 0.5);
-  float w0 = 1.0 - abs(p0 * 2.0 - 1.0);
-  float w1 = 1.0 - w0;
-
-  vec3 q = rotN * 3.8;
-  float t0 = p0 * CYCLE;
-  float warp0 = fbm3D(q + vec3(t0 * 0.055, -t0 * 0.038, t0 * 0.046));
-  float gran0 = fbm3D(q * 1.9 + vec3(warp0 * 1.80, -warp0 * 1.32, t0 * 0.075));
-  float micro0 = noise3(rotN * 14.0 + vec3(warp0 * 2.2, t0 * 0.10, -warp0 * 1.6));
-
-  float t1 = p1 * CYCLE;
-  float warp1 = fbm3D(q + vec3(t1 * 0.055, -t1 * 0.038, t1 * 0.046) + vec3(5.7, 3.1, 8.3));
-  float gran1 = fbm3D(q * 1.9 + vec3(warp1 * 1.80, -warp1 * 1.32, t1 * 0.075) + vec3(2.9, 6.4, 1.7));
-  float micro1 = noise3(rotN * 14.0 + vec3(warp1 * 2.2, t1 * 0.10, -warp1 * 1.6) + vec3(4.1, 1.9, 7.2));
-
-  return vec2(gran0 * w0 + gran1 * w1, micro0 * w0 + micro1 * w1);
-}
-
-// Evaluate futuristic PBR Dyson Shell surface at local normalized point on sphere.
-vec4 evalDysonShell(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer, float time, bool isInner) {
-  vec3 lp = normalize(toLocal * worldPos);
-  float lat = asin(clamp(lp.y, -1.0, 1.0));
-  float lon = atan(lp.z, lp.x);
-  float NoV = abs(dot(worldN, V));
-  float fres = pow(1.0 - NoV, 3.0);
-
-  vec3 L_key = normalize(vec3(-0.45, 0.72, 0.52));
-  vec3 H = normalize(L_key + V);
-  float spec = pow(max(dot(isInner ? -worldN : worldN, H), 0.0), 36.0);
-
-  if (layer == 0) {
-    // LAYER 0 (R=1.16): PRIMARY EQUATORIAL TITANIUM HEX-LATTICE DYSON COLLECTOR SHELL
-    float absLat = abs(lat);
-    if (absLat > 0.56) return vec4(0.0);
-
-    float rimRail = smoothstep(0.41, 0.43, absLat) * (1.0 - smoothstep(0.535, 0.555, absLat));
-    float subGroove = smoothstep(0.465, 0.472, absLat) * (1.0 - smoothstep(0.495, 0.502, absLat));
-
-    vec2 hexUv = vec2(lon / TAU * 24.0, lat / PI * 14.0);
-    vec4 hx = hexCoords(hexUv);
-    float inGridZone = 1.0 - smoothstep(0.40, 0.43, absLat);
-    float isPanel = step(0.68, hx.w);
-    float strut = (1.0 - smoothstep(0.065, 0.095, hx.z)) * inGridZone;
-    float panelMask = isPanel * (1.0 - smoothstep(0.015, 0.035, hx.z)) * inGridZone;
-    float solid = clamp(max(rimRail, max(strut, panelMask)), 0.0, 1.0);
-    if (solid < 0.01) return vec4(0.0);
-
-    float busPulse = 0.65 + 0.35 * sin(lon * 6.0 - time * 2.6);
-    float nodeGlow = smoothstep(0.09, 0.02, abs(hx.z - 0.075)) * isPanel * inGridZone;
-    float rimCyan = subGroove * (0.55 + 0.45 * sin(lon * 12.0 + time * 2.2));
-
-    vec3 armorCol;
-    if (isInner) {
-      armorCol = vec3(0.24, 0.14, 0.08) + vec3(1.15, 0.54, 0.14) * (0.55 + 0.35 * NoV);
-      armorCol += vec3(0.18, 0.82, 0.96) * rimCyan * 0.9;
-    } else {
-      vec3 titanium = mix(vec3(0.022, 0.028, 0.038), vec3(0.095, 0.125, 0.168), 0.25 + spec * 1.5);
-      float edgeHeat = smoothstep(0.11, 0.035, hx.z) * inGridZone * (1.0 - isPanel * 0.92);
-      vec3 solarEdge = vec3(1.60, 0.58, 0.12) * (edgeHeat * 0.78 + fres * 0.42);
-      vec3 cyanTech = vec3(0.18, 0.90, 1.00) * (rimCyan * 1.45 + nodeGlow * 0.95 * busPulse + fres * 0.34);
-      armorCol = titanium + vec3(0.62, 0.78, 0.96) * spec * 0.62 + solarEdge + cyanTech;
+    interface CachedProgram {
+      prog: WebGLProgram;
+      locRes: WebGLUniformLocation | null;
+      locCenter: WebGLUniformLocation | null;
+      locScale: WebGLUniformLocation | null;
+      locTime: WebGLUniformLocation | null;
+      locTilt: WebGLUniformLocation | null;
+      locSpin: WebGLUniformLocation | null;
     }
-    return vec4(armorCol, solid);
-  }
-
-  if (layer == 1) {
-    // LAYER 1 (R=1.38): INCLINED DYSON SWARM SEGMENTED COLLECTOR RING (24 MIRROR ARRAYS)
-    float absLat = abs(lat);
-    if (absLat > 0.145) return vec4(0.0);
-
-    float segAngle = fract(lon / TAU * 24.0);
-    float gap = smoothstep(0.05, 0.09, segAngle) * (1.0 - smoothstep(0.91, 0.95, segAngle));
-    float twinRail = smoothstep(0.095, 0.105, absLat) * (1.0 - smoothstep(0.128, 0.140, absLat));
-    float panel = (1.0 - smoothstep(0.072, 0.085, absLat)) * gap;
-    float alpha = clamp(max(twinRail * 0.92, panel), 0.0, 1.0);
-    if (alpha < 0.01) return vec4(0.0);
-
-    float cellId = floor(lon / TAU * 24.0);
-    float pulse = 0.5 + 0.5 * sin(cellId * 1.7 - time * 3.2);
-    float plasmaSlit = (1.0 - gap) * (1.0 - smoothstep(0.05, 0.08, absLat));
-    vec3 col;
-    if (isInner) {
-      col = vec3(0.95, 0.52, 0.18) * 0.65 + vec3(0.22, 0.92, 1.00) * (twinRail * 0.85 + pulse * 0.35);
-    } else {
-      vec3 hull = mix(vec3(0.055, 0.070, 0.095), vec3(0.16, 0.22, 0.29), spec * 1.6 + fres * 0.4);
-      vec3 cyanEdge = vec3(0.22, 0.92, 1.00) * (twinRail * (0.65 + 0.55 * pulse) + fres * 0.55);
-      vec3 warmCore = vec3(1.40, 0.65, 0.20) * (panel * (1.0 - smoothstep(0.02, 0.06, absLat)) * 0.28 + plasmaSlit);
-      col = hull + cyanEdge + warmCore;
-    }
-    return vec4(col, alpha);
-  }
-
-  // LAYER 2 (R=1.56): OUTER COUNTER-ROTATING HARMONIC CONTAINMENT RING + 12 RELAY BEACONS
-  float absLat = abs(lat);
-  if (absLat > 0.075) return vec4(0.0);
-
-  float mainBeam = 1.0 - smoothstep(0.028, 0.044, absLat);
-  float beaconPhase = fract(lon / TAU * 12.0 + 0.5) - 0.5;
-  float beacon = smoothstep(0.11, 0.03, abs(beaconPhase)) * (1.0 - smoothstep(0.052, 0.070, absLat));
-  float alpha = clamp(max(mainBeam * 0.88, beacon), 0.0, 1.0);
-  if (alpha < 0.01) return vec4(0.0);
-
-  float sweep = 0.5 + 0.5 * sin(lon * 3.0 + time * 3.8);
-  vec3 hull = vec3(0.06, 0.08, 0.11) + vec3(0.45, 0.72, 0.92) * spec * 0.8;
-  vec3 glow = mix(vec3(0.18, 0.88, 1.00), vec3(1.00, 0.72, 0.30), beacon * 0.55)
-            * (beacon * 1.45 + mainBeam * (0.35 + 0.50 * sweep) + fres * 0.45);
-  return vec4(hull + glow, alpha);
-}
-
-vec3 compositeLayer(vec3 dst, vec4 src) {
-  return mix(dst, src.rgb, clamp(src.a, 0.0, 1.0));
-}
-
-void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
-  vec2 centerPx = uCenter * uRes;
-  float sunRadiusPx = max(uScale * 0.76, 1.0);
-  vec2 pSun = (gl_FragCoord.xy - centerPx) / sunRadiusPx;
-  float rSun = length(pSun);
-
-  vec2 screenP = (gl_FragCoord.xy - centerPx) / max(uScale, 1.0);
-  vec3 col = sampleBackground(screenP, uTime) + pow(BG_SRGB, vec3(2.2));
-
-  const float CAM_D = 7.2;
-  vec3 ro = vec3(0.0, 0.0, CAM_D);
-  vec3 rd = normalize(vec3(pSun, -CAM_D));
-  vec3 V = -rd;
-
-  float spinSun = mod(uTime * 0.13 + uSpin * 0.25, TAU);
-  float spinS0  = mod(uTime * 0.18 + uSpin * 0.65, TAU);
-  float spinS1  = mod(-uTime * 0.28 - uSpin * 0.90, TAU);
-  float spinS2  = mod(uTime * 0.34 + uSpin * 1.15, TAU);
-
-  mat3 baseTilts = rotX3(0.32 + uTilt.y * 0.09) * rotZ3(-0.18 + uTilt.x * 0.06);
-  mat3 matL0 = rotY3(spinS0) * baseTilts;
-  mat3 matL1 = rotY3(spinS1) * rotX3(-0.62 + uTilt.y * 0.08) * rotZ3(0.46 + uTilt.x * 0.06);
-  mat3 matL2 = rotY3(spinS2) * rotX3(0.58 + uTilt.y * 0.07) * rotZ3(-0.56 + uTilt.x * 0.05);
-
-  const float R_SUN = 0.90;
-  const float R_L0  = 1.16;
-  const float R_L1  = 1.38;
-  const float R_L2  = 1.56;
-
-  vec2 hitSun = intersectSphere(ro, rd, R_SUN);
-  vec2 hit0   = intersectSphere(ro, rd, R_L0);
-  vec2 hit1   = intersectSphere(ro, rd, R_L1);
-  vec2 hit2   = intersectSphere(ro, rd, R_L2);
-
-  // 1. Far-side Dyson shells (physically behind the boiling Sun)
-  if (hit2.y > 0.0 && (hitSun.x < 0.0 || hit2.y < hitSun.x)) {
-    vec3 p = ro + rd * hit2.y;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, true));
-  }
-  if (hit1.y > 0.0 && (hitSun.x < 0.0 || hit1.y < hitSun.x)) {
-    vec3 p = ro + rd * hit1.y;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, true));
-  }
-  if (hit0.y > 0.0 && (hitSun.x < 0.0 || hit0.y < hitSun.x)) {
-    vec3 p = ro + rd * hit0.y;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, true));
-  }
-
-  // 2. Blazing boiling convective Star core
-  float sunOpaque = 0.0;
-  if (hitSun.x > 0.0) {
-    vec3 p = ro + rd * hitSun.x;
-    vec3 sN = normalize(p);
-    vec3 rotN = rotY3(-spinSun) * sN;
-
-    vec2 boil = sampleSolarBoiling(rotN, uTime);
-    float gran = boil.x;
-    float microCells = boil.y;
-    float flare = smoothstep(0.64, 0.90, gran * 0.72 + microCells * 0.28);
-
-    float spotBand = exp(-pow((abs(rotN.y) - 0.26) * 4.5, 2.0));
-    float spotNoise = fbm3D(rotN * 4.8 + vec3(3.1, -1.7, 2.4));
-    float sunspot = smoothstep(0.30, 0.21, spotNoise) * spotBand;
-
-    float mu = clamp(dot(sN, V), 0.0, 1.0);
-    float limb = pow(mu, 0.62);
-    float cellContrast = smoothstep(0.24, 0.86, gran * 0.70 + microCells * 0.30);
-    float heat = clamp(limb * 0.66 + cellContrast * 0.44 + flare * 0.28 - sunspot * 0.64, 0.0, 1.25);
-
-    vec3 colChrom  = vec3(0.68, 0.09, 0.02);
-    vec3 colOrange = vec3(1.42, 0.36, 0.04);
-    vec3 colGold   = vec3(2.00, 1.02, 0.18);
-    vec3 colCore   = vec3(2.48, 2.04, 1.24);
-
-    vec3 surfCol = mix(colChrom, colOrange, smoothstep(0.06, 0.38, heat));
-    surfCol = mix(surfCol, colGold, smoothstep(0.36, 0.74, heat));
-    surfCol = mix(surfCol, colCore, smoothstep(0.74, 1.14, heat));
-    surfCol += vec3(1.85, 0.42, 0.06) * pow(1.0 - mu, 3.0) * (0.72 + 0.55 * flare);
-
-    sunOpaque = smoothstep(0.0, 0.08, mu);
-    col = mix(col, surfCol, sunOpaque);
-  }
-
-  // Tight volumetric solar corona aura around the star
-  float ang = atan(pSun.y, pSun.x);
-  float radialOut = max(rSun - R_SUN * 0.96, 0.0);
-  float cPhase = mod(uTime * 0.22, TAU);
-  vec2 cDir = vec2(cos(ang), sin(ang));
-  float rn1 = fbm3(cDir * 2.3 + vec2(cos(cPhase), sin(cPhase)) * 0.42 + vec2(log(max(rSun, 0.5)) * 1.3));
-  float rn2 = noise2(cDir * 5.2 - vec2(sin(cPhase * 2.0), cos(cPhase * 2.0)) * 0.5 + vec2(rSun * 1.5));
-  float innerCorona = exp(-radialOut * 10.5) * (0.72 + 0.40 * rn2);
-  float outerCorona = exp(-radialOut * 2.45) * (0.50 + 0.48 * rn1 + 0.25 * rn2) * 0.34;
-  float wideGlow    = exp(-rSun * 0.95) * 0.12;
-  col += (vec3(1.90, 0.70, 0.14) * innerCorona
-        + vec3(1.22, 0.56, 0.18) * outerCorona
-        + vec3(0.90, 0.42, 0.14) * wideGlow) * (1.0 - sunOpaque * 0.85);
-
-  // 3. Near-side Dyson shells (physically in front of the blazing Sun)
-  if (hit0.x > 0.0) {
-    vec3 p = ro + rd * hit0.x;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, false));
-  }
-  if (hit1.x > 0.0) {
-    vec3 p = ro + rd * hit1.x;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, false));
-  }
-  if (hit2.x > 0.0) {
-    vec3 p = ro + rd * hit2.x;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, false));
-  }
-
-  vec3 mapped = acesToneMap(col * 0.96);
-  vec3 srgb = pow(max(mapped, 0.0), vec3(1.0 / 2.2));
-
-  // Seamless blend into exact site #131418 at top & bottom hero margins
-  float topFade    = smoothstep(1.0, 0.88, uv.y);
-  float bottomFade = smoothstep(0.0, 0.16, uv.y);
-  float edgeBlend  = topFade * bottomFade;
-  float coreProtect = 1.0 - smoothstep(1.6, 3.4, rSun);
-  float finalAlpha = clamp(max(edgeBlend, coreProtect * 0.95), 0.0, 1.0);
-  vec3 finalCol = mix(BG_SRGB, srgb, finalAlpha);
-
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  finalCol += (ign - 0.5) / 255.0;
-
-  fragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
-}
-`;
 
     function initWebGL2(cvs: HTMLCanvasElement) {
       const gl = cvs.getContext('webgl2', {
@@ -430,50 +57,68 @@ void main() {
       });
       if (!gl) return null;
 
-      const compile = (type: number, src: string) => {
+      const compileShader = (type: number, src: string, tag: string) => {
         const sh = gl.createShader(type);
         if (!sh) return null;
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
         if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('[DysonHero] Shader compile error:', gl.getShaderInfoLog(sh));
+          console.error(`[HeroGL:${tag}] Shader compile error:`, gl.getShaderInfoLog(sh));
           gl.deleteShader(sh);
           return null;
         }
         return sh;
       };
 
-      const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-      const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-      if (!vs || !fs) return null;
-
-      const prog = gl.createProgram();
-      if (!prog) return null;
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.error('[DysonHero] Program link error:', gl.getProgramInfoLog(prog));
-        gl.deleteProgram(prog);
-        return null;
-      }
+      const vs = compileShader(gl.VERTEX_SHADER, HERO_VERT_SRC, 'vert');
+      if (!vs) return null;
 
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
-      gl.useProgram(prog);
 
-      const locRes = gl.getUniformLocation(prog, 'uRes');
-      const locCenter = gl.getUniformLocation(prog, 'uCenter');
-      const locScale = gl.getUniformLocation(prog, 'uScale');
-      const locTime = gl.getUniformLocation(prog, 'uTime');
-      const locTilt = gl.getUniformLocation(prog, 'uTilt');
-      const locSpin = gl.getUniformLocation(prog, 'uSpin');
+      const cache = new Map<HeroSceneId, CachedProgram | null>();
+
+      const getProgram = (sceneId: HeroSceneId): CachedProgram | null => {
+        if (cache.has(sceneId)) return cache.get(sceneId) ?? null;
+        const fragSrc = HERO_FRAG_SHADERS[sceneId] ?? HERO_FRAG_SHADERS['dyson-kepler'];
+        const fs = compileShader(gl.FRAGMENT_SHADER, fragSrc, sceneId);
+        if (!fs) {
+          cache.set(sceneId, null);
+          return null;
+        }
+        const prog = gl.createProgram();
+        if (!prog) {
+          gl.deleteShader(fs);
+          cache.set(sceneId, null);
+          return null;
+        }
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          console.error(`[HeroGL:${sceneId}] Program link error:`, gl.getProgramInfoLog(prog));
+          gl.deleteProgram(prog);
+          cache.set(sceneId, null);
+          return null;
+        }
+        const entry: CachedProgram = {
+          prog,
+          locRes: gl.getUniformLocation(prog, 'uRes'),
+          locCenter: gl.getUniformLocation(prog, 'uCenter'),
+          locScale: gl.getUniformLocation(prog, 'uScale'),
+          locTime: gl.getUniformLocation(prog, 'uTime'),
+          locTilt: gl.getUniformLocation(prog, 'uTilt'),
+          locSpin: gl.getUniformLocation(prog, 'uSpin'),
+        };
+        cache.set(sceneId, entry);
+        return entry;
+      };
 
       let cssW = 1;
       let cssH = 1;
       let dpr = 1;
+      let activeScene: HeroSceneId | null = null;
 
       const resize = () => {
         const rect = hero.getBoundingClientRect();
@@ -489,16 +134,30 @@ void main() {
         gl.viewport(0, 0, pw, ph);
       };
 
-      const render = (t: number, cx: number, cy: number, shadowR: number, tiltX: number, tiltY: number, spinPhase = 0) => {
+      const render = (
+        t: number,
+        cx: number,
+        cy: number,
+        shadowR: number,
+        tiltX: number,
+        tiltY: number,
+        spinPhase = 0,
+        sceneId: HeroSceneId = 'dyson-kepler',
+      ) => {
         if (cvs.width === 0 || cvs.height === 0) resize();
-        gl.useProgram(prog);
-        gl.bindVertexArray(vao);
-        gl.uniform2f(locRes, cvs.width, cvs.height);
-        gl.uniform2f(locCenter, cx / cssW, 1.0 - cy / cssH);
-        gl.uniform1f(locScale, shadowR * dpr);
-        gl.uniform1f(locTime, t);
-        gl.uniform2f(locTilt, tiltX, tiltY);
-        gl.uniform1f(locSpin, spinPhase);
+        const entry = getProgram(sceneId);
+        if (!entry) return;
+        if (activeScene !== sceneId) {
+          gl.useProgram(entry.prog);
+          gl.bindVertexArray(vao);
+          activeScene = sceneId;
+        }
+        if (entry.locRes) gl.uniform2f(entry.locRes, cvs.width, cvs.height);
+        if (entry.locCenter) gl.uniform2f(entry.locCenter, cx / cssW, 1.0 - cy / cssH);
+        if (entry.locScale) gl.uniform1f(entry.locScale, shadowR * dpr);
+        if (entry.locTime) gl.uniform1f(entry.locTime, t);
+        if (entry.locTilt) gl.uniform2f(entry.locTilt, tiltX, tiltY);
+        if (entry.locSpin) gl.uniform1f(entry.locSpin, spinPhase);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
 
@@ -522,16 +181,22 @@ void main() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
 
-      const render = (_t: number, cx: number, cy: number, shadowR: number) => {
+      const render = (_t: number, cx: number, cy: number, shadowR: number, _tx = 0, _ty = 0, _sp = 0, sceneId: HeroSceneId = 'dyson-kepler') => {
         if (cvs.width === 0 || cvs.height === 0) resize();
         ctx.fillStyle = '#131418';
         ctx.fillRect(0, 0, cssW, cssH);
         const sunR = shadowR * 0.72;
-        const g = ctx.createRadialGradient(cx, cy, sunR * 0.2, cx, cy, sunR * 2.5);
-        g.addColorStop(0, '#fff4cc');
-        g.addColorStop(0.32, '#ff9020');
-        g.addColorStop(0.65, 'rgba(30, 140, 175, 0.20)');
-        g.addColorStop(1, 'rgba(19, 20, 24, 0)');
+        const g = ctx.createRadialGradient(cx, cy, sunR * 0.2, cx, cy, sunR * 2.6);
+        if (sceneId === 'blackhole') {
+          g.addColorStop(0, '#050608');
+          g.addColorStop(0.45, '#ff9838');
+          g.addColorStop(1, 'rgba(19, 20, 24, 0)');
+        } else {
+          g.addColorStop(0, '#fff4cc');
+          g.addColorStop(0.32, '#ff9020');
+          g.addColorStop(0.65, 'rgba(30, 140, 175, 0.20)');
+          g.addColorStop(1, 'rgba(19, 20, 24, 0)');
+        }
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, cssW, cssH);
       };
@@ -552,8 +217,8 @@ void main() {
       const mobile = rect.width <= 900;
       const cx = mobile ? rect.width * 0.5 : rect.width * 0.68;
       const cy = mobile ? rect.height * 0.68 : rect.height * 0.5;
-      const r = mobile ? Math.min(rect.width * 0.11, 38) : Math.min(rect.height * 0.105, rect.width * 0.055, 68);
-      engine.render(3.2, cx, cy, r, 0, 0, 0);
+      const r = mobile ? Math.min(rect.width * 0.10, 34) : Math.min(rect.height * 0.095, rect.width * 0.05, 60);
+      engine.render(3.2, cx, cy, r, 0, 0, 0, 'dyson-kepler');
     }
   })();
 </script>
