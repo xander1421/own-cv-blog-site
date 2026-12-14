@@ -21,7 +21,11 @@ export interface PlanetRenderItem {
   hovered: boolean;
   opacity: number;
   isBehind: boolean;
-  hitFlash?: number; // [0..1] brief luminous rim flash on collision
+  hitFlash?: number;       // [0..1] brief luminous rim flash on collision
+  tidalDirX?: number;      // unit X pointing toward Black Hole in screen space (+right)
+  tidalDirY?: number;      // unit Y pointing toward Black Hole in GL space (+up)
+  tidalStretch?: number;   // [0..1] spaghettification elongation along tidal axis
+  tidalHeat?: number;      // [0..1] molten crust fracturing & ablation glow
 }
 
 export interface ImpactRing {
@@ -49,6 +53,18 @@ interface PlanetConfig {
   tiltX: number;        // axial obliquity X
   tiltZ: number;        // axial roll Z
   spinRate: number;     // axial rotation speed
+  invTilt: Float32Array; // precomputed constant 3x3 inverse tilt matrix (zero per-frame alloc)
+}
+
+// Inverse tilt matrix (transpose of Rz * Rx) to transform view ray into planet equatorial frame
+function makeInvTiltMat3(rx: number, rz: number): Float32Array {
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  return new Float32Array([
+    cz,      -sz * cx,  sz * sx,
+    sz,       cz * cx, -cz * sx,
+    0,        sx,       cx,
+  ]);
 }
 
 const PLANET_CONFIGS: Record<string, PlanetConfig> = {
@@ -60,6 +76,7 @@ const PLANET_CONFIGS: Record<string, PlanetConfig> = {
     tiltX: 0.42,
     tiltZ: -0.26,
     spinRate: 0.30,
+    invTilt: makeInvTiltMat3(0.42, -0.26),
   },
   keyboard: {
     typeId: 1, // Kayber: Electric-Cyan Neptune/Uranus Ice Giant + gossamer tilted ring
@@ -69,6 +86,7 @@ const PLANET_CONFIGS: Record<string, PlanetConfig> = {
     tiltX: 0.34,
     tiltZ: 0.24,
     spinRate: 0.36,
+    invTilt: makeInvTiltMat3(0.34, 0.24),
   },
   youtube: {
     typeId: 2, // YouTube: Crimson Mars / Volcanic Terrestrial World
@@ -78,6 +96,7 @@ const PLANET_CONFIGS: Record<string, PlanetConfig> = {
     tiltX: 0.28,
     tiltZ: -0.18,
     spinRate: 0.28,
+    invTilt: makeInvTiltMat3(0.28, -0.18),
   },
   memory: {
     typeId: 3, // Hindsight: Pale-Cyan Europa Cryo-Ice Moon with tectonic lineae
@@ -87,6 +106,7 @@ const PLANET_CONFIGS: Record<string, PlanetConfig> = {
     tiltX: 0.24,
     tiltZ: 0.16,
     spinRate: 0.32,
+    invTilt: makeInvTiltMat3(0.24, 0.16),
   },
   brick: {
     typeId: 4, // Brick 9999: Warm-Gold Mercury / Lunar Cratered World
@@ -96,6 +116,7 @@ const PLANET_CONFIGS: Record<string, PlanetConfig> = {
     tiltX: 0.22,
     tiltZ: -0.20,
     spinRate: 0.22,
+    invTilt: makeInvTiltMat3(0.22, -0.20),
   },
   spotify: {
     typeId: 5, // Spotify: Emerald-Ocean Earth-like Exoplanet + drifting clouds + orbiting Moon
@@ -105,6 +126,7 @@ const PLANET_CONFIGS: Record<string, PlanetConfig> = {
     tiltX: 0.32,
     tiltZ: 0.22,
     spinRate: 0.34,
+    invTilt: makeInvTiltMat3(0.32, 0.22),
   },
 };
 
@@ -153,6 +175,7 @@ uniform float uOpacity;
 uniform float uHover;
 uniform float uHitFlash;
 uniform vec3 uRingTint;
+uniform vec4 uTidal; // xy = unit dir to BH (+x right, +y up), z = stretch [0..1], w = molten tidal heat [0..1]
 
 out vec4 fragColor;
 
@@ -367,9 +390,28 @@ void main() {
     if (eclipse < 0.005) discard;
   }
 
+  // Real Roche-lobe tidal spaghettification warp toward the Black Hole
+  vec2 loc = vLocal;
+  float tidalStretch = uTidal.z;
+  float tidalHeat = uTidal.w;
+  float leadBias = 0.0;
+  if (tidalStretch > 0.001) {
+    vec2 td = uTidal.xy;
+    vec2 tp = vec2(-td.y, td.x);
+    float along = dot(loc, td);
+    float perp = dot(loc, tp);
+    // Leading side facing the Black Hole stretches sharper & pinches thinner (real L1 tidal stream!)
+    leadBias = smoothstep(-0.7, 1.5, along);
+    float alongScale = 1.0 + tidalStretch * (1.15 + 1.25 * leadBias);
+    float perpScale = 1.0 / (1.0 + tidalStretch * (0.42 + 0.68 * leadBias));
+    // Subtle gravitational vortex curve pulling the tip into the accretion spiral
+    float bend = tidalStretch * 0.14 * along * along * (along > 0.0 ? 1.0 : -0.4);
+    loc = td * (along / alongScale) + tp * ((perp - bend) / perpScale);
+  }
+
   // Camera ray in view space -> planet axial local space
-  vec3 roView = vec3(vLocal.x, vLocal.y, 4.6);
-  vec3 rdView = normalize(vec3(vLocal.x * 0.06, vLocal.y * 0.06, -1.0));
+  vec3 roView = vec3(loc.x, loc.y, 4.6);
+  vec3 rdView = normalize(vec3(loc.x * 0.06, loc.y * 0.06, -1.0));
   vec3 ro = uInvTilt * roView;
   vec3 rd = normalize(uInvTilt * rdView);
   vec3 L = normalize(uInvTilt * normalize(uLightDir));
@@ -586,18 +628,27 @@ void main() {
     planetRGB += atmoColor * (uHover * 0.16 + fresnel * uHover * 0.35);
     planetRGB += mix(atmoColor, vec3(1.0, 0.97, 0.88), 0.55) * uHitFlash * (0.45 + 1.15 * fresnel);
 
+    // Incandescent tidal crust fracturing & plasma ablation during Black Hole disruption
+    if (tidalHeat > 0.005) {
+      float cracks = smoothstep(0.42, 0.82, ridged3(spinP * 4.4 + vec3(uSpin * 0.25)));
+      float moltenMask = clamp(cracks * (0.55 + 0.85 * leadBias) + fresnel * 0.65, 0.0, 1.0);
+      vec3 magmaCol = mix(vec3(1.85, 0.48, 0.08), mix(atmoColor * 1.65, vec3(2.2, 1.95, 1.45), 0.55), moltenMask);
+      planetRGB = mix(planetRGB, magmaCol, clamp(tidalHeat * (0.38 + 0.72 * moltenMask), 0.0, 0.95));
+      planetRGB += mix(atmoColor, vec3(1.0, 0.72, 0.28), 0.5) * tidalHeat * (0.35 + 0.95 * leadBias) * (0.4 + 0.9 * fresnel);
+    }
+
     // Crisp anti-aliased limb alpha
     planetA = smoothstep(0.0, 0.035, pHit.y);
   }
 
   // Outer soft Rayleigh atmospheric halo just outside the planet sphere
-  float radialDist = length(vec2(vLocal.x, vLocal.y / uFlat));
+  float radialDist = length(vec2(loc.x, loc.y / uFlat));
   float halo = 0.0;
   if (atmoStrength > 0.2 && radialDist > 0.96 && radialDist < 1.32) {
     float hFall = exp(-(radialDist - 0.98) * 11.5) * smoothstep(1.32, 1.02, radialDist);
-    vec2 dir2 = normalize(vLocal);
+    vec2 dir2 = normalize(loc + vec2(0.0001));
     float sunSide = 0.30 + 0.70 * smoothstep(-0.35, 0.65, dot(dir2, normalize(uLightDir.xy + vec2(0.0001))));
-    halo = hFall * atmoStrength * sunSide * (0.42 + uHover * 0.28);
+    halo = hFall * atmoStrength * sunSide * (0.42 + uHover * 0.28 + tidalHeat * 0.85);
   }
 
   // Depth-sorted premultiplied compositing: Halo -> Back Ring / Back Moon -> Planet -> Front Ring / Front Moon
@@ -659,40 +710,28 @@ function compileShader(gl: WebGL2RenderingContext, type: number, src: string): W
   return sh;
 }
 
-// Inverse tilt matrix (transpose of Rz * Rx) to transform view ray into planet equatorial frame
-function makeInvTiltMat3(rx: number, rz: number): Float32Array {
-  const cx = Math.cos(rx), sx = Math.sin(rx);
-  const cz = Math.cos(rz), sz = Math.sin(rz);
-  // Forward R = Rz * Rx:
-  // [ cz, -sz*cx,  sz*sx ]
-  // [ sz,  cz*cx, -cz*sx ]
-  // [  0,     sx,     cx ]
-  // Column-major transpose (inverse):
-  return new Float32Array([
-    cz,      -sz * cx,  sz * sx,
-    sz,       cz * cx, -cz * sx,
-    0,        sx,       cx,
-  ]);
-}
-
 export class ScultaPlanetRenderer {
   private canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext | null = null;
   private prog: WebGLProgram | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private uniforms: Record<string, WebGLUniformLocation | null> = {};
+  private sortedScratch: PlanetRenderItem[] = [];
   private cssW = 1;
   private cssH = 1;
+  private released = false;
   public ready = false;
 
   constructor(canvas: HTMLCanvasElement, onLoaded?: () => void) {
     this.canvas = canvas;
+    // Analytic SDF smoothstep AA handles every limb/ring -> MSAA is wasted 4x VRAM, disable it!
     const gl = canvas.getContext('webgl2', {
       alpha: true,
-      antialias: true,
+      antialias: false,
       depth: false,
+      stencil: false,
       premultipliedAlpha: true,
-      powerPreference: 'default',
+      powerPreference: 'low-power',
     });
     if (!gl) return;
     this.gl = gl;
@@ -705,6 +744,8 @@ export class ScultaPlanetRenderer {
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
       console.warn('Planet program link error:', gl.getProgramInfoLog(prog));
       return;
@@ -729,6 +770,7 @@ export class ScultaPlanetRenderer {
       'uHover',
       'uHitFlash',
       'uRingTint',
+      'uTidal',
     ]) {
       this.uniforms[name] = gl.getUniformLocation(prog, name);
     }
@@ -741,7 +783,9 @@ export class ScultaPlanetRenderer {
   public resize(cssW: number, cssH: number) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.released = false;
+    // Cap at 1.0x DPR: analytical spheres stay crisp while slashing HiDPI VRAM by 4x!
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
     const w = Math.max(1, Math.round(this.cssW * dpr));
     const h = Math.max(1, Math.round(this.cssH * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -750,23 +794,44 @@ export class ScultaPlanetRenderer {
     }
   }
 
+  /** Shrink GPU backing store to 1x1 (4 bytes) when scrolled offscreen with no loose planets. */
+  public release() {
+    if (this.released) return;
+    this.released = true;
+    this.canvas.width = 1;
+    this.canvas.height = 1;
+    if (this.gl) {
+      this.gl.viewport(0, 0, 1, 1);
+      this.gl.clearColor(0, 0, 0, 0);
+      this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+    }
+  }
+
   public render(
     items: PlanetRenderItem[],
+    itemCount: number,
     holeCx: number,
     holeCy: number,
     shadowR: number,
     isMobile: boolean,
-    _backdrop?: BackdropInfo,
     impacts?: ImpactRing[],
+    impactCount = 0,
   ) {
     const gl = this.gl;
     if (!gl || !this.prog || !this.ready) return;
 
+    if (itemCount <= 0 && impactCount <= 0) {
+      this.release();
+      return;
+    }
+
+    if (this.released) {
+      this.resize(this.cssW, this.cssH);
+    }
+
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-
-    if (!items.length && (!impacts || !impacts.length)) return;
 
     gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
@@ -777,50 +842,70 @@ export class ScultaPlanetRenderer {
     gl.uniform2f(this.uniforms.uHoleCenter, holeCx, holeCy);
     gl.uniform1f(this.uniforms.uShadowR, shadowR);
 
-    // Back-to-front painter's order so foreground planets + rings overlap cleanly
-    const sorted = [...items].sort((a, b) => a.z1 - b.z1);
+    // Zero-allocation insertion sort into scratch buffer (6 items -> <100 ns)
+    const sorted = this.sortedScratch;
+    sorted.length = itemCount;
+    for (let i = 0; i < itemCount; i++) sorted[i] = items[i];
+    for (let i = 1; i < itemCount; i++) {
+      const key = sorted[i];
+      let j = i - 1;
+      while (j >= 0 && sorted[j].z1 > key.z1) {
+        sorted[j + 1] = sorted[j];
+        j--;
+      }
+      sorted[j + 1] = key;
+    }
+
     const baseRadiusPx = isMobile ? 28 : 37;
 
-    for (let i = 0; i < sorted.length; i++) {
+    for (let i = 0; i < itemCount; i++) {
       const it = sorted[i];
       const cfg = PLANET_CONFIGS[it.icon];
       if (!cfg) continue;
 
       const radiusPx = baseRadiusPx * cfg.radiusScale * it.scale * (it.hovered ? 1.13 : 1.0);
-      const invTilt = makeInvTiltMat3(cfg.tiltX, cfg.tiltZ);
 
       // Primary light originates from the blazing Sun + subtle front elevation
       const lx = holeCx - it.px;
       const ly = -(holeCy - it.py) + 28.0;
       const lz = 115.0 - it.z1 * 0.42;
 
+      const tStretch = it.tidalStretch ?? 0.0;
+      const tHeat = it.tidalHeat ?? 0.0;
       gl.uniform2f(this.uniforms.uCenter, it.px, it.py);
       gl.uniform1f(this.uniforms.uRadiusPx, radiusPx);
-      gl.uniform1f(this.uniforms.uQuadScale, cfg.quadScale);
+      gl.uniform1f(this.uniforms.uQuadScale, cfg.quadScale * (1.0 + tStretch * 1.45));
       gl.uniform1i(this.uniforms.uType, cfg.typeId);
       gl.uniform1f(this.uniforms.uFlat, cfg.flat);
-      // Wrap uSpin into [0, 8pi) in float64 so 1.0x surface, 1.25x clouds, and 1.5x moon stay seamless forever
       const TAU4 = Math.PI * 8;
       const rawSpin = it.spinAngle * cfg.spinRate;
       const wrappedSpin = ((rawSpin % TAU4) + TAU4) % TAU4;
       gl.uniform1f(this.uniforms.uSpin, wrappedSpin);
-      gl.uniformMatrix3fv(this.uniforms.uInvTilt, false, invTilt);
+      gl.uniformMatrix3fv(this.uniforms.uInvTilt, false, cfg.invTilt);
       gl.uniform3f(this.uniforms.uLightDir, lx, ly, lz);
       gl.uniform1f(this.uniforms.uIsBehind, it.isBehind ? 1.0 : 0.0);
       gl.uniform1f(this.uniforms.uOpacity, it.opacity);
       gl.uniform1f(this.uniforms.uHover, it.hovered ? 1.0 : 0.0);
       gl.uniform1f(this.uniforms.uHitFlash, it.hitFlash ?? 0.0);
+      gl.uniform4f(
+        this.uniforms.uTidal,
+        it.tidalDirX ?? 1.0,
+        it.tidalDirY ?? 0.0,
+        tStretch,
+        tHeat,
+      );
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
     // Render expanding cosmic impact shockwave rings on top of collisions
-    if (impacts && impacts.length > 0) {
+    if (impacts && impactCount > 0) {
       gl.uniform1i(this.uniforms.uType, 99);
       gl.uniform1f(this.uniforms.uQuadScale, 1.05);
       gl.uniform1f(this.uniforms.uIsBehind, 0.0);
       gl.uniform1f(this.uniforms.uOpacity, 1.0);
-      for (let i = 0; i < impacts.length; i++) {
+      gl.uniform4f(this.uniforms.uTidal, 1.0, 0.0, 0.0, 0.0);
+      for (let i = 0; i < impactCount; i++) {
         const imp = impacts[i];
         gl.uniform2f(this.uniforms.uCenter, imp.x, imp.y);
         gl.uniform1f(this.uniforms.uRadiusPx, imp.maxRadiusPx);

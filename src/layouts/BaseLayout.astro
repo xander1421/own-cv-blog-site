@@ -183,7 +183,7 @@ const keywords = [
         <!-- Reading / scroll progress bar (site-wide) -->
         <div id="reading-progress" class="reading-progress-bar"></div>
         <!-- Subtle Totem-tinted ambient matrix rain (edge-masked so prose stays crisp) -->
-        <canvas id="matrix-rain" class="matrix-background" aria-hidden="true"></canvas>
+        <canvas id="matrix-rain" class="matrix-background" width="1" height="1" aria-hidden="true"></canvas>
         <header class="site-header">
       <nav>
         <a href={getLocalizedPath('/', lang)} class="logo" data-localizable="/">
@@ -1352,15 +1352,17 @@ const keywords = [
   // Subtle Totem-palette Matrix Rain — sparse, slow, edge-masked
   function initMatrixRain() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Skip ambient edge rain on narrow mobile screens (saves backing-store VRAM on phones)
+    if (window.innerWidth < 768) return;
 
     const canvas = document.getElementById('matrix-rain') as HTMLCanvasElement;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const MAX_W = 1440;
-    const colPitch = 28;
-    const fontSize = 12;
+    const MAX_W = 840;
+    const colPitch = 20;
+    const fontSize = 10;
     const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF/<>{}[]'.split('');
 
     // Totem keycap glyph weights: mostly dusty slate-teal, occasional warm sand, rare plum/coral
@@ -1373,13 +1375,19 @@ const keywords = [
     };
 
     const sizeCanvas = () => {
+      if (window.innerWidth < 768) {
+        canvas.width = 1;
+        canvas.height = 1;
+        return false;
+      }
       const scale = Math.min(1, MAX_W / window.innerWidth);
       canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
       canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
+      return true;
     };
 
     requestAnimationFrame(() => {
-      sizeCanvas();
+      if (!sizeCanvas()) return;
       const makeDrops = (count: number) =>
         Array.from({ length: count }, () => ({
           y: Math.random() * -45,
@@ -1391,7 +1399,7 @@ const keywords = [
 
       // Seed a few soft frames immediately so initial paint isn't completely blank
       const step = () => {
-        if (!ctx || !canvas) return;
+        if (!ctx || !canvas || canvas.width <= 1) return;
         // Fade existing glyphs to true alpha=0 so canvas never tints the page backdrop
         ctx.globalCompositeOperation = 'destination-out';
         ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';

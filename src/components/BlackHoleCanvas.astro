@@ -1,19 +1,37 @@
 ---
-// Full-bleed real-time WebGL2 Hero Kardashev-II Dyson Sphere & Boiling Star Renderer.
-// Pure analytical 3D ray-traced sphere & swarm rings over deep cosmic warm-to-teal nebula wisps:
-//   - Boiling convective star core (NASA-SDO plasma contrast, rigid spin, zero drift)
-//   - Inner armored titanium hex-lattice Dyson collector shell (front occlusion + inner sunlit back-face)
-//   - Two counter-rotating inclined Dyson Swarm segmented collector rings
-//   - Deep-teal & warm cosmic nebula gradient + crisp pinpoint starfield, ACES tone mapping, IGN dithering
+// Full-bleed real-time WebGL2 Hero Kardashev-II Dyson Sphere + Boiling Star + Lurking Relativistic Black Hole.
+//   - Deep ocean-teal & warm drifting cosmic nebula wisps + pinpoint starfield
+//   - Real Schwarzschild null-geodesic Black Hole nestled in the upper-right nebula pocket:
+//     bends nebula/starlight into an Einstein ring, flares in the eaten planet's color (`uBhFeed`, `uBhFeedCol`),
+//     and fires twin collimated relativistic polar plasma jets (`uBhJet`) on violent ejection
+//   - Analytical 3D ray-traced Kardashev-II hex-lattice Dyson Sphere + 2 counter-rotating Swarm rings
+//   - Boiling NASA-SDO convective star core, ACES filmic tone mapping, and 1-LSB IGN dithering
 ---
-<canvas class="bh-canvas" id="bh-canvas" aria-hidden="true"></canvas>
+<canvas class="bh-canvas" id="bh-canvas" width="1" height="1" aria-hidden="true"></canvas>
 
 <script>
   (() => {
     const hero = document.getElementById('hero') as (HTMLElement & {
       __bhSync?: {
-        render?: (t: number, cx: number, cy: number, shadowR: number, tiltX: number, tiltY: number, spinPhase?: number) => void;
+        render?: (
+          t: number,
+          cx: number,
+          cy: number,
+          shadowR: number,
+          tiltX: number,
+          tiltY: number,
+          spinPhase?: number,
+          bhState?: {
+            x: number;
+            y: number;
+            r: number;
+            feed: number;
+            jet: number;
+            feedCol: [number, number, number];
+          },
+        ) => void;
         resize?: () => void;
+        release?: () => void;
         onReady?: () => void;
       };
     }) | null;
@@ -34,11 +52,17 @@ void main() {
 precision highp float;
 
 uniform vec2  uRes;
-uniform vec2  uCenter;      // normalized [0..1], y=0 at bottom
-uniform float uScale;       // orbit core scale in physical pixels
+uniform vec2  uCenter;      // Dyson-Sun center normalized [0..1], y=0 at bottom
+uniform float uScale;       // Dyson-Sun orbit core scale in physical pixels
 uniform float uTime;
 uniform vec2  uTilt;        // subtle damped pointer parallax [-1..1]
 uniform float uSpin;        // coupled user drag-spin phase
+
+uniform vec2  uBhCenter;    // Lurking Black Hole center normalized [0..1], y=0 at bottom
+uniform float uBhScale;     // Black Hole event-horizon scale in physical pixels
+uniform float uBhFeed;      // [0..1] tidal feeding flare intensity
+uniform float uBhJet;       // [0..1] relativistic polar jet ejection burst
+uniform vec3  uBhFeedCol;   // RGB tint of planet being devoured
 
 out vec4 fragColor;
 
@@ -174,7 +198,6 @@ vec3 sampleBackground(vec2 screenP, float time) {
   vec3 stars = sampleStarLayer(starDir, 54.0, 0.935, tMod) * 0.92
              + sampleStarLayer(starDir, 112.0, 0.948, tMod) * 0.48;
 
-  // Bounded periodic nebula drift so clouds stay crisp indefinitely
   float nebAng = mod(time * 0.04, TAU);
   vec2 driftA = vec2(cos(nebAng), sin(nebAng)) * 0.42;
   vec2 driftB = vec2(-sin(nebAng), cos(nebAng)) * 0.34;
@@ -195,7 +218,197 @@ vec3 sampleBackground(vec2 screenP, float time) {
   return stars + nebula;
 }
 
-// Cyclic boiling solar plasma granulation (zero latitude shear forever)
+// ============================================================================
+// PART 1: RELATIVISTIC SCHWARZSCHILD BLACK HOLE (UPPER-RIGHT NEBULA PREDATOR)
+// ============================================================================
+vec4 evalBhDisk(vec3 p, vec3 rayDir, float time, float feed, vec3 feedCol) {
+  float r = length(p.xz);
+  const float rIn = 1.62;
+  float rOut = 6.2 + feed * 1.4;
+  if (r < rIn || r > rOut) return vec4(0.0);
+
+  float rn = (r - rIn) / (rOut - rIn);
+  float innerRamp = smoothstep(0.0, 0.075, rn);
+  float outerFade = pow(max(1.0 - rn, 0.0), 1.65);
+
+  float phi = atan(p.z, p.x);
+  // Bounded Keplerian spiral speed (accelerates dramatically during tidal feeding!)
+  float spinRate = 1.0 + feed * 1.15;
+  float omega = 1.65 / pow(max(r, 1.2), 1.15);
+  float spiral = phi - mod(time * omega * spinRate, TAU) + log(r) * (4.0 + feed * 1.2);
+
+  vec2 uv1 = vec2(cos(spiral), sin(spiral)) * (1.55 + r * 0.26);
+  vec2 uv2 = vec2(cos(spiral * 2.0), sin(spiral * 2.0)) * (2.6 + r * 0.42);
+  float bands = 0.56 + 0.44 * sin(r * 7.8 - mod(time * (1.8 + feed * 2.0), TAU) + fbm3(uv1) * 3.0);
+  float filaments = fbm3(uv1 * 1.4 + vec2(r * 0.65, -mod(time * 0.35, 64.0)));
+  float fine = noise2(uv2 * 2.3 + vec2(filaments * 2.1, r * 1.8));
+  float structure = clamp(bands * (0.42 + 0.58 * filaments) * (0.72 + 0.44 * fine), 0.0, 1.45);
+
+  // Relativistic Doppler beaming
+  vec3 velDir = normalize(vec3(-p.z, 0.0, p.x));
+  float vMag = clamp(0.44 / sqrt(max(r, 1.3)), 0.0, 0.52);
+  float doppler = pow(clamp(1.0 + vMag * dot(velDir, -rayDir), 0.58, 1.55), 2.5);
+
+  // Palette blends deep-teal nebula harmony -> molten white-gold core -> devoured planet plasma streaks!
+  vec3 colCore  = vec3(2.35, 2.15, 1.75);
+  vec3 colAmber = vec3(1.55, 0.88, 0.42);
+  vec3 colTeal  = vec3(0.24, 0.82, 0.90);
+  vec3 colOuter = vec3(0.08, 0.34, 0.44);
+
+  vec3 baseCol = mix(colCore, colAmber, smoothstep(0.03, 0.26, rn));
+  baseCol = mix(baseCol, colTeal, smoothstep(0.24, 0.66, rn));
+  baseCol = mix(baseCol, colOuter, smoothstep(0.64, 0.98, rn));
+
+  // Infuse glowing tidal ribbon streaks of the eaten planet's actual RGB color!
+  float feedRibbon = smoothstep(0.32, 0.82, filaments * 0.6 + fine * 0.4) * (1.0 - rn * 0.55);
+  vec3 fedCol = mix(baseCol, feedCol * 2.35 + vec3(0.55, 0.42, 0.22), feed * (0.45 + 0.50 * feedRibbon));
+
+  float radialBright = (1.10 + feed * 1.45) / pow(max(rn + 0.14, 0.14), 0.68);
+  float density = innerRamp * outerFade * (0.28 + 0.72 * structure) * (0.82 + feed * 0.48);
+  vec3 emission = fedCol * radialBright * doppler * density * 0.76;
+  return vec4(emission, clamp(density * 0.86, 0.0, 0.94));
+}
+
+// Trace relativistic Black Hole + twin collimated polar jets on top of existing cosmic background
+vec3 renderRelativisticBlackHole(
+  vec3 bgCol,
+  vec2 fragPx,
+  vec2 sunCenterPx,
+  vec2 bhCenterPx,
+  float bhScalePx,
+  float time,
+  float feed,
+  float jet,
+  vec3 feedCol
+) {
+  vec2 p = (fragPx - bhCenterPx) / max(bhScalePx, 1.0);
+  float pLen = length(p);
+
+  // Fast early-out far from Black Hole & its polar jets (zero cost for rest of screen!)
+  if (pLen > 7.2 && jet < 0.01) return bgCol;
+
+  // Black Hole spin axis tilted diagonally so its polar jets fire dramatically across the solar system!
+  // Spin axis angled down-left (-0.72, -0.69) toward the Keplerian solar system and up-right (+0.72, +0.69)
+  float roll = -0.62 + uTilt.x * 0.025;
+  float pitch = 0.22 + uTilt.y * 0.04;
+  float yaw = uTilt.x * 0.06;
+
+  float cp = cos(pitch), sp = sin(pitch);
+  float cy = cos(yaw),   sy = sin(yaw);
+  float cr = cos(roll),  sr = sin(roll);
+
+  float camDist = 14.0;
+  const float shadowPlaneR = 2.644;
+
+  vec3 ro = vec3(camDist * cp * sy, camDist * sp, camDist * cp * cy);
+  vec3 camFwd   = normalize(-ro);
+  vec3 worldUp  = vec3(0.0, 1.0, 0.0);
+  vec3 camRight0 = normalize(cross(camFwd, worldUp));
+  vec3 camUp0    = cross(camRight0, camFwd);
+  vec3 camRight  = camRight0 * cr + camUp0 * sr;
+  vec3 camUp     = -camRight0 * sr + camUp0 * cr;
+
+  vec3 col = bgCol;
+
+  if (pLen < 7.1) {
+    vec3 rd = normalize(camFwd * camDist + (camRight * p.x + camUp * p.y) * shadowPlaneR);
+    vec3 Lvec = cross(ro, rd);
+    float h2 = dot(Lvec, Lvec);
+
+    vec3 pos = ro;
+    vec3 dir = rd;
+    vec3 accum = vec3(0.0);
+    float trans = 1.0;
+    float minR = 1e6;
+    bool captured = false;
+
+    for (int i = 0; i < 48; i++) {
+      float r = length(pos);
+      minR = min(minR, r);
+      if (r < 1.015) {
+        captured = true;
+        break;
+      }
+      if (r > 24.0 && dot(pos, dir) > 0.0) break;
+
+      float dt = clamp(0.065 * r + 0.022 * r * r, 0.032, 0.65);
+      vec3 prevPos = pos;
+      float r2 = r * r;
+      float r5 = r2 * r2 * r;
+      vec3 acc = (-1.5 * h2 / max(r5, 1e-4)) * pos;
+      vec3 midDir = normalize(dir + 0.5 * dt * acc);
+      vec3 midPos = pos + 0.5 * dt * dir;
+      float mr = length(midPos);
+      float mr2 = mr * mr;
+      vec3 accMid = (-1.5 * h2 / max(mr2 * mr2 * mr, 1e-4)) * midPos;
+      dir = normalize(dir + dt * accMid);
+      pos = pos + dt * midDir;
+
+      // Equatorial accretion disk crossing
+      if (prevPos.y * pos.y <= 0.0 && abs(prevPos.y - pos.y) > 1e-5) {
+        float frac = clamp(prevPos.y / (prevPos.y - pos.y), 0.0, 1.0);
+        vec3 hit = mix(prevPos, pos, frac);
+        vec4 dSample = evalBhDisk(hit, dir, time, feed, feedCol);
+        accum += trans * dSample.rgb;
+        trans *= (1.0 - dSample.a);
+        if (trans < 0.02) break;
+      }
+    }
+
+    // Relativistic photon ring hugging critical impact parameter b_c = 1.5 * r_s
+    float ringGap = abs(minR - 1.50);
+    float photonRing = exp(-ringGap * ringGap * 195.0) * smoothstep(0.98, 1.24, minR);
+    vec3 ringCol = mix(vec3(1.45, 1.95, 2.10), feedCol * 1.9 + vec3(1.8, 1.35, 0.65), feed * 0.72 + jet * 0.5);
+    accum += trans * ringCol * photonRing * (0.42 + feed * 1.25 + jet * 1.65);
+
+    // Gravitational lensing warp of the deep-teal nebula & starfield near the Einstein ring!
+    vec3 lensedBg = vec3(0.0);
+    if (!captured) {
+      vec3 defl = dir - rd;
+      vec2 warpedPx = fragPx + vec2(dot(defl, camRight), dot(defl, camUp)) * bhScalePx * 5.2;
+      vec2 warpedScreenP = (warpedPx - sunCenterPx) / max(uScale, 1.0);
+      lensedBg = sampleBackground(warpedScreenP, time) + pow(BG_SRGB, vec3(2.2));
+    }
+
+    // Blend lensed region seamlessly into outer background at pLen = 4.6..7.0
+    float blendMask = 1.0 - smoothstep(4.6, 7.0, pLen);
+    vec3 bhResult = accum + trans * lensedBg;
+    col = mix(bgCol, bhResult, blendMask);
+  }
+
+  // Twin collimated relativistic polar plasma jets firing along Black Hole spin axis during ejection!
+  if (jet > 0.005) {
+    // 2D projected spin axis on screen (aligned with Black Hole roll)
+    vec2 jetAxis = normalize(vec2(-sin(roll), cos(roll)));
+    vec2 jetPerp = vec2(-jetAxis.y, jetAxis.x);
+    float along = dot(p, jetAxis);
+    float across = abs(dot(p, jetPerp));
+    float absAlong = abs(along);
+
+    // Narrow relativistic collimated plasma beam widening gently with distance
+    float beamW = 0.08 + absAlong * 0.055;
+    float outHorizon = smoothstep(0.85, 1.55, absAlong);
+    float reach = exp(-max(absAlong - 1.4, 0.0) / (5.5 + jet * 12.0));
+    float coreBeam = exp(-pow(across / max(beamW * 0.42, 0.02), 2.0));
+    float sheathBeam = exp(-pow(across / max(beamW * 1.65, 0.05), 2.0));
+    float plasmaPulse = 0.72 + 0.28 * sin(absAlong * 5.2 - time * 24.0);
+    float jetMask = outHorizon * reach * plasmaPulse * jet;
+
+    vec3 jetTint = mix(vec3(0.45, 0.96, 1.00), feedCol * 1.5 + vec3(0.55, 0.45, 0.35), 0.42);
+    col += (vec3(2.4, 2.5, 2.6) * coreBeam * 1.35 + jetTint * sheathBeam * 0.85) * jetMask;
+
+    // Expanding relativistic horizon shock ring flash
+    float shockR = 1.15 + (1.0 - jet) * 4.8;
+    float shockRing = exp(-pow((pLen - shockR) * 2.8, 2.0)) * jet * jet;
+    col += (jetTint * 1.6 + vec3(0.9, 0.85, 0.7)) * shockRing * 0.85;
+  }
+
+  return col;
+}
+
+// ============================================================================
+// PART 2: KARDASHEV-II DYSON SPHERE & BOILING CONVECTIVE SUN
+// ============================================================================
 vec2 sampleSolarBoiling(vec3 rotN, float time) {
   const float CYCLE = 18.0;
   float p0 = fract(time / CYCLE);
@@ -217,7 +430,6 @@ vec2 sampleSolarBoiling(vec3 rotN, float time) {
   return vec2(gran0 * w0 + gran1 * w1, micro0 * w0 + micro1 * w1);
 }
 
-// Evaluate futuristic PBR Dyson Shell surface at local normalized point on sphere.
 vec4 evalDysonShell(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer, float time, bool isInner) {
   vec3 lp = normalize(toLocal * worldPos);
   float lat = asin(clamp(lp.y, -1.0, 1.0));
@@ -230,7 +442,6 @@ vec4 evalDysonShell(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer,
   float spec = pow(max(dot(isInner ? -worldN : worldN, H), 0.0), 36.0);
 
   if (layer == 0) {
-    // LAYER 0 (R=1.16): PRIMARY EQUATORIAL TITANIUM HEX-LATTICE DYSON COLLECTOR SHELL
     float absLat = abs(lat);
     if (absLat > 0.56) return vec4(0.0);
 
@@ -265,7 +476,6 @@ vec4 evalDysonShell(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer,
   }
 
   if (layer == 1) {
-    // LAYER 1 (R=1.38): INCLINED DYSON SWARM SEGMENTED COLLECTOR RING (24 MIRROR ARRAYS)
     float absLat = abs(lat);
     if (absLat > 0.145) return vec4(0.0);
 
@@ -291,7 +501,6 @@ vec4 evalDysonShell(vec3 worldPos, vec3 worldN, vec3 V, mat3 toLocal, int layer,
     return vec4(col, alpha);
   }
 
-  // LAYER 2 (R=1.56): OUTER COUNTER-ROTATING HARMONIC CONTAINMENT RING + 12 RELAY BEACONS
   float absLat = abs(lat);
   if (absLat > 0.075) return vec4(0.0);
 
@@ -322,117 +531,134 @@ void main() {
   vec2 screenP = (gl_FragCoord.xy - centerPx) / max(uScale, 1.0);
   vec3 col = sampleBackground(screenP, uTime) + pow(BG_SRGB, vec3(2.2));
 
-  const float CAM_D = 7.2;
-  vec3 ro = vec3(0.0, 0.0, CAM_D);
-  vec3 rd = normalize(vec3(pSun, -CAM_D));
-  vec3 V = -rd;
+  // 0. Relativistic Black Hole nestled in the upper-right deep-teal nebula (with tidal flare & polar jets)
+  vec2 bhCenterPx = uBhCenter * uRes;
+  col = renderRelativisticBlackHole(
+    col,
+    gl_FragCoord.xy,
+    centerPx,
+    bhCenterPx,
+    uBhScale,
+    uTime,
+    uBhFeed,
+    uBhJet,
+    uBhFeedCol
+  );
 
-  float spinSun = mod(uTime * 0.13 + uSpin * 0.25, TAU);
-  float spinS0  = mod(uTime * 0.18 + uSpin * 0.65, TAU);
-  float spinS1  = mod(-uTime * 0.28 - uSpin * 0.90, TAU);
-  float spinS2  = mod(uTime * 0.34 + uSpin * 1.15, TAU);
+  // Fast skip for Dyson Sphere shells when far from center
+  if (rSun < 4.5) {
+    const float CAM_D = 7.2;
+    vec3 ro = vec3(0.0, 0.0, CAM_D);
+    vec3 rd = normalize(vec3(pSun, -CAM_D));
+    vec3 V = -rd;
 
-  mat3 baseTilts = rotX3(0.32 + uTilt.y * 0.09) * rotZ3(-0.18 + uTilt.x * 0.06);
-  mat3 matL0 = rotY3(spinS0) * baseTilts;
-  mat3 matL1 = rotY3(spinS1) * rotX3(-0.62 + uTilt.y * 0.08) * rotZ3(0.46 + uTilt.x * 0.06);
-  mat3 matL2 = rotY3(spinS2) * rotX3(0.58 + uTilt.y * 0.07) * rotZ3(-0.56 + uTilt.x * 0.05);
+    float spinSun = mod(uTime * 0.13 + uSpin * 0.25, TAU);
+    float spinS0  = mod(uTime * 0.18 + uSpin * 0.65, TAU);
+    float spinS1  = mod(-uTime * 0.28 - uSpin * 0.90, TAU);
+    float spinS2  = mod(uTime * 0.34 + uSpin * 1.15, TAU);
 
-  const float R_SUN = 0.90;
-  const float R_L0  = 1.16;
-  const float R_L1  = 1.38;
-  const float R_L2  = 1.56;
+    mat3 baseTilts = rotX3(0.32 + uTilt.y * 0.09) * rotZ3(-0.18 + uTilt.x * 0.06);
+    mat3 matL0 = rotY3(spinS0) * baseTilts;
+    mat3 matL1 = rotY3(spinS1) * rotX3(-0.62 + uTilt.y * 0.08) * rotZ3(0.46 + uTilt.x * 0.06);
+    mat3 matL2 = rotY3(spinS2) * rotX3(0.58 + uTilt.y * 0.07) * rotZ3(-0.56 + uTilt.x * 0.05);
 
-  vec2 hitSun = intersectSphere(ro, rd, R_SUN);
-  vec2 hit0   = intersectSphere(ro, rd, R_L0);
-  vec2 hit1   = intersectSphere(ro, rd, R_L1);
-  vec2 hit2   = intersectSphere(ro, rd, R_L2);
+    const float R_SUN = 0.90;
+    const float R_L0  = 1.16;
+    const float R_L1  = 1.38;
+    const float R_L2  = 1.56;
 
-  // 1. Far-side Dyson shells (physically behind the boiling Sun)
-  if (hit2.y > 0.0 && (hitSun.x < 0.0 || hit2.y < hitSun.x)) {
-    vec3 p = ro + rd * hit2.y;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, true));
-  }
-  if (hit1.y > 0.0 && (hitSun.x < 0.0 || hit1.y < hitSun.x)) {
-    vec3 p = ro + rd * hit1.y;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, true));
-  }
-  if (hit0.y > 0.0 && (hitSun.x < 0.0 || hit0.y < hitSun.x)) {
-    vec3 p = ro + rd * hit0.y;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, true));
-  }
+    vec2 hitSun = intersectSphere(ro, rd, R_SUN);
+    vec2 hit0   = intersectSphere(ro, rd, R_L0);
+    vec2 hit1   = intersectSphere(ro, rd, R_L1);
+    vec2 hit2   = intersectSphere(ro, rd, R_L2);
 
-  // 2. Blazing boiling convective Star core
-  float sunOpaque = 0.0;
-  if (hitSun.x > 0.0) {
-    vec3 p = ro + rd * hitSun.x;
-    vec3 sN = normalize(p);
-    vec3 rotN = rotY3(-spinSun) * sN;
+    // 1. Far-side Dyson shells
+    if (hit2.y > 0.0 && (hitSun.x < 0.0 || hit2.y < hitSun.x)) {
+      vec3 p = ro + rd * hit2.y;
+      col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, true));
+    }
+    if (hit1.y > 0.0 && (hitSun.x < 0.0 || hit1.y < hitSun.x)) {
+      vec3 p = ro + rd * hit1.y;
+      col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, true));
+    }
+    if (hit0.y > 0.0 && (hitSun.x < 0.0 || hit0.y < hitSun.x)) {
+      vec3 p = ro + rd * hit0.y;
+      col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, true));
+    }
 
-    vec2 boil = sampleSolarBoiling(rotN, uTime);
-    float gran = boil.x;
-    float microCells = boil.y;
-    float flare = smoothstep(0.64, 0.90, gran * 0.72 + microCells * 0.28);
+    // 2. Boiling convective Star core
+    float sunOpaque = 0.0;
+    if (hitSun.x > 0.0) {
+      vec3 p = ro + rd * hitSun.x;
+      vec3 sN = normalize(p);
+      vec3 rotN = rotY3(-spinSun) * sN;
 
-    float spotBand = exp(-pow((abs(rotN.y) - 0.26) * 4.5, 2.0));
-    float spotNoise = fbm3D(rotN * 4.8 + vec3(3.1, -1.7, 2.4));
-    float sunspot = smoothstep(0.30, 0.21, spotNoise) * spotBand;
+      vec2 boil = sampleSolarBoiling(rotN, uTime);
+      float gran = boil.x;
+      float microCells = boil.y;
+      float flare = smoothstep(0.64, 0.90, gran * 0.72 + microCells * 0.28);
 
-    float mu = clamp(dot(sN, V), 0.0, 1.0);
-    float limb = pow(mu, 0.62);
-    float cellContrast = smoothstep(0.24, 0.86, gran * 0.70 + microCells * 0.30);
-    float heat = clamp(limb * 0.66 + cellContrast * 0.44 + flare * 0.28 - sunspot * 0.64, 0.0, 1.25);
+      float spotBand = exp(-pow((abs(rotN.y) - 0.26) * 4.5, 2.0));
+      float spotNoise = fbm3D(rotN * 4.8 + vec3(3.1, -1.7, 2.4));
+      float sunspot = smoothstep(0.30, 0.21, spotNoise) * spotBand;
 
-    vec3 colChrom  = vec3(0.68, 0.09, 0.02);
-    vec3 colOrange = vec3(1.42, 0.36, 0.04);
-    vec3 colGold   = vec3(2.00, 1.02, 0.18);
-    vec3 colCore   = vec3(2.48, 2.04, 1.24);
+      float mu = clamp(dot(sN, V), 0.0, 1.0);
+      float limb = pow(mu, 0.62);
+      float cellContrast = smoothstep(0.24, 0.86, gran * 0.70 + microCells * 0.30);
+      float heat = clamp(limb * 0.66 + cellContrast * 0.44 + flare * 0.28 - sunspot * 0.64, 0.0, 1.25);
 
-    vec3 surfCol = mix(colChrom, colOrange, smoothstep(0.06, 0.38, heat));
-    surfCol = mix(surfCol, colGold, smoothstep(0.36, 0.74, heat));
-    surfCol = mix(surfCol, colCore, smoothstep(0.74, 1.14, heat));
-    surfCol += vec3(1.85, 0.42, 0.06) * pow(1.0 - mu, 3.0) * (0.72 + 0.55 * flare);
+      vec3 colChrom  = vec3(0.68, 0.09, 0.02);
+      vec3 colOrange = vec3(1.42, 0.36, 0.04);
+      vec3 colGold   = vec3(2.00, 1.02, 0.18);
+      vec3 colCore   = vec3(2.48, 2.04, 1.24);
 
-    sunOpaque = smoothstep(0.0, 0.08, mu);
-    col = mix(col, surfCol, sunOpaque);
-  }
+      vec3 surfCol = mix(colChrom, colOrange, smoothstep(0.06, 0.38, heat));
+      surfCol = mix(surfCol, colGold, smoothstep(0.36, 0.74, heat));
+      surfCol = mix(surfCol, colCore, smoothstep(0.74, 1.14, heat));
+      surfCol += vec3(1.85, 0.42, 0.06) * pow(1.0 - mu, 3.0) * (0.72 + 0.55 * flare);
 
-  // Tight volumetric solar corona aura around the star
-  float ang = atan(pSun.y, pSun.x);
-  float radialOut = max(rSun - R_SUN * 0.96, 0.0);
-  float cPhase = mod(uTime * 0.22, TAU);
-  vec2 cDir = vec2(cos(ang), sin(ang));
-  float rn1 = fbm3(cDir * 2.3 + vec2(cos(cPhase), sin(cPhase)) * 0.42 + vec2(log(max(rSun, 0.5)) * 1.3));
-  float rn2 = noise2(cDir * 5.2 - vec2(sin(cPhase * 2.0), cos(cPhase * 2.0)) * 0.5 + vec2(rSun * 1.5));
-  float innerCorona = exp(-radialOut * 10.5) * (0.72 + 0.40 * rn2);
-  float outerCorona = exp(-radialOut * 2.45) * (0.50 + 0.48 * rn1 + 0.25 * rn2) * 0.34;
-  float wideGlow    = exp(-rSun * 0.95) * 0.12;
-  col += (vec3(1.90, 0.70, 0.14) * innerCorona
-        + vec3(1.22, 0.56, 0.18) * outerCorona
-        + vec3(0.90, 0.42, 0.14) * wideGlow) * (1.0 - sunOpaque * 0.85);
+      sunOpaque = smoothstep(0.0, 0.08, mu);
+      col = mix(col, surfCol, sunOpaque);
+    }
 
-  // 3. Near-side Dyson shells (physically in front of the blazing Sun)
-  if (hit0.x > 0.0) {
-    vec3 p = ro + rd * hit0.x;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, false));
-  }
-  if (hit1.x > 0.0) {
-    vec3 p = ro + rd * hit1.x;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, false));
-  }
-  if (hit2.x > 0.0) {
-    vec3 p = ro + rd * hit2.x;
-    col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, false));
+    float ang = atan(pSun.y, pSun.x);
+    float radialOut = max(rSun - R_SUN * 0.96, 0.0);
+    float cPhase = mod(uTime * 0.22, TAU);
+    vec2 cDir = vec2(cos(ang), sin(ang));
+    float rn1 = fbm3(cDir * 2.3 + vec2(cos(cPhase), sin(cPhase)) * 0.42 + vec2(log(max(rSun, 0.5)) * 1.3));
+    float rn2 = noise2(cDir * 5.2 - vec2(sin(cPhase * 2.0), cos(cPhase * 2.0)) * 0.5 + vec2(rSun * 1.5));
+    float innerCorona = exp(-radialOut * 10.5) * (0.72 + 0.40 * rn2);
+    float outerCorona = exp(-radialOut * 2.45) * (0.50 + 0.48 * rn1 + 0.25 * rn2) * 0.34;
+    float wideGlow    = exp(-rSun * 0.95) * 0.12;
+    col += (vec3(1.90, 0.70, 0.14) * innerCorona
+          + vec3(1.22, 0.56, 0.18) * outerCorona
+          + vec3(0.90, 0.42, 0.14) * wideGlow) * (1.0 - sunOpaque * 0.85);
+
+    // 3. Near-side Dyson shells
+    if (hit0.x > 0.0) {
+      vec3 p = ro + rd * hit0.x;
+      col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL0, 0, uTime, false));
+    }
+    if (hit1.x > 0.0) {
+      vec3 p = ro + rd * hit1.x;
+      col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL1, 1, uTime, false));
+    }
+    if (hit2.x > 0.0) {
+      vec3 p = ro + rd * hit2.x;
+      col = compositeLayer(col, evalDysonShell(p, normalize(p), V, matL2, 2, uTime, false));
+    }
   }
 
   vec3 mapped = acesToneMap(col * 0.96);
   vec3 srgb = pow(max(mapped, 0.0), vec3(1.0 / 2.2));
 
-  // Seamless blend into exact site #131418 at top & bottom hero margins
-  float topFade    = smoothstep(1.0, 0.88, uv.y);
-  float bottomFade = smoothstep(0.0, 0.16, uv.y);
+  // Seamless blend into exact site #131418 at top & bottom hero margins (protect both Dyson core & Black Hole)
+  float topFade    = smoothstep(1.0, 0.90, uv.y);
+  float bottomFade = smoothstep(0.0, 0.15, uv.y);
   float edgeBlend  = topFade * bottomFade;
   float coreProtect = 1.0 - smoothstep(1.6, 3.4, rSun);
-  float finalAlpha = clamp(max(edgeBlend, coreProtect * 0.95), 0.0, 1.0);
+  float bhProtect   = 1.0 - smoothstep(2.4, 5.2, length((gl_FragCoord.xy - bhCenterPx) / max(uBhScale, 1.0)));
+  float finalAlpha = clamp(max(edgeBlend, max(coreProtect, bhProtect) * 0.96), 0.0, 1.0);
   vec3 finalCol = mix(BG_SRGB, srgb, finalAlpha);
 
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -442,13 +668,15 @@ void main() {
 }
 `;
 
+    const DEFAULT_FEED_COL: [number, number, number] = [0.32, 0.92, 0.86];
+
     function initWebGL2(cvs: HTMLCanvasElement) {
       const gl = cvs.getContext('webgl2', {
         alpha: false,
         antialias: false,
         depth: false,
         stencil: false,
-        powerPreference: 'high-performance',
+        powerPreference: 'low-power',
         preserveDrawingBuffer: false,
       });
       if (!gl) return null;
@@ -459,7 +687,7 @@ void main() {
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
         if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('[DysonHero] Shader compile error:', gl.getShaderInfoLog(sh));
+          console.error('[DysonBhHero] Shader compile error:', gl.getShaderInfoLog(sh));
           gl.deleteShader(sh);
           return null;
         }
@@ -478,7 +706,7 @@ void main() {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.error('[DysonHero] Program link error:', gl.getProgramInfoLog(prog));
+        console.error('[DysonBhHero] Program link error:', gl.getProgramInfoLog(prog));
         gl.deleteProgram(prog);
         return null;
       }
@@ -493,16 +721,23 @@ void main() {
       const locTime = gl.getUniformLocation(prog, 'uTime');
       const locTilt = gl.getUniformLocation(prog, 'uTilt');
       const locSpin = gl.getUniformLocation(prog, 'uSpin');
+      const locBhCenter = gl.getUniformLocation(prog, 'uBhCenter');
+      const locBhScale = gl.getUniformLocation(prog, 'uBhScale');
+      const locBhFeed = gl.getUniformLocation(prog, 'uBhFeed');
+      const locBhJet = gl.getUniformLocation(prog, 'uBhJet');
+      const locBhFeedCol = gl.getUniformLocation(prog, 'uBhFeedCol');
 
       let cssW = 1;
       let cssH = 1;
       let dpr = 1;
+      let released = false;
 
       const resize = () => {
         const rect = hero.getBoundingClientRect();
         cssW = Math.max(1, rect.width);
         cssH = Math.max(1, rect.height);
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.0);
+        released = false;
         const pw = Math.max(1, Math.round(cssW * dpr));
         const ph = Math.max(1, Math.round(cssH * dpr));
         if (cvs.width !== pw || cvs.height !== ph) {
@@ -512,8 +747,32 @@ void main() {
         gl.viewport(0, 0, pw, ph);
       };
 
-      const render = (t: number, cx: number, cy: number, shadowR: number, tiltX: number, tiltY: number, spinPhase = 0) => {
-        if (cvs.width === 0 || cvs.height === 0) resize();
+      const release = () => {
+        if (released) return;
+        released = true;
+        cvs.width = 1;
+        cvs.height = 1;
+        gl.viewport(0, 0, 1, 1);
+      };
+
+      const render = (
+        t: number,
+        cx: number,
+        cy: number,
+        shadowR: number,
+        tiltX: number,
+        tiltY: number,
+        spinPhase = 0,
+        bhState?: {
+          x: number;
+          y: number;
+          r: number;
+          feed: number;
+          jet: number;
+          feedCol: [number, number, number];
+        },
+      ) => {
+        if (released || cvs.width <= 1 || cvs.height <= 1) resize();
         gl.useProgram(prog);
         gl.bindVertexArray(vao);
         gl.uniform2f(locRes, cvs.width, cvs.height);
@@ -522,10 +781,21 @@ void main() {
         gl.uniform1f(locTime, t);
         gl.uniform2f(locTilt, tiltX, tiltY);
         gl.uniform1f(locSpin, spinPhase);
+
+        const bhX = bhState ? bhState.x : Math.min(cssW - 120, cx + shadowR * 5.6);
+        const bhY = bhState ? bhState.y : Math.max(96, cy - shadowR * 3.4);
+        const bhR = bhState ? bhState.r : Math.max(22, shadowR * 0.56);
+        gl.uniform2f(locBhCenter, bhX / cssW, 1.0 - bhY / cssH);
+        gl.uniform1f(locBhScale, bhR * dpr);
+        gl.uniform1f(locBhFeed, bhState ? bhState.feed : 0.0);
+        gl.uniform1f(locBhJet, bhState ? bhState.jet : 0.0);
+        const fc = bhState ? bhState.feedCol : DEFAULT_FEED_COL;
+        gl.uniform3f(locBhFeedCol, fc[0], fc[1], fc[2]);
+
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
 
-      return { resize, render };
+      return { resize, render, release };
     }
 
     function initCanvas2D(cvs: HTMLCanvasElement) {
@@ -534,19 +804,28 @@ void main() {
       let cssW = 1;
       let cssH = 1;
       let dpr = 1;
+      let released = false;
 
       const resize = () => {
         const rect = hero.getBoundingClientRect();
         cssW = Math.max(1, rect.width);
         cssH = Math.max(1, rect.height);
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.0);
+        released = false;
         cvs.width = Math.max(1, Math.round(cssW * dpr));
         cvs.height = Math.max(1, Math.round(cssH * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
 
+      const release = () => {
+        if (released) return;
+        released = true;
+        cvs.width = 1;
+        cvs.height = 1;
+      };
+
       const render = (_t: number, cx: number, cy: number, shadowR: number) => {
-        if (cvs.width === 0 || cvs.height === 0) resize();
+        if (released || cvs.width <= 1 || cvs.height <= 1) resize();
         ctx.fillStyle = '#131418';
         ctx.fillRect(0, 0, cssW, cssH);
         const sunR = shadowR * 0.72;
@@ -558,7 +837,7 @@ void main() {
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, cssW, cssH);
       };
-      return { resize, render };
+      return { resize, render, release };
     }
 
     const engine = initWebGL2(canvas) ?? initCanvas2D(canvas);
@@ -567,6 +846,7 @@ void main() {
     engine.resize();
     sync.resize = engine.resize;
     sync.render = engine.render;
+    sync.release = engine.release;
 
     if (sync.onReady) {
       sync.onReady();
@@ -575,7 +855,7 @@ void main() {
       const mobile = rect.width <= 900;
       const cx = mobile ? rect.width * 0.5 : rect.width * 0.68;
       const cy = mobile ? rect.height * 0.68 : rect.height * 0.5;
-      const r = mobile ? Math.min(rect.width * 0.10, 32) : Math.min(rect.height * 0.092, rect.width * 0.05, 58);
+      const r = mobile ? Math.min(rect.width * 0.08, 26) : Math.min(rect.height * 0.082, rect.width * 0.045, 52);
       engine.render(3.2, cx, cy, r, 0, 0, 0);
     }
   })();
