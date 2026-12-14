@@ -82,7 +82,7 @@ const jsonLd = {
           <button type="button" class="b-seg active" data-view="flat" aria-pressed="true" title="Simple full-height flat view — no 3D drag (V)">Simple</button>
           <button type="button" class="b-seg" data-view="arena" aria-pressed="false" title="3D Arena slab with orbit (V)">3D Arena</button>
           <button type="button" class="b-seg" data-view="pov" aria-pressed="false" title="Dynamic 3D POV camera (V)">POV</button>
-          <button type="button" class="b-seg" data-view="handheld" aria-pressed="false" title="E-9999 3D Handheld Console (V)">Console</button>
+          <button type="button" class="b-seg" data-view="handheld" aria-pressed="false" title="Classic full-height 2D Brick Game LCD screen with on-screen HUD (V)">Console</button>
         </div>
         <button type="button" id="btn-fullscreen" class="b-btn" title="Toggle fullscreen (F)">Fullscreen</button>
         <button type="button" id="btn-theme" class="b-btn" title="Toggle colorway (T)">Yellow</button>
@@ -368,8 +368,8 @@ const jsonLd = {
                   <span>Dynamic low-angle chase / cockpit camera.</span>
                 </button>
                 <button type="button" class="view-card" data-view="handheld" aria-pressed="false">
-                  <strong>Console 3D</strong>
-                  <span>Classic E-9999 handheld with 3D buttons.</span>
+                  <strong>Console</strong>
+                  <span>Classic full-height 2D LCD screen with on-screen score &amp; HUD.</span>
                 </button>
               </div>
               <div class="mode-links">
@@ -503,12 +503,26 @@ const jsonLd = {
       if (!labels || !labels.length) return;
       labelCtx.textAlign = 'center';
       labelCtx.textBaseline = 'middle';
+      // Scale classic LCD digits smoothly with viewport height so on-screen HUD stays crisp at any size
+      const lcdScale = Math.max(0.75, Math.min(1.65, h / (820 * dpr)));
       for (const l of labels) {
         if (l.alpha <= 0.02) continue;
         labelCtx.save();
         labelCtx.globalAlpha = Math.max(0, Math.min(1, l.alpha));
-        const px = Math.round((l.kind === 'Callout' ? 17 : l.kind === 'HudBadge' ? 12 : 11) * (l.scale || 1) * dpr);
-        labelCtx.font = `${l.kind === 'Callout' ? 700 : 600} ${px}px "JetBrains Mono", ui-monospace, monospace`;
+        const isLcd = l.kind === 'LcdLabel' || l.kind === 'LcdValue';
+        const basePx =
+          l.kind === 'Callout'
+            ? 17
+            : l.kind === 'LcdValue'
+              ? 18 * lcdScale
+              : l.kind === 'LcdLabel'
+                ? 11 * lcdScale
+                : l.kind === 'HudBadge'
+                  ? 12
+                  : 11;
+        const px = Math.round(basePx * (l.scale || 1) * dpr);
+        const weight = l.kind === 'Callout' || l.kind === 'LcdValue' ? 700 : 600;
+        labelCtx.font = `${weight} ${px}px "JetBrains Mono", ui-monospace, monospace`;
         if (l.kind === 'Callout') {
           labelCtx.lineWidth = Math.max(3, 3.5 * dpr);
           labelCtx.strokeStyle = 'rgba(12, 13, 16, 0.90)';
@@ -521,6 +535,14 @@ const jsonLd = {
             labelCtx.lineWidth = Math.max(1.5, 2.0 * dpr);
             labelCtx.strokeStyle = 'rgba(12, 13, 16, 0.65)';
           }
+          labelCtx.strokeText(l.text, l.x, l.y);
+        } else if (
+          isLcd &&
+          l.color_hex &&
+          !['#121a11', '#273623', '#1a2617', '#5a1818'].includes(l.color_hex.toLowerCase())
+        ) {
+          labelCtx.lineWidth = Math.max(1.5, 2.0 * dpr);
+          labelCtx.strokeStyle = 'rgba(6, 12, 12, 0.55)';
           labelCtx.strokeText(l.text, l.x, l.y);
         }
         labelCtx.fillStyle = l.color_hex || '#ededef';
@@ -570,16 +592,16 @@ const jsonLd = {
         b.classList.toggle('active', active);
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
-      const isFlat = viewKey === 'flat';
-      glCanvas.classList.toggle('is-flat', isFlat);
-      if (btnRecenter) btnRecenter.hidden = isFlat;
+      const is2d = viewKey === 'flat' || viewKey === 'handheld';
+      glCanvas.classList.toggle('is-flat', is2d);
+      if (btnRecenter) btnRecenter.hidden = is2d;
       if (stageHint) {
-        stageHint.textContent = isFlat
+        stageHint.textContent = viewKey === 'flat'
           ? 'Simple full-window view · Keyboard to play · V switch 3D Arena / POV / Console · F fullscreen'
           : viewKey === 'pov'
             ? 'POV 3D · Dynamic chase camera · Drag to adjust · V switch view · F fullscreen'
             : viewKey === 'handheld'
-              ? 'Console 3D · Click 3D shell buttons or play with keyboard · V switch view · F fullscreen'
+              ? 'Console · Classic full-height 2D LCD screen with on-screen HUD · T Yellow/Graphite · V switch view · F fullscreen'
               : '3D Arena · Drag to orbit · V switch Simple / POV / Console · F fullscreen';
       }
       btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
