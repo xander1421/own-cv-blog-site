@@ -582,10 +582,12 @@ export function createTetrisMultiplayer(callbacks = {}) {
           return;
         }
         if (msg.attack) {
-          callbacks.onGarbage?.(msg.attack, `Racer ${msg.from}`);
+          const fromLabel = typeof msg.from === "string" ? msg.from : `Racer ${msg.from}`;
+          callbacks.onGarbage?.(msg.attack, fromLabel);
           return;
         }
-        handleStateUpdate(msg, false);
+        if (msg.telemetry) lastTelemetry = msg.telemetry;
+        handleStateUpdate(msg, !!msg.crowd);
       };
       ws.onclose = (e) => this.close(e.reason || "Room closed.");
       ws.onerror = () => this.close("Room server unavailable.");
@@ -633,7 +635,7 @@ export function createTetrisMultiplayer(callbacks = {}) {
     const isCrowd =
       id === "tetris/host" ||
       id.startsWith("tetris/host?") ||
-      /^tetris\/[a-f0-9]{16}$/.test(id);
+      /^(?:tetris|tetris-stream)\/[a-f0-9]{16}$/.test(id);
     status = "Connecting…";
     authRequired = false;
     state = null;
@@ -646,13 +648,14 @@ export function createTetrisMultiplayer(callbacks = {}) {
 
     if (isCrowd) {
       activeRoomId = "";
-      activeStreamId = /^tetris\/([a-f0-9]{16})$/.exec(id)?.[1] || "";
+      activeStreamId = /^(?:tetris|tetris-stream)\/([a-f0-9]{16})$/.exec(id)?.[1] || "";
       if (!hasNative100k) {
-        status = "100k Stream PvP requires a Kayber H3/WSS race server (use Create Private Room for 2–10 players anywhere).";
-        emit();
-        return;
+        if (!activeStreamId) activeStreamId = randomHex32().slice(0, 16);
+        history.replaceState(null, "", "#tetris=" + activeStreamId);
+        socket = new WorkerAdapter("tetris-stream/" + activeStreamId, password);
+      } else {
+        socket = wssBase ? new WssAdapter(id, password) : new QuicAdapter(id, password);
       }
-      socket = wssBase ? new WssAdapter(id, password) : new QuicAdapter(id, password);
     } else {
       activeStreamId = "";
       activeRoomId = id.replace(/^tetris\//, "");
