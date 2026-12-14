@@ -48,53 +48,74 @@ const routes = [
         </nav>
       </div>
       <div class="brick-actions" role="toolbar" aria-label="Console controls">
-        <button type="button" id="btn-view" class="b-btn" title="Switch 3D camera (V)">Arena</button>
-        <button type="button" id="btn-theme" class="b-btn" title="Toggle shell colorway (T)">Yellow</button>
+        <div class="view-seg" role="group" aria-label="Camera view (V)">
+          <button type="button" class="b-seg active" data-view="arena" aria-pressed="true" title="Central 3D Arena (V)">Arena</button>
+          <button type="button" class="b-seg" data-view="pov" aria-pressed="false" title="Dynamic 3D POV camera (V)">POV</button>
+          <button type="button" class="b-seg" data-view="handheld" aria-pressed="false" title="E-9999 3D Handheld Console (V)">Console</button>
+        </div>
+        <button type="button" id="btn-fullscreen" class="b-btn" title="Toggle fullscreen (F)">Fullscreen</button>
+        <button type="button" id="btn-theme" class="b-btn" title="Toggle colorway (T)">Yellow</button>
         <button type="button" id="btn-sound" class="b-btn" title="Toggle piezo audio (M)">Sound</button>
         <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause</button>
         <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="Restart game (R)">Reset</button>
       </div>
     </header>
 
-    <div class="brick-stage-grid">
+    <div class="brick-stage-wrap">
       <div class="brick-viewport" id="brick-viewport">
         <canvas
           id="brick-gl"
           tabindex="0"
           role="application"
-          aria-label={`${heading} 3D WebGL2 Console`}
+          aria-label={`${heading} 3D WebGL2 Stage`}
         ></canvas>
         <canvas id="brick-labels" class="brick-labels" aria-hidden="true"></canvas>
-        <div id="brick-boot" class="brick-boot" role="status" aria-live="polite">
-          <span>Loading Rust + WebGL2 + Sculta 3D console…</span>
-        </div>
-        <div class="brick-hint-strip">
-          <span>Drag to orbit 3D shell · Click 3D buttons or play with keyboard</span>
-          <button type="button" id="btn-recenter" class="b-link">Recenter 3D</button>
-        </div>
-      </div>
 
-      <aside class="brick-rail" aria-label="Telemetry and controls">
-        <div class="brick-readouts">
-          <div class="readout">
+        <div class="stage-hud" aria-label="Live telemetry">
+          <div class="hud-chip">
             <span class="readout-label">SCORE</span>
             <strong class="readout-val" id="hud-score">000000</strong>
           </div>
-          <div class="readout">
-            <span class="readout-label">HI-SCORE</span>
+          <div class="hud-chip">
+            <span class="readout-label">HI</span>
             <strong class="readout-val" id="hud-hi">000000</strong>
           </div>
-          <div class="readout">
+          <div class="hud-chip">
             <span class="readout-label" id="hud-count-label">LINES</span>
             <strong class="readout-val" id="hud-count">0</strong>
           </div>
-          <div class="readout">
-            <span class="readout-label">LEVEL</span>
+          <div class="hud-chip">
+            <span class="readout-label">LV</span>
             <strong class="readout-val" id="hud-level">01</strong>
           </div>
         </div>
 
-        <div class="brick-status-row" id="hud-banner" hidden></div>
+        <div class="stage-fs-bar" id="stage-fs-bar">
+          <div class="view-seg view-seg--compact" role="group" aria-label="Fullscreen camera view">
+            <button type="button" class="b-seg active" data-view="arena" aria-pressed="true">Arena</button>
+            <button type="button" class="b-seg" data-view="pov" aria-pressed="false">POV</button>
+            <button type="button" class="b-seg" data-view="handheld" aria-pressed="false">Console</button>
+          </div>
+          <button type="button" class="b-btn b-btn--sm" id="fs-pause">Pause</button>
+          <button type="button" class="b-btn b-btn--sm b-btn--accent" id="fs-reset">Reset</button>
+          <button type="button" class="b-btn b-btn--sm" id="fs-exit">Exit (F)</button>
+        </div>
+
+        <div class="brick-status-row stage-banner" id="hud-banner" hidden></div>
+
+        <div id="brick-boot" class="brick-boot" role="status" aria-live="polite">
+          <span>Loading Rust + WebGL2 + Sculta 3D engine…</span>
+        </div>
+        <div class="brick-hint-strip">
+          <span id="stage-hint">Arena 3D · Drag to orbit · V switch POV / Console · F fullscreen</span>
+          <div class="hint-actions">
+            <button type="button" id="btn-recenter" class="b-link">Recenter 3D</button>
+            <button type="button" id="btn-fs-inline" class="b-link">Fullscreen</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="brick-deck" aria-label="Game options and controls">
 
         {mode === 'classic' && (
           <div class="brick-panel">
@@ -218,10 +239,11 @@ const routes = [
             <dt><kbd>Space</kbd></dt><dd>Hard drop / Turbo / Dash</dd>
             <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
             <dt><kbd>C</kbd></dt><dd>Hold piece / Wrap walls</dd>
-            <dt><kbd>V</kbd> · <kbd>T</kbd> · <kbd>M</kbd></dt><dd>3D Arena · Yellow Shell · Sound</dd>
+            <dt><kbd>V</kbd> · <kbd>F</kbd></dt><dd>Cycle Arena / POV / Console · Fullscreen</dd>
+            <dt><kbd>T</kbd> · <kbd>M</kbd> · <kbd>P</kbd></dt><dd>Yellow Theme · Sound · Pause</dd>
           </dl>
         </div>
-      </aside>
+      </section>
     </div>
   </section>
 
@@ -243,7 +265,13 @@ const routes = [
     const hudLevel = document.getElementById('hud-level');
     const hudBanner = document.getElementById('hud-banner');
 
-    const btnView = document.getElementById('btn-view');
+    const viewBtns = Array.from(document.querySelectorAll('[data-view]'));
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const btnFsInline = document.getElementById('btn-fs-inline');
+    const fsPause = document.getElementById('fs-pause');
+    const fsReset = document.getElementById('fs-reset');
+    const fsExit = document.getElementById('fs-exit');
+    const stageHint = document.getElementById('stage-hint');
     const btnTheme = document.getElementById('btn-theme');
     const btnSound = document.getElementById('btn-sound');
     const btnPause = document.getElementById('btn-pause');
@@ -258,6 +286,51 @@ const routes = [
     let dragging = false;
     let lastPx = 0;
     let lastPy = 0;
+    let cssFullscreen = false;
+
+    function isFullscreenActive() {
+      return document.fullscreenElement === viewportEl || cssFullscreen;
+    }
+
+    function syncFullscreenUi() {
+      const active = isFullscreenActive();
+      viewportEl.classList.toggle('is-fullscreen', active);
+      document.body.style.overflow = cssFullscreen ? 'hidden' : '';
+      btnFullscreen.textContent = active ? 'Exit FS' : 'Fullscreen';
+      btnFullscreen.classList.toggle('b-btn--active', active);
+      if (btnFsInline) btnFsInline.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+      resizeCanvases();
+    }
+
+    async function toggleFullscreen() {
+      if (isFullscreenActive()) {
+        cssFullscreen = false;
+        if (document.fullscreenElement === viewportEl) {
+          try { await document.exitFullscreen(); } catch (_) {}
+        }
+        syncFullscreenUi();
+        glCanvas.focus();
+        return;
+      }
+      if (viewportEl.requestFullscreen) {
+        try {
+          await viewportEl.requestFullscreen();
+          syncFullscreenUi();
+          glCanvas.focus();
+          return;
+        } catch (_) {
+          // Fallback to full-viewport CSS fullscreen when Fullscreen API is blocked
+        }
+      }
+      cssFullscreen = true;
+      syncFullscreenUi();
+      glCanvas.focus();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement !== viewportEl) cssFullscreen = false;
+      syncFullscreenUi();
+    });
 
     function resizeCanvases() {
       const rect = viewportEl.getBoundingClientRect();
@@ -312,10 +385,25 @@ const routes = [
       hudLevel.textContent = String(h.level || snap.start_level || 1).padStart(2, '0');
       hudCountLabel.textContent =
         snap.game === 'Racing' ? 'CARS' : snap.game === 'Snake' ? 'APPLES' : 'LINES';
-      btnView.textContent = snap.view_mode === 'Arena3D' ? 'Handheld' : 'Arena';
+      const viewKey =
+        snap.view_mode === 'Pov3D' ? 'pov' : snap.view_mode === 'Handheld3D' ? 'handheld' : 'arena';
+      for (const b of viewBtns) {
+        const active = b.dataset.view === viewKey;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+      if (stageHint) {
+        stageHint.textContent =
+          viewKey === 'pov'
+            ? 'POV 3D · Dynamic chase camera · Drag to adjust · V switch view · F fullscreen'
+            : viewKey === 'handheld'
+              ? 'Console 3D · Click 3D shell buttons or play with keyboard · V Arena/POV · F fullscreen'
+              : 'Arena 3D · Drag to orbit · V switch POV / Console · F fullscreen';
+      }
       btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
       btnSound.textContent = snap.muted ? 'Muted' : 'Sound';
       btnPause.textContent = h.paused ? 'Resume' : 'Pause';
+      if (fsPause) fsPause.textContent = h.paused ? 'Resume' : 'Pause';
       if (btnWrap) btnWrap.textContent = snap.wrap_walls ? 'Walls: Wrap' : 'Walls: Solid';
 
       if (h.game_over) {
@@ -560,7 +648,17 @@ const routes = [
         }
 
         // Toolbar bindings
-        btnView.onclick = () => { brick.toggle_view(); glCanvas.focus(); };
+        for (const b of viewBtns) {
+          b.onclick = () => {
+            brick.set_view(b.dataset.view);
+            glCanvas.focus();
+          };
+        }
+        btnFullscreen.onclick = () => toggleFullscreen();
+        if (btnFsInline) btnFsInline.onclick = () => toggleFullscreen();
+        if (fsExit) fsExit.onclick = () => toggleFullscreen();
+        if (fsPause) fsPause.onclick = () => { brick.toggle_pause(); glCanvas.focus(); };
+        if (fsReset) fsReset.onclick = () => { brick.key_down('KeyR'); brick.key_up('KeyR'); glCanvas.focus(); };
         btnTheme.onclick = () => { brick.toggle_theme(); glCanvas.focus(); };
         btnSound.onclick = () => { brick.toggle_mute(); glCanvas.focus(); };
         btnPause.onclick = () => { brick.toggle_pause(); glCanvas.focus(); };
@@ -586,6 +684,17 @@ const routes = [
           const tag = document.activeElement?.tagName;
           if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
           if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.code === 'KeyF') {
+            e.preventDefault();
+            toggleFullscreen();
+            return;
+          }
+          if (e.code === 'Escape' && cssFullscreen) {
+            e.preventDefault();
+            cssFullscreen = false;
+            syncFullscreenUi();
+            return;
+          }
           if (!GAME_KEYS.has(e.code)) return;
           e.preventDefault();
           brick.key_down(e.code);
@@ -723,7 +832,45 @@ const routes = [
   .brick-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.4rem;
+  }
+
+  .view-seg {
+    display: inline-flex;
+    padding: 2px;
+    background: #101218;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    gap: 2px;
+  }
+
+  .b-seg {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #9ba3b4;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    padding: 0.34rem 0.62rem;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .b-seg:hover {
+    color: #f4f5f8;
+  }
+
+  .b-seg.active {
+    background: #f97316;
+    color: #0c0d10;
+    font-weight: 600;
+  }
+
+  .view-seg--compact .b-seg {
+    font-size: 0.72rem;
+    padding: 0.24rem 0.5rem;
   }
 
   .b-btn {
@@ -737,6 +884,16 @@ const routes = [
     padding: 0.42rem 0.72rem;
     cursor: pointer;
     transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .b-btn--sm {
+    font-size: 0.72rem;
+    padding: 0.28rem 0.55rem;
+  }
+
+  .b-btn--active {
+    border-color: #38bdf8;
+    color: #7dd3fc;
   }
 
   .b-btn:hover:not(:disabled) {
@@ -761,28 +918,123 @@ const routes = [
     border-color: #fb8532;
   }
 
-  .brick-stage-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.68fr);
-    gap: 1.25rem;
-    align-items: start;
-  }
-
-  @media (max-width: 920px) {
-    .brick-stage-grid {
-      grid-template-columns: 1fr;
-    }
+  .brick-stage-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
   }
 
   .brick-viewport {
     position: relative;
     width: 100%;
-    height: min(74vh, 690px);
-    min-height: 460px;
+    height: min(76dvh, 740px);
+    min-height: 500px;
     background: #0c0d10;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 14px;
     overflow: hidden;
+  }
+
+  .brick-viewport.is-fullscreen,
+  .brick-viewport:fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    min-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .stage-hud {
+    position: absolute;
+    top: 0.85rem;
+    left: 0.9rem;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    pointer-events: none;
+  }
+
+  .hud-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+    padding: 0.38rem 0.65rem;
+    background: rgba(16, 18, 24, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    min-width: 68px;
+  }
+
+  .stage-fs-bar {
+    display: none;
+    position: absolute;
+    top: 0.85rem;
+    right: 0.9rem;
+    z-index: 4;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.45rem;
+    background: rgba(16, 18, 24, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+  }
+
+  .brick-viewport.is-fullscreen .stage-fs-bar,
+  .brick-viewport:fullscreen .stage-fs-bar {
+    display: flex;
+  }
+
+  .stage-banner {
+    position: absolute;
+    top: 0.85rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .hint-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .brick-deck {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .brick-deck > .brick-panel:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 820px) {
+    .brick-viewport {
+      height: min(68dvh, 580px);
+      min-height: 420px;
+    }
+    .brick-deck {
+      grid-template-columns: 1fr;
+    }
+    .brick-deck > .brick-panel:last-child:nth-child(odd) {
+      grid-column: auto;
+    }
   }
 
   #brick-gl,
@@ -853,38 +1105,16 @@ const routes = [
     text-underline-offset: 3px;
   }
 
-  .brick-rail {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .brick-readouts {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.6rem;
-  }
-
-  .readout {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.65rem 0.8rem;
-    background: #14161b;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-  }
-
   .readout-label {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     letter-spacing: 0.06em;
     color: #87909e;
   }
 
   .readout-val {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 1.15rem;
+    font-size: 1.02rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #f4f5f8;
