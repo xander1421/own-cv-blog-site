@@ -1,18 +1,35 @@
-# Allow all search engines
+# Allow all search engines and AI discovery / research agents
 User-agent: *
 Allow: /
 
-# Sitemap location
-Sitemap: https://www.alexpruteanu.cloud/sitemap-index.xml
-
-# Crawl delay (optional, prevents overwhelming the server)
-Crawl-delay: 1
-
-# Allow specific important pages
-Allow: /blog/
-Allow: /about
+User-agent: OAI-SearchBot
 Allow: /
 
-# Disallow admin or private paths (if any in the future)
-# Disallow: /admin/
-# Disallow: /private/
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# Machine-readable sitemaps and LLM discovery manifests
+Sitemap: https://www.alexpruteanu.cloud/sitemap-index.xml
+# LLM indexes:
+# https://www.alexpruteanu.cloud/llms.txt
+# https://www.alexpruteanu.cloud/llms-full.txt
+# https://www.alexpruteanu.cloud/services.json
+# https://www.alexpruteanu.cloud/.well-known/agent-card.json

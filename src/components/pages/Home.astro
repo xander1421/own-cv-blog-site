@@ -3,9 +3,34 @@ import BlackHoleCanvas from '../BlackHoleCanvas.astro';
 import ProductOrbit from '../ProductOrbit.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
+import { readFileSync } from 'node:fs';
 import { SERVICES } from '../../data/services';
 import { getLocalizedPath, useTranslations, type Lang } from '../../i18n/ui';
 import { getHomeContent } from '../../i18n/content/home';
+
+// Read live verified benchmark top-3 at build time directly from public/benchmarks/results.json
+interface BenchLadderRow {
+  rank: number;
+  id: string;
+  composite_score: number;
+  games_scored: number;
+}
+let topBenchModels: BenchLadderRow[] = [];
+let benchRunCount = 50;
+let benchConfigCount = 13;
+try {
+  const raw = readFileSync(new URL('../../../public/benchmarks/results.json', import.meta.url), 'utf8');
+  const parsed = JSON.parse(raw);
+  if (Array.isArray(parsed.ladder)) {
+    topBenchModels = parsed.ladder.slice(0, 3);
+    benchConfigCount = parsed.ladder.length;
+  }
+  if (Array.isArray(parsed.runs)) {
+    benchRunCount = parsed.runs.filter((r: { status?: string }) => r.status === 'ok').length;
+  }
+} catch {
+  // Fallback handled cleanly in template
+}
 
 const { lang = 'en' } = Astro.props as { lang?: Lang };
 const c = getHomeContent(lang);
@@ -159,6 +184,46 @@ const faqSchema = {
     }
   ]
 };
+
+// SoftwareApplication & open benchmark structured data for search + AI-agent discovery
+const softwareSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Chatter",
+      "applicationCategory": "CommunicationApplication",
+      "operatingSystem": "Linux, Android, macOS, Windows",
+      "url": "https://www.alexpruteanu.cloud/projects/chatter",
+      "description": "Self-hosted end-to-end encrypted team and private messenger built in Rust/Slint and Go/QUIC with Signal Protocol E2EE and optional Tor metadata protection.",
+      "author": { "@type": "Person", "name": "Alexandru Pruteanu", "url": "https://www.alexpruteanu.cloud" }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Kayber",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web, Linux, Windows, macOS",
+      "url": "https://www.alexpruteanu.cloud/kayber/",
+      "description": "Pure-Rust WebGL2 3D mechanical-keyboard typing trainer and high-concurrency HTTP/3 QUIC multiplayer race engine.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "Alexandru Pruteanu", "url": "https://www.alexpruteanu.cloud" }
+    },
+    {
+      "@type": "Dataset",
+      "name": "AI Agent Arcade Benchmark — Pure-Rust 4-Game Evaluation",
+      "url": "https://www.alexpruteanu.cloud/benchmarks/",
+      "distribution": [
+        {
+          "@type": "DataDownload",
+          "encodingFormat": "application/json",
+          "contentUrl": "https://www.alexpruteanu.cloud/benchmarks/results.json"
+        }
+      ],
+      "description": "Deterministic zero-shot policy-synthesis benchmark comparing 13 frontier LLM/effort configurations across pure-Rust WebGL2 Tetris, Racing, Snake, and 3D Bowling engines.",
+      "creator": { "@type": "Person", "name": "Alexandru Pruteanu", "url": "https://www.alexpruteanu.cloud" }
+    }
+  ]
+};
 ---
 
 <BaseLayout
@@ -166,25 +231,189 @@ const faqSchema = {
   description={c.meta.description}
   localized
 >
-  <!-- JSON-LD Schema for Person and WebSite -->
+  <!-- JSON-LD Schema for Person, WebSite, Services, FAQ, and Software/Dataset -->
   <script is:inline type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(serviceSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
   <section class="hero" id="hero">
     <BlackHoleCanvas />
     <div class="hero-scrim" aria-hidden="true"></div>
     <div class="hero-content">
       <div class="hero-text">
-        <p class="byline">Alexandru Pruteanu</p>
+        <p class="byline">Alexandru Pruteanu · DevOps, Cloud &amp; Rust/Go</p>
         <h1 class="headline">{c.heroTitle}</h1>
         <p class="subhead">{c.heroSubhead}</p>
         <div class="cta-row">
-          <a href="/blog/how-i-work-with-orca" class="cta-primary">{c.methodLink}</a>
-          <a href={getLocalizedPath('/projects', lang)} class="cta-secondary">{c.projectsLink} <span aria-hidden="true">→</span></a>
+          <a href="https://cal.eu/alexpruteanu" class="cta-primary">{c.ctaBookCall}</a>
+          <a href={getLocalizedPath('/services', lang)} class="cta-secondary">{c.methodLink} <span aria-hidden="true">→</span></a>
+          <a href="/benchmarks/" class="cta-tertiary">{c.projectsLink}</a>
+        </div>
+        <div class="hero-proof-bar" aria-label="Verified engineering highlights">
+          <span>20–40% AWS/EKS cuts</span>
+          <span aria-hidden="true">·</span>
+          <span>AI-app security rescue</span>
+          <span aria-hidden="true">·</span>
+          <span>1–2 wk start</span>
         </div>
       </div>
       <ProductOrbit lang={lang} />
+    </div>
+  </section>
+
+  <!-- B2B Solutions + Interactive AWS/EKS Savings Estimator -->
+  <section class="solutions-band" id="solutions">
+    <div class="solutions-grid">
+      <div class="solutions-tracks">
+        <span class="kicker">Solutions for teams</span>
+        <h2 class="solutions-h">High-leverage fixes, built to hand over.</h2>
+        <div class="track-list">
+          <a href={getLocalizedPath('/services/cost-optimization', lang)} class="track-card">
+            <div class="track-top">
+              <h3>Cut AWS &amp; Kubernetes Spend</h3>
+              <span class="track-badge">20–40% lower bill</span>
+            </div>
+            <p>Graviton/ARM migration, Karpenter + Spot autoscaling, NAT/cross-AZ waste cleanup, and zero-downtime Terraform IaC.</p>
+          </a>
+          <a href={getLocalizedPath('/services/ai-app-audit', lang)} class="track-card">
+            <div class="track-top">
+              <h3>Audit &amp; Harden AI-Built Apps</h3>
+              <span class="track-badge track-badge-coral">Pre-launch rescue</span>
+            </div>
+            <p>Built an MVP with Cursor, Claude Code, or Lovable? I fix auth holes, tenant leaks, slow schemas, and CI/CD before real users hit it.</p>
+          </a>
+          <a href="/chatter-teams/" class="track-card">
+            <div class="track-top">
+              <h3>Self-Hosted Encrypted Team Chat</h3>
+              <span class="track-badge track-badge-plum">Chatter pilot</span>
+            </div>
+            <p>Signal-Protocol E2EE chat &amp; voice on your own infrastructure — shared Rust/Slint clients and Go/QUIC backend with operational handover.</p>
+          </a>
+        </div>
+      </div>
+
+      <aside class="estimator-card" aria-labelledby="estimator-title">
+        <div class="estimator-head">
+          <span class="estimator-tag">Interactive · AWS / GCP</span>
+          <h3 id="estimator-title">Cloud Savings Estimator</h3>
+        </div>
+
+        <label class="slider-label" for="cloud-spend-slider">
+          <span>Monthly cloud bill</span>
+          <strong id="cloud-spend-val">$35,000 / mo</strong>
+        </label>
+        <input
+          id="cloud-spend-slider"
+          class="spend-slider"
+          type="range"
+          min="5000"
+          max="250000"
+          step="5000"
+          value="35000"
+        />
+        <div class="slider-scale" aria-hidden="true">
+          <span>$5k</span>
+          <span>$50k</span>
+          <span>$150k</span>
+          <span>$250k</span>
+        </div>
+
+        <div class="estimator-checks" role="group" aria-label="Infrastructure profile">
+          <label class="check-pill">
+            <input type="checkbox" id="opt-k8s" checked />
+            <span>EKS / Kubernetes (Karpenter + Spot)</span>
+          </label>
+          <label class="check-pill">
+            <input type="checkbox" id="opt-graviton" checked />
+            <span>x86 compute (Graviton / right-sizing)</span>
+          </label>
+          <label class="check-pill">
+            <input type="checkbox" id="opt-idle" checked />
+            <span>Idle staging / NAT &amp; cross-AZ waste</span>
+          </label>
+        </div>
+
+        <div class="estimator-out">
+          <div class="est-metric">
+            <span class="est-k">Est. monthly savings</span>
+            <strong class="est-v" id="est-monthly">$8,400 – $12,600</strong>
+          </div>
+          <div class="est-metric">
+            <span class="est-k">Est. annual impact</span>
+            <strong class="est-v est-v-accent" id="est-annual">$101k – $151k / yr</strong>
+          </div>
+        </div>
+
+        <p class="est-note">Conservative estimate from typical FinOps engagements; verified line-by-line during your free 30-min call.</p>
+        <a href="https://cal.eu/alexpruteanu" class="cta-primary est-cta">Book free 30-min stack audit →</a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Live Runnable Engineering Proof Strip -->
+  <section class="proof-strip" id="live-proof" aria-labelledby="proof-heading">
+    <div class="section-header">
+      <div>
+        <span class="kicker">Live engineering proof</span>
+        <h2 class="section-title" id="proof-heading">Don’t take my word for it — test live systems.</h2>
+      </div>
+      <div class="proof-links">
+        <a href="/services.json" class="view-all-link">services.json</a>
+        <a href="/llms.txt" class="view-all-link">llms.txt</a>
+      </div>
+    </div>
+
+    <div class="proof-grid">
+      <a href="/benchmarks/" class="proof-card proof-card-bench">
+        <div class="proof-top">
+          <span class="proof-eyebrow">Open LLM Eval · {benchConfigCount} configs · {benchRunCount} runs</span>
+          <span class="proof-arrow" aria-hidden="true">↗</span>
+        </div>
+        <h3>AI Agent Arcade Benchmark</h3>
+        <p>Zero-shot policy synthesis across 4 pure-Rust WebGL2 game engines (Tetris, Racing, Snake, 3D Bowling).</p>
+        {topBenchModels.length > 0 && (
+          <ol class="mini-ladder">
+            {topBenchModels.map((row) => (
+              <li>
+                <span class="ml-rank">#{row.rank}</span>
+                <span class="ml-name">{row.id}</span>
+                <span class="ml-score">{row.composite_score.toFixed(1)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </a>
+
+      <a href="/kayber/" class="proof-card">
+        <div class="proof-top">
+          <span class="proof-eyebrow">Rust + WebGL2 + HTTP/3 QUIC</span>
+          <span class="proof-arrow" aria-hidden="true">↗</span>
+        </div>
+        <h3>Kayber 100k Multiplayer</h3>
+        <p>Pure-Rust 3D keyboard trainer with 50k encrypted connections verified locally at 21.78 ms mean response &amp; 100% delivery.</p>
+        <span class="proof-stat">50,000 encrypted streams · 0 failed</span>
+      </a>
+
+      <a href="/chatter-teams/" class="proof-card">
+        <div class="proof-top">
+          <span class="proof-eyebrow">Rust/Slint + Go + Signal E2EE</span>
+          <span class="proof-arrow" aria-hidden="true">↗</span>
+        </div>
+        <h3>Chatter Self-Hosted Pilot</h3>
+        <p>Private native team chat with Signal Protocol E2EE, Temporal workflows, and optional Tor metadata protection.</p>
+        <span class="proof-stat">1 shared Rust core · zero SaaS lock-in</span>
+      </a>
+
+      <a href="/blog/how-i-work-with-orca" class="proof-card">
+        <div class="proof-top">
+          <span class="proof-eyebrow">Rust · Multi-Agent Workflow</span>
+          <span class="proof-arrow" aria-hidden="true">↗</span>
+        </div>
+        <h3>Hindsight RS &amp; Agent Ops</h3>
+        <p>Independent Rust memory server for coding agents plus reproducible multi-worktree verification pipelines.</p>
+        <span class="proof-stat">Persistent cross-session memory API</span>
+      </a>
     </div>
   </section>
 
@@ -248,8 +477,9 @@ const faqSchema = {
     <div class="section-inner">
       <span class="kicker" set:html={c.servicesKicker}></span>
       <h2 class="section-h" set:html={c.servicesHeading}></h2>
-      <div class="roadmap">
+      <div class="roadmap" id="services-roadmap">
         <span class="road-line" aria-hidden="true"></span>
+        <span class="road-line-fill" id="road-line-fill" aria-hidden="true"></span>
 
         <article class="service-card stop">
           <span class="stop-node" aria-hidden="true">
@@ -413,6 +643,80 @@ const faqSchema = {
     </div>
   </section>
 
+  <script>
+    // 1. Interactive AWS/GCP Cloud Savings Estimator (zero dependencies)
+    (() => {
+      const slider = document.getElementById('cloud-spend-slider') as HTMLInputElement | null;
+      const spendVal = document.getElementById('cloud-spend-val');
+      const optK8s = document.getElementById('opt-k8s') as HTMLInputElement | null;
+      const optGraviton = document.getElementById('opt-graviton') as HTMLInputElement | null;
+      const optIdle = document.getElementById('opt-idle') as HTMLInputElement | null;
+      const outMonthly = document.getElementById('est-monthly');
+      const outAnnual = document.getElementById('est-annual');
+      if (!slider || !spendVal || !outMonthly || !outAnnual) return;
+
+      const fmtMoney = (n: number) =>
+        n >= 100000 ? `$${Math.round(n / 1000)}k` : `$${Math.round(n / 100) * 100 > 999 ? (Math.round(n / 100) * 100).toLocaleString('en-US') : Math.round(n)}`;
+
+      const update = () => {
+        const spend = parseInt(slider.value, 10) || 35000;
+        spendVal.textContent = `$${spend.toLocaleString('en-US')} / mo`;
+
+        // Conservative empirical low/high savings shares per lever (capped at 40% max)
+        let lowPct = 0.06;
+        let highPct = 0.10;
+        if (optK8s?.checked) { lowPct += 0.08; highPct += 0.13; }
+        if (optGraviton?.checked) { lowPct += 0.06; highPct += 0.10; }
+        if (optIdle?.checked) { lowPct += 0.04; highPct += 0.07; }
+        lowPct = Math.min(0.28, lowPct);
+        highPct = Math.min(0.40, highPct);
+
+        const moLow = spend * lowPct;
+        const moHigh = spend * highPct;
+        outMonthly.textContent = `${fmtMoney(moLow)} – ${fmtMoney(moHigh)}`;
+        outAnnual.textContent = `${fmtMoney(moLow * 12)} – ${fmtMoney(moHigh * 12)} / yr`;
+      };
+
+      slider.addEventListener('input', update);
+      optK8s?.addEventListener('change', update);
+      optGraviton?.addEventListener('change', update);
+      optIdle?.addEventListener('change', update);
+      update();
+    })();
+
+    // 2. Scroll-lit Services Roadmap spine (lightweight passive scroll, 0 WebGL overhead)
+    (() => {
+      const roadmap = document.getElementById('services-roadmap');
+      const fill = document.getElementById('road-line-fill');
+      if (!roadmap || !fill) return;
+      const nodes = Array.from(roadmap.querySelectorAll<HTMLElement>('.stop-node, .road-end-node'));
+
+      let scheduled = false;
+      const paint = () => {
+        scheduled = false;
+        const rect = roadmap.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        const anchorY = vh * 0.62;
+        const pct = Math.max(0, Math.min(1, (anchorY - rect.top) / Math.max(1, rect.height - 40)));
+        fill.style.transform = `translateX(-50%) scaleY(${pct.toFixed(4)})`;
+        for (const node of nodes) {
+          const nr = node.getBoundingClientRect();
+          node.classList.toggle('lit', nr.top + nr.height * 0.5 <= anchorY);
+        }
+      };
+
+      const onScroll = () => {
+        if (!scheduled) {
+          scheduled = true;
+          requestAnimationFrame(paint);
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      paint();
+    })();
+  </script>
+
 </BaseLayout>
 
 <style>
@@ -502,7 +806,396 @@ const faqSchema = {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1.65rem;
+    gap: 1.15rem 1.5rem;
+  }
+
+  .cta-tertiary {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: var(--color-text-dim);
+    text-decoration: none;
+    transition: color 0.18s ease;
+  }
+
+  .cta-tertiary:hover {
+    color: var(--color-primary);
+  }
+
+  .hero-proof-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 1.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-text-dim);
+  }
+
+  /* B2B Solutions + Interactive AWS/EKS Savings Estimator */
+  .solutions-band {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 0 2rem;
+  }
+
+  .solutions-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+    gap: 2rem;
+    align-items: stretch;
+  }
+
+  .solutions-h {
+    font-family: var(--font-heading);
+    font-size: clamp(1.6rem, 2.8vw, 2.15rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--color-text);
+    margin: 0.2rem 0 1.4rem;
+  }
+
+  .track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+  }
+
+  .track-card {
+    display: block;
+    padding: 1.25rem 1.4rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.18s ease;
+  }
+
+  .track-card:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    transform: translateY(-2px);
+  }
+
+  .track-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.45rem;
+  }
+
+  .track-card h3 {
+    font-family: var(--font-heading);
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+  }
+
+  .track-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--tag-0-bg);
+    border: 1px solid var(--tag-0-border);
+    color: var(--tag-0-fg);
+  }
+
+  .track-badge-coral {
+    background: rgba(223, 97, 79, 0.14);
+    border-color: rgba(223, 97, 79, 0.36);
+    color: var(--color-coral-text);
+  }
+
+  .track-badge-plum {
+    background: rgba(168, 128, 224, 0.14);
+    border-color: var(--color-border-plum);
+    color: var(--color-plum-text);
+  }
+
+  .track-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+  }
+
+  .estimator-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.6rem;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #1b1e26 0%, #14161c 100%);
+    border: 1px solid var(--color-border-strong);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 36px rgba(0, 0, 0, 0.32);
+  }
+
+  .estimator-head {
+    margin-bottom: 1.1rem;
+  }
+
+  .estimator-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    margin-bottom: 0.35rem;
+  }
+
+  .estimator-card h3 {
+    font-family: var(--font-heading);
+    font-size: 1.28rem;
+    font-weight: 800;
+    color: var(--color-text);
+    margin: 0;
+  }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 0.5rem;
+  }
+
+  .slider-label strong {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+
+  .spend-slider {
+    width: 100%;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .slider-scale {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-text-dim);
+    margin: 0.3rem 0 1rem;
+  }
+
+  .estimator-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .check-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.86rem;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+
+  .check-pill input {
+    accent-color: var(--color-primary);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .estimator-out {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    padding: 0.95rem 1rem;
+    border-radius: 10px;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+    margin-bottom: 0.85rem;
+  }
+
+  .est-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .est-k {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-dim);
+  }
+
+  .est-v {
+    font-family: var(--font-mono);
+    font-size: 1.02rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+
+  .est-v-accent {
+    color: var(--color-primary);
+  }
+
+  .est-note {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--color-text-dim);
+    margin: 0 0 1rem;
+  }
+
+  .est-cta {
+    text-align: center;
+    width: 100%;
+    padding: 0.82rem 1.25rem;
+  }
+
+  /* Live Engineering Proof Strip */
+  .proof-strip {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem 0 2rem;
+  }
+
+  .proof-links {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .proof-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+
+  .proof-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.18s ease, background-color 0.2s ease;
+  }
+
+  .proof-card:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    transform: translateY(-2px);
+  }
+
+  .proof-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .proof-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--color-primary);
+    letter-spacing: 0.03em;
+  }
+
+  .proof-arrow {
+    color: var(--color-text-dim);
+    font-size: 0.9rem;
+  }
+
+  .proof-card h3 {
+    font-family: var(--font-heading);
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0 0 0.45rem;
+  }
+
+  .proof-card p {
+    font-size: 0.86rem;
+    line-height: 1.58;
+    color: var(--color-text-secondary);
+    margin: 0 0 0.9rem;
+    flex-grow: 1;
+  }
+
+  .proof-stat {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-sand);
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .mini-ladder {
+    list-style: none;
+    padding: 0.6rem 0 0;
+    margin: 0;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-ladder li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .ml-rank {
+    color: var(--color-coral-text);
+    min-width: 1.4rem;
+  }
+
+  .ml-name {
+    color: var(--color-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+
+  .ml-score {
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 1050px) {
+    .solutions-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .proof-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .proof-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .estimator-out {
+      grid-template-columns: 1fr;
+    }
   }
 
   .cta-secondary {
@@ -618,6 +1311,21 @@ const faqSchema = {
     transform: translateX(-50%);
   }
 
+  .road-line-fill {
+    position: absolute;
+    left: 50%;
+    top: 1.75rem;
+    bottom: 1.6rem;
+    width: 2.5px;
+    background: linear-gradient(180deg, var(--color-primary) 0%, #38bdf8 55%, var(--color-coral) 100%);
+    box-shadow: 0 0 12px rgba(114, 190, 192, 0.55);
+    transform-origin: top center;
+    transform: translateX(-50%) scaleY(0);
+    will-change: transform;
+    z-index: 1;
+    pointer-events: none;
+  }
+
   .stop {
     position: relative;
     width: calc(50% - 2.75rem);
@@ -679,6 +1387,13 @@ const faqSchema = {
     color: var(--color-primary);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
     z-index: 2;
+    transition: box-shadow 0.28s ease, border-color 0.28s ease, background-color 0.28s ease;
+  }
+
+  .stop-node.lit {
+    border-color: #7ee3e6;
+    background: rgba(114, 190, 192, 0.14);
+    box-shadow: 0 0 22px rgba(114, 190, 192, 0.45), 0 6px 16px rgba(0, 0, 0, 0.38);
   }
 
   .stop-node svg {
@@ -1193,7 +1908,8 @@ const faqSchema = {
       padding-left: 2.75rem;
     }
 
-    .road-line {
+    .road-line,
+    .road-line-fill {
       left: 0.75rem;
       transform: none;
     }

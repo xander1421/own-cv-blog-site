@@ -64,7 +64,7 @@ for (const page of pages) {
   }
 }
 
-for (const f of ['robots.txt', 'sitemap-index.xml']) {
+for (const f of ['robots.txt', 'sitemap-index.xml', 'llms.txt', 'llms-full.txt', 'services.json', '.well-known/agent-card.json']) {
   if (!existsSync(DIST + f)) issues.push({ page: '(site)', problem: `missing ${f}` });
 }
 

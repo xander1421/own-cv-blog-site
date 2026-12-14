@@ -1,0 +1,65 @@
+{
+  "name": "Alexandru Pruteanu — DevOps, Cloud & Rust/Go Engineering",
+  "description": "Independent DevOps & cloud infrastructure consultant (AWS, GCP, Kubernetes/EKS, Terraform, cloud cost optimization) and Rust/Go systems engineer (AI-built app security hardening, self-hosted E2EE team chat, pure-Rust WebGL2 apps, open LLM arcade benchmark).",
+  "url": "https://www.alexpruteanu.cloud/",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "Alexandru Pruteanu",
+    "url": "https://www.alexpruteanu.cloud/"
+  },
+  "documentationUrl": "https://www.alexpruteanu.cloud/llms-full.txt",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/markdown", "application/json", "text/html"],
+  "skills": [
+    {
+      "id": "aws-gcp-cost-optimization",
+      "name": "AWS & GCP Cloud Cost Optimization",
+      "description": "Cut AWS/GCP infrastructure bills 20-40% using Graviton/ARM, Karpenter + Spot, right-sizing, and commitment strategy without sacrificing reliability.",
+      "tags": ["aws", "gcp", "finops", "eks", "karpenter", "cost-optimization"],
+      "examples": [
+        "Find an AWS EKS consultant to reduce our Kubernetes bill by 30%",
+        "Audit idle AWS spend and migrate workloads to Graviton"
+      ]
+    },
+    {
+      "id": "ai-built-app-audit",
+      "name": "AI-Built App Security & Architecture Rescue",
+      "description": "Audit and harden production apps generated with Cursor, Claude Code, Lovable, or Copilot across auth, tenant isolation, data modeling, and deployment.",
+      "tags": ["security-audit", "ai-app", "cursor", "claude", "production-readiness"],
+      "examples": [
+        "We built our MVP in Cursor and need a security and architecture audit before launch"
+      ]
+    },
+    {
+      "id": "kubernetes-cicd-migration",
+      "name": "Kubernetes, Terraform IaC & Zero-Downtime Migration",
+      "description": "Incremental cloud migrations, hardened EKS/GKE clusters, Trivy-gated CI/CD, and reproducible Terraform with full team handover.",
+      "tags": ["kubernetes", "terraform", "cloud-migration", "cicd", "devops"]
+    },
+    {
+      "id": "self-hosted-encrypted-chat",
+      "name": "Chatter for Teams Self-Hosted E2EE Pilot",
+      "description": "Deploy private Signal-Protocol end-to-end encrypted team messaging (Rust/Slint clients + Go/QUIC backend) on client-owned infrastructure.",
+      "tags": ["chatter", "e2ee", "signal-protocol", "self-hosted", "rust", "go"]
+    },
+    {
+      "id": "llm-arcade-benchmark-dataset",
+      "name": "Open Pure-Rust AI Agent Arcade Benchmark",
+      "description": "Public JSON benchmark evaluating 13 frontier LLM/effort configurations across deterministic Rust WebGL2 games (Tetris, Racing, Snake, 3D Bowling).",
+      "tags": ["benchmark", "llm-eval", "agents", "rust", "dataset"]
+    }
+  ],
+  "links": {
+    "booking": "https://cal.eu/alexpruteanu",
+    "services_json": "https://www.alexpruteanu.cloud/services.json",
+    "llms_txt": "https://www.alexpruteanu.cloud/llms.txt",
+    "llms_full_txt": "https://www.alexpruteanu.cloud/llms-full.txt",
+    "benchmark_results_json": "https://www.alexpruteanu.cloud/benchmarks/results.json",
+    "sitemap": "https://www.alexpruteanu.cloud/sitemap-index.xml"
+  }
+}

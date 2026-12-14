@@ -1,34 +1,46 @@
-# Alexandru Pruteanu — Software and infrastructure
+# Alexandru Pruteanu — DevOps, Cloud, Rust & Go Systems Consultant
 
-> I work on cloud infrastructure and build software in Rust and Go. I write about the projects, failures and decisions behind that work.
+> DevOps & cloud infrastructure consultant and Rust/Go systems engineer (6+ years AWS, Kubernetes/EKS, Terraform, zero-downtime cloud migrations, cloud cost optimization, AI-built app security/architecture audits, and self-hosted end-to-end encrypted software). Available for fixed-scope projects or day-rate consulting with handover so your team owns everything.
 
-## Services
-
-- [DevOps & Cloud Consulting (overview)](https://www.alexpruteanu.cloud/services): All services, grouped into DevOps & Cloud and Product, Architecture & Build.
-- [Cloud migration](https://www.alexpruteanu.cloud/services/cloud-migration): Migrate to AWS or GCP with no downtime and no big-bang rewrite; multi-account setup, Transit Gateway networking, Terraform, Multi-AZ.
-- [Kubernetes consulting](https://www.alexpruteanu.cloud/services/kubernetes): Production EKS/GKE that scales on demand and shrinks the bill (Karpenter + spot), hardened distroless containers, GitOps with ArgoCD.
-- [Cloud cost optimization](https://www.alexpruteanu.cloud/services/cost-optimization): Cut the AWS/GCP bill 20–40% with ARM/Graviton, right-sizing, Spot, and Savings Plans — without hurting reliability.
-- [CI/CD & Infrastructure as Code](https://www.alexpruteanu.cloud/services/cicd-iac): Zero-downtime rolling deploys, Trivy-gated pipelines, and Terraform-managed, reproducible infrastructure.
-- [AI-built app audit & rescue](https://www.alexpruteanu.cloud/services/ai-app-audit): Audit and harden apps built with Cursor, Claude, Copilot, or ChatGPT — security, architecture, and data-model review, with fixes.
-- [Software architecture review](https://www.alexpruteanu.cloud/services/architecture-review): An honest second opinion on what scales, what breaks, and what to fix — monolith vs microservices without dogma.
-- [Idea to production](https://www.alexpruteanu.cloud/services/idea-to-production): Take an idea or prototype to a real, shipped, production-grade app — architecture, build, security, and infrastructure.
-- [Production building blocks](https://www.alexpruteanu.cloud/services/building-blocks): Drop-in auth, user, and encrypted file services adapted from a real encrypted-messenger codebase — skip rebuilding the hard, risky parts.
-
-## Projects
-
-- [Kayber](https://www.alexpruteanu.cloud/kayber/) offers [free ad-free desktop downloads](https://github.com/xander1421/kayber/releases/latest) and browser typing practice. [Source and setup](https://github.com/xander1421/kayber).
-- [Hindsight RS](https://github.com/xander1421/hindsight-rs) is an independent Rust port of the Hindsight memory API. [Local setup](https://github.com/xander1421/hindsight-rs#run-locally).
-
-- [Chatter](https://www.alexpruteanu.cloud/projects/chatter): A messenger in closed alpha with a shared Rust/Slint client and Go backend. End-to-end encrypted private conversations, voice calls, and optional Shield metadata protection through Tor onion routing and blind-signed anonymous mailboxes. Android and Linux are the development focus; other platform builds vary in readiness. Public channels can carry service-readable content.
-
-## Writing
-
-- [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
-
-- [Blog](https://www.alexpruteanu.cloud/blog): Articles on DevOps, AWS, Kubernetes, Terraform, containers, CI/CD, and security — written from real production experience, with concrete examples.
-
-## Contact
-
+- Full machine-readable dossier: https://www.alexpruteanu.cloud/llms-full.txt
+- Structured services JSON: https://www.alexpruteanu.cloud/services.json
+- Agent discovery card (A2A): https://www.alexpruteanu.cloud/.well-known/agent-card.json
 - Book a free 30-minute discovery call: https://cal.eu/alexpruteanu
+
+## Consulting Services (DevOps, Cloud & Product Engineering)
+
+- [All Consulting Services](https://www.alexpruteanu.cloud/services): Full catalog grouped into DevOps & Cloud Infrastructure and Product, Architecture & Build.
+- [Cloud Cost Optimization](https://www.alexpruteanu.cloud/services/cost-optimization): Cut AWS/GCP spend 20–40% via ARM/Graviton, right-sizing, Karpenter + Spot, bin-packing, and Savings Plans without hurting reliability.
+- [Kubernetes Consulting (EKS / GKE)](https://www.alexpruteanu.cloud/services/kubernetes): Production Kubernetes that scales up under load and shrinks the bill at idle, Karpenter autoscaling, hardened distroless containers, GitOps with ArgoCD.
+- [Zero-Downtime Cloud Migration](https://www.alexpruteanu.cloud/services/cloud-migration): Incremental AWS/GCP migrations without big-bang cutovers — multi-account landing zones, Transit Gateway networking, Terraform, Multi-AZ.
+- [CI/CD & Infrastructure as Code](https://www.alexpruteanu.cloud/services/cicd-iac): Zero-downtime rolling deploys, Trivy security gates, reproducible Terraform infrastructure.
+- [AI-Built App Audit & Rescue](https://www.alexpruteanu.cloud/services/ai-app-audit): Security, architecture, and data-model audit + fixes for applications built with Cursor, Claude Code, Copilot, Lovable, or ChatGPT before production launch.
+- [Software Architecture Review](https://www.alexpruteanu.cloud/services/architecture-review): Pragmatic second opinion on scaling bottlenecks, monolith vs microservices, and infrastructure simplification.
+- [Idea to Production](https://www.alexpruteanu.cloud/services/idea-to-production): End-to-end architecture, Rust/Go/web build, security hardening, and production cloud deployment.
+- [Production Building Blocks](https://www.alexpruteanu.cloud/services/building-blocks): Drop-in auth, user management, and encrypted file services adapted from a real Signal-protocol messenger codebase.
+- [Chatter for Teams (Self-Hosted E2EE Pilot)](https://www.alexpruteanu.cloud/chatter-teams/): Supported self-hosted private team chat pilot (Signal Protocol E2EE, Rust/Slint native clients, Go/QUIC backend, full deployment & handover). Deployment brief: https://www.alexpruteanu.cloud/chatter-teams/deployment/
+
+## Live Engineering Proof, Open Benchmarks & Software
+
+- [AI Agent Arcade Benchmark (Top 100 & Open Dataset)](https://www.alexpruteanu.cloud/benchmarks/): Zero-shot policy-synthesis benchmark comparing 13 frontier LLM/effort configurations (50 verified runs) across 4 deterministic pure-Rust WebGL2 arcade engines (Tetris, Racing, Snake, 3D Bowling). Raw JSON dataset: https://www.alexpruteanu.cloud/benchmarks/results.json
+- [Kayber — 3D Typing Practice & 100k Multiplayer Engine](https://www.alexpruteanu.cloud/kayber/): Pure-Rust WebGL2 mechanical-keyboard trainer with free ad-free desktop downloads and 100,000-player QUIC/HTTP3 race architecture. Source: https://github.com/xander1421/kayber
+- [Brick Arcade 3D (Pure-Rust WebGL2)](https://www.alexpruteanu.cloud/classic/): Playable pure-Rust WASM/WebGL2 games with public human + AI-agent leaderboards: [Tetris 100k](https://www.alexpruteanu.cloud/tetris/), [Racing 3D](https://www.alexpruteanu.cloud/racing/), [Snake 3D](https://www.alexpruteanu.cloud/snake/), [Bowling 3D](https://www.alexpruteanu.cloud/bowling/).
+- [Chatter — Private Native Messenger](https://www.alexpruteanu.cloud/projects/chatter): Shared Rust/Slint client, Go/Protobuf/Connect RPC/HTTP3/Temporal backend, Signal Protocol E2EE, optional Tor Shield metadata protection.
+- [Hindsight RS — Rust Agent Memory Server](https://github.com/xander1421/hindsight-rs): Independent Rust implementation of the Hindsight coding-agent memory API.
+
+## Featured Technical Writing
+
+- [Benchmarking 13 Frontier LLM Configs on 4 Pure-Rust Arcade Games](https://www.alexpruteanu.cloud/blog/frontier-llm-arcade-benchmark-2026)
+- [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
+- [Reduce EKS & AWS Costs in 2026](https://www.alexpruteanu.cloud/blog/reduce-eks-aws-costs-2026)
+- [Karpenter vs Cluster Autoscaler Cost Analysis](https://www.alexpruteanu.cloud/blog/karpenter-vs-cluster-autoscaler-cost)
+- [Signal Protocol Implementation in Chatter](https://www.alexpruteanu.cloud/blog/signal-protocol-implementation-in-chatter)
+- [All Articles](https://www.alexpruteanu.cloud/blog)
+
+## Contact & Availability
+
+- Free 30-minute discovery call: https://cal.eu/alexpruteanu
+- Email: alexpruteanu@hotmail.com
 - GitHub: https://github.com/xander1421
 - LinkedIn: https://linkedin.com/in/alexandru-prt
+- Languages: English, Romanian, Portuguese, Russian (site localized in EN, DE, ES, PT, FR, RO)

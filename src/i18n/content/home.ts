@@ -12,11 +12,11 @@ import type { Lang } from '../ui';
 export const home = {
   en: {
     // SEO / <head> (passed as props to BaseLayout — plain strings, not HTML)
-    meta: { title: "Software and infrastructure", description: "I’m Alexandru. Most days I work with cloud infrastructure, Rust and Go. I write about the problems I run into and what I learn fixing them." },
-    heroTitle: "I build software and look after the systems it runs on.",
-    heroSubhead: "Most days I work with cloud infrastructure, Rust and Go. I write about the problems I run into and what I learn fixing them.",
-    methodLink: "How I work",
-    projectsLink: "All projects",
+    meta: { title: "DevOps, AWS, K8s & Rust/Go Consultant", description: "Cut AWS/GCP bills 20–40%, harden AI-built apps, ship Rust/Go systems & Kubernetes with zero-downtime handover. Free 30-min audit call." },
+    heroTitle: "Cut cloud waste. Harden AI apps. Ship Rust & Go systems.",
+    heroSubhead: "DevOps & cloud consultant and systems engineer. I shrink AWS/EKS bills 20–40%, audit AI-built apps for production, and build encrypted Rust & Go software — with full team handover.",
+    methodLink: "See services",
+    projectsLink: "Benchmarks & projects",
     selectedWork: "Selected work",
     chatterShort: "Private messaging",
     kayberShort: "Typing practice",

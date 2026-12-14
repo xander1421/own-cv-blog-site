@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-14",
+  "provider": {
+    "name": "Alexandru Pruteanu",
+    "role": "DevOps, Cloud Infrastructure & Rust/Go Systems Consultant",
+    "url": "https://www.alexpruteanu.cloud/",
+    "booking_url": "https://cal.eu/alexpruteanu",
+    "email": "alexpruteanu@hotmail.com",
+    "github": "https://github.com/xander1421",
+    "linkedin": "https://linkedin.com/in/alexandru-prt",
+    "languages": ["en", "ro", "pt", "ru"],
+    "area_served": "Worldwide",
+    "engagement_models": ["fixed-scope proposal", "day rate"],
+    "discovery_call": "Free 30-minute call and stack review",
+    "typical_start_lead_time": "1-2 weeks"
+  },
+  "services": [
+    {
+      "slug": "cost-optimization",
+      "category": "devops",
+      "title": "Cloud Cost Optimization (AWS & GCP)",
+      "url": "https://www.alexpruteanu.cloud/services/cost-optimization",
+      "typical_outcome": "20-40% monthly cloud bill reduction without reliability regression",
+      "keywords": ["AWS cost optimization", "EKS cost reduction", "Graviton", "Karpenter", "Spot instances", "FinOps"]
+    },
+    {
+      "slug": "kubernetes",
+      "category": "devops",
+      "title": "Kubernetes Consulting (EKS / GKE)",
+      "url": "https://www.alexpruteanu.cloud/services/kubernetes",
+      "typical_outcome": "Elastic clusters with Karpenter autoscaling, distroless hardening, and ArgoCD GitOps",
+      "keywords": ["Kubernetes consultant", "AWS EKS", "GKE", "Karpenter", "ArgoCD", "Helm"]
+    },
+    {
+      "slug": "cloud-migration",
+      "category": "devops",
+      "title": "Zero-Downtime Cloud Migration",
+      "url": "https://www.alexpruteanu.cloud/services/cloud-migration",
+      "typical_outcome": "Incremental AWS/GCP migration with rollback safety and Multi-AZ Terraform IaC",
+      "keywords": ["cloud migration consultant", "AWS migration", "GCP migration", "Transit Gateway", "Terraform"]
+    },
+    {
+      "slug": "cicd-iac",
+      "category": "devops",
+      "title": "CI/CD & Infrastructure as Code",
+      "url": "https://www.alexpruteanu.cloud/services/cicd-iac",
+      "typical_outcome": "Zero-downtime rolling deploys, Trivy security gates, reproducible Terraform",
+      "keywords": ["CI/CD", "Terraform", "GitHub Actions", "Trivy", "Infrastructure as Code"]
+    },
+    {
+      "slug": "ai-app-audit",
+      "category": "product",
+      "title": "AI-Built App Audit & Production Hardening",
+      "url": "https://www.alexpruteanu.cloud/services/ai-app-audit",
+      "typical_outcome": "Security, auth, data-model, and scalability fixes for Cursor/Claude/Copilot/Lovable apps",
+      "keywords": ["AI app security audit", "Cursor app hardening", "vibecoded app rescue", "production readiness"]
+    },
+    {
+      "slug": "architecture-review",
+      "category": "product",
+      "title": "Software Architecture Review",
+      "url": "https://www.alexpruteanu.cloud/services/architecture-review",
+      "typical_outcome": "Pragmatic bottleneck map and scaling plan without microservices dogma",
+      "keywords": ["architecture review", "system design", "scalability audit", "Rust", "Go"]
+    },
+    {
+      "slug": "idea-to-production",
+      "category": "product",
+      "title": "Idea to Production",
+      "url": "https://www.alexpruteanu.cloud/services/idea-to-production",
+      "typical_outcome": "End-to-end build, hardening, and production infrastructure from prototype",
+      "keywords": ["MVP to production", "Rust backend", "Go backend", "full-stack systems"]
+    },
+    {
+      "slug": "building-blocks",
+      "category": "product",
+      "title": "Production Building Blocks",
+      "url": "https://www.alexpruteanu.cloud/services/building-blocks",
+      "typical_outcome": "Drop-in auth, user, and encrypted file services adapted from production Rust/Go code",
+      "keywords": ["encrypted file storage", "Go auth service", "Signal protocol", "reusable backend modules"]
+    },
+    {
+      "slug": "chatter-teams",
+      "category": "product",
+      "title": "Chatter for Teams — Self-Hosted E2EE Pilot",
+      "url": "https://www.alexpruteanu.cloud/chatter-teams/",
+      "deployment_brief_url": "https://www.alexpruteanu.cloud/chatter-teams/deployment/",
+      "typical_outcome": "Private end-to-end encrypted team chat deployed on your own infrastructure with handover",
+      "keywords": ["self-hosted team chat", "Signal Protocol E2EE", "private Slack alternative", "Rust Slint client"]
+    }
+  ],
+  "live_proofs_and_apis": {
+    "llms_txt": "https://www.alexpruteanu.cloud/llms.txt",
+    "llms_full_txt": "https://www.alexpruteanu.cloud/llms-full.txt",
+    "benchmark_page": "https://www.alexpruteanu.cloud/benchmarks/",
+    "benchmark_dataset_json": "https://www.alexpruteanu.cloud/benchmarks/results.json",
+    "kayber_app": "https://www.alexpruteanu.cloud/kayber/",
+    "arcade_classic": "https://www.alexpruteanu.cloud/classic/"
+  }
+}
