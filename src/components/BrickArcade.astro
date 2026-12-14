@@ -18,6 +18,7 @@ const {
 } = Astro.props;
 
 const routes = [
+  { href: '/kayber/', id: 'kayber', label: 'Kayber' },
   { href: '/classic', id: 'classic', label: 'Classic 9999' },
   { href: '/tetris', id: 'tetris', label: 'Tetris 100k' },
   { href: '/racing', id: 'racing', label: 'Racing' },
@@ -373,6 +374,7 @@ const jsonLd = {
                 </button>
               </div>
               <div class="mode-links">
+                <a href="/kayber/" class="mode-link"><strong>Kayber 3D Typing</strong><span>100k PvP &amp; precision typing</span></a>
                 <a href="/tetris" class="mode-link"><strong>Brick Tetris 100k</strong><span>Battle Royale &amp; AI Bench</span></a>
                 <a href="/racing" class="mode-link"><strong>Brick Racing 3D</strong><span>3-lane F1 highway</span></a>
                 <a href="/snake" class="mode-link"><strong>Brick Snake 3D</strong><span>Solid or wrap walls</span></a>
