@@ -328,17 +328,18 @@ float surfaceHeight(vec3 p, int pType) {
   return 0.0;
 }
 
-vec3 perturbNormal(vec3 p, vec3 N, int pType, float strength) {
-  if (strength <= 0.001) return N;
+vec3 perturbNormal(vec3 spinP, vec3 geoN, float spinAng, int pType, float strength) {
+  if (strength <= 0.001) return geoN;
   float eps = 0.032;
-  float h0 = surfaceHeight(p, pType);
-  float hx = surfaceHeight(normalize(p + vec3(eps, 0.0, 0.0)), pType) - h0;
-  float hy = surfaceHeight(normalize(p + vec3(0.0, eps, 0.0)), pType) - h0;
-  float hz = surfaceHeight(normalize(p + vec3(0.0, 0.0, eps)), pType) - h0;
-  vec3 grad = clamp(vec3(hx, hy, hz) / eps, vec3(-1.4), vec3(1.4));
+  float h0 = surfaceHeight(spinP, pType);
+  float hx = surfaceHeight(normalize(spinP + vec3(eps, 0.0, 0.0)), pType) - h0;
+  float hy = surfaceHeight(normalize(spinP + vec3(0.0, eps, 0.0)), pType) - h0;
+  float hz = surfaceHeight(normalize(spinP + vec3(0.0, 0.0, eps)), pType) - h0;
+  // Rotate surface gradient from rotating texture frame back into planet equatorial frame
+  vec3 grad = rotY(spinAng) * clamp(vec3(hx, hy, hz) / eps, vec3(-1.4), vec3(1.4));
   // Project gradient onto tangent plane
-  grad -= N * dot(grad, N);
-  return normalize(N - grad * strength);
+  grad -= geoN * dot(grad, geoN);
+  return normalize(geoN - grad * strength);
 }
 
 void main() {
@@ -405,15 +406,15 @@ void main() {
   vec3 moonColor = vec3(0.0);
   float moonAlpha = 0.0;
   if (uType == 5) {
-    float moonAng = uSpin * 1.45 + 0.9;
-    vec3 moonCenter = vec3(cos(moonAng) * 1.54, 0.22 * sin(moonAng * 1.2), sin(moonAng) * 1.54);
+    float moonAng = uSpin * 1.5 + 0.9;
+    vec3 moonCenter = vec3(cos(moonAng) * 1.54, 0.22 * sin(moonAng), sin(moonAng) * 1.54);
     float moonR = 0.24;
     vec2 mHit = intersectSphere(ro, rd, moonCenter, moonR);
     if (mHit.x > 0.0) {
       tMoon = mHit.x;
       vec3 mp = ro + rd * tMoon;
       vec3 mN = normalize(mp - moonCenter);
-      vec3 mSpin = rotY(-uSpin * 0.9) * mN;
+      vec3 mSpin = rotY(-uSpin) * mN;
       vec2 cr = voronoi3(mSpin * 4.5);
       float regolith = 0.62 + 0.28 * fbm4(mSpin * 3.8) - (1.0 - smoothstep(0.0, 0.25, cr.x)) * 0.22;
       float mDiff = smoothstep(-0.08, 0.85, dot(mN, L));
@@ -484,7 +485,7 @@ void main() {
     } else if (uType == 2) {
       // MARS / VOLCANIC CRIMSON TERRESTRIAL WORLD (YouTube)
       float h = surfaceHeight(spinP, 2);
-      surfN = perturbNormal(spinP, geoN, 2, 0.16);
+      surfN = perturbNormal(spinP, geoN, uSpin, 2, 0.16);
       vec3 rustLight = vec3(0.92, 0.44, 0.30);
       vec3 rustMid   = vec3(0.76, 0.22, 0.18);
       vec3 basalt    = vec3(0.34, 0.10, 0.10);
@@ -497,7 +498,7 @@ void main() {
       terminatorSoft = 0.14;
     } else if (uType == 3) {
       // EUROPA CRYO-ICE OCEAN MOON WITH SMOOTH TECTONIC LINEAE (Hindsight)
-      surfN = perturbNormal(spinP, geoN, 3, 0.07);
+      surfN = perturbNormal(spinP, geoN, uSpin, 3, 0.07);
       vec3 w = spinP * 2.6 + vec3(fbm4(spinP * 1.8) * 0.35);
       vec2 v1 = voronoi3(w * 1.25);
       vec2 v2 = voronoi3(spinP * 3.8 + vec3(4.2, -1.9, 2.7));
@@ -515,7 +516,7 @@ void main() {
     } else if (uType == 4) {
       // MERCURY / LUNAR WARM-GOLD CRATERED ROCKY WORLD (Brick 9999)
       float h = surfaceHeight(spinP, 4);
-      surfN = perturbNormal(spinP, geoN, 4, 0.11);
+      surfN = perturbNormal(spinP, geoN, uSpin, 4, 0.11);
       vec2 cBig = voronoi3(spinP * 2.4 + vec3(1.1, 2.3, 0.4));
       float ejecta = smoothstep(0.26, 0.36, cBig.x) * (1.0 - smoothstep(0.36, 0.48, cBig.x));
       vec3 maria    = vec3(0.52, 0.40, 0.22);
@@ -530,7 +531,7 @@ void main() {
       float landVal = fbm4(spinP * 2.5 + vec3(-1.4, 0.8, 2.2));
       float isLand = smoothstep(0.49, 0.53, landVal);
       if (isLand > 0.1) {
-        surfN = perturbNormal(spinP, geoN, 5, 0.16 * isLand);
+        surfN = perturbNormal(spinP, geoN, uSpin, 5, 0.16 * isLand);
       }
       vec3 deepOcean = vec3(0.05, 0.34, 0.36);
       vec3 shallow   = vec3(0.10, 0.64, 0.52);
@@ -539,8 +540,8 @@ void main() {
       vec3 oceanCol  = mix(deepOcean, shallow, smoothstep(0.36, 0.50, landVal));
       vec3 landCol   = mix(forest, alpine, smoothstep(0.58, 0.78, landVal));
       albedo = mix(oceanCol, landCol, isLand);
-      // Drifting translucent cloud deck (slightly faster rotation)
-      vec3 cloudP = rotY(-uSpin * 1.18) * normalize(hitP);
+      // Drifting translucent cloud deck (1.25x spin wraps seamlessly at 8pi)
+      vec3 cloudP = rotY(-uSpin * 1.25) * normalize(hitP);
       float clouds = smoothstep(0.50, 0.76, fbm4(cloudP * 3.6 + vec3(fbm4(cloudP * 2.0) * 0.8)));
       albedo = mix(albedo, vec3(0.92, 0.99, 0.95), clouds * 0.78);
       // Specular glint on open ocean only (masked out by land & clouds)
@@ -798,7 +799,11 @@ export class ScultaPlanetRenderer {
       gl.uniform1f(this.uniforms.uQuadScale, cfg.quadScale);
       gl.uniform1i(this.uniforms.uType, cfg.typeId);
       gl.uniform1f(this.uniforms.uFlat, cfg.flat);
-      gl.uniform1f(this.uniforms.uSpin, it.spinAngle * cfg.spinRate);
+      // Wrap uSpin into [0, 8pi) in float64 so 1.0x surface, 1.25x clouds, and 1.5x moon stay seamless forever
+      const TAU4 = Math.PI * 8;
+      const rawSpin = it.spinAngle * cfg.spinRate;
+      const wrappedSpin = ((rawSpin % TAU4) + TAU4) % TAU4;
+      gl.uniform1f(this.uniforms.uSpin, wrappedSpin);
       gl.uniformMatrix3fv(this.uniforms.uInvTilt, false, invTilt);
       gl.uniform3f(this.uniforms.uLightDir, lx, ly, lz);
       gl.uniform1f(this.uniforms.uIsBehind, it.isBehind ? 1.0 : 0.0);

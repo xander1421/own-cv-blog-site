@@ -1,7 +1,7 @@
 ---
-// Full-bleed real-time WebGL2 relativistic black hole renderer (Schwarzschild null geodesics,
-// Keplerian swirling accretion disk with relativistic Doppler beaming, Einstein-lensed starfield,
-// drifting cosmic wisps, ACES tone mapping, and IGN dithering) with Canvas2D fallback.
+// Full-bleed real-time WebGL2 Hero Solar System backdrop (boiling convective Sun with rigid
+// rotation + cyclic granulation, sweeping corona streamers, deep-space starfield & plasma wisps,
+// ACES tone mapping, and IGN dithering) with Canvas2D fallback.
 ---
 <canvas class="bh-canvas" id="bh-canvas" aria-hidden="true"></canvas>
 
@@ -32,23 +32,25 @@ precision highp float;
 
 uniform vec2  uRes;
 uniform vec2  uCenter;      // normalized [0..1], y=0 at bottom
-uniform float uScale;       // event-horizon shadow radius in physical pixels
+uniform float uScale;       // orbit core scale in physical pixels
 uniform float uTime;
 uniform vec2  uTilt;        // subtle damped pointer parallax [-1..1]
 
 out vec4 fragColor;
 
 const vec3 BG_SRGB = vec3(19.0 / 255.0, 20.0 / 255.0, 24.0 / 255.0);
-
-mat2 rot2(float a) {
-  float c = cos(a), s = sin(a);
-  return mat2(c, -s, s, c);
-}
+const float TAU = 6.28318530718;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(234.34, 435.345));
   p += dot(p, p + 34.23);
   return fract(p.x * p.y);
+}
+
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
 }
 
 vec3 hash33(vec3 p) {
@@ -68,7 +70,6 @@ float noise2(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-// Fast 3-octave rotated fBM for silky yet high-contrast turbulent plasma
 float fbm3(vec2 p) {
   float v = 0.0;
   float a = 0.52;
@@ -81,162 +82,14 @@ float fbm3(vec2 p) {
   return v;
 }
 
-// Crisp pin-point celestial starfield on gently gravitationally-lensed sky sphere
-vec3 sampleStarLayer(vec3 dir, float scale, float threshold, float time) {
-  vec3 p = dir * scale;
-  vec3 id = floor(p);
-  vec3 f = fract(p) - 0.5;
-  vec3 rnd = hash33(id);
-
-  if (rnd.x < threshold) return vec3(0.0);
-
-  // Keep stars comfortably inside cell interiors so curved lensing never clips cell boundaries
-  vec3 offset = (rnd - 0.5) * 0.44;
-  vec3 diff = f - offset;
-  float d2 = dot(diff, diff);
-
-  float core = exp(-d2 * 240.0);
-  float halo = exp(-d2 * 42.0) * 0.12;
-  float twinkle = 0.74 + 0.26 * sin(time * (0.9 + rnd.y * 2.2) + rnd.z * 62.83);
-  float mag = pow(fract(rnd.x * 23.17), 2.3) * (0.32 + 0.88 * rnd.z);
-
-  vec3 tint = mix(
-    vec3(0.76, 0.90, 0.96),
-    vec3(1.00, 0.86, 0.72),
-    smoothstep(0.28, 0.85, rnd.y)
-  );
-  tint = mix(tint, vec3(0.48, 0.84, 0.86), smoothstep(0.76, 0.98, rnd.z) * 0.6);
-
-  return tint * (core + halo) * mag * twinkle;
-}
-
-vec3 sampleBackground(vec3 starDir, vec2 screenP, float time) {
-  vec3 stars = sampleStarLayer(starDir, 54.0, 0.935, time) * 0.92
-             + sampleStarLayer(starDir, 112.0, 0.948, time) * 0.48;
-
-  // Smooth drifting deep-space plasma dust wisps across the hero canvas
-  vec2 wispUv = screenP * 0.24 + vec2(starDir.x, starDir.y) * 0.42;
-  float d1 = fbm3(wispUv + vec2(time * 0.020, -time * 0.013));
-  float d2 = fbm3(wispUv * 1.75 + vec2(-time * 0.016 + d1 * 1.15, time * 0.011));
-  float wisp = smoothstep(0.38, 0.88, d1 * 0.55 + d2 * 0.55);
-
-  float sideBlend = smoothstep(-2.4, 2.8, screenP.x);
-  vec3 mistWarm = vec3(0.11, 0.042, 0.034);
-  vec3 mistTeal = vec3(0.028, 0.092, 0.108);
-  vec3 nebula = mix(mistWarm, mistTeal, sideBlend) * wisp * 0.48;
-
-  // Delicate luminous stardust streams
-  float stream = smoothstep(0.60, 0.92, noise2(wispUv * 3.1 + vec2(time * 0.026, d2 * 1.6)));
-  nebula += mix(vec3(0.14, 0.055, 0.04), vec3(0.045, 0.14, 0.16), sideBlend) * stream * 0.20;
-
-  return stars + nebula;
-}
-
-// High-contrast volumetric accretion disk with Keplerian shear & relativistic Doppler beaming
-vec4 evalDisk(vec3 p, vec3 rayDir, float time) {
-  float r = length(p.xz);
-  if (r < 2.15 || r > 11.2) return vec4(0.0);
-
-  // Sculptural yet buttery-smooth vertical thickness (always >= local dt -> zero stepping ribs)
-  float rNorm = clamp((r - 2.35) / 8.6, 0.0, 1.0);
-  float halfH = mix(0.11, 0.34, pow(rNorm, 0.85));
-  float yProfile = exp(-(p.y * p.y) / (2.0 * halfH * halfH));
-  if (yProfile < 0.01) return vec4(0.0);
-
-  float innerRamp = smoothstep(2.15, 2.90, r);
-  float outerTaper = pow(1.0 - smoothstep(2.9, 11.2, r), 1.55);
-  float radialEnv = innerRamp * outerTaper;
-
-  // Differential Keplerian shear: inner gas streams noticeably faster than outer rings
-  float omega = 1.65 * pow(max(r, 1.8), -1.18);
-  float twistA = time * omega + 4.1 * log(max(r, 1.1));
-  float twistB = time * omega * 1.46 + 7.2 * log(max(r, 1.1));
-
-  vec2 qA = rot2(twistA) * p.xz;
-  vec2 qB = rot2(twistB) * p.xz;
-
-  float nA = fbm3(qA * 0.58);
-  float nB = noise2(qB * 1.35 + vec2(nA * 2.0, -nA * 1.5));
-
-  // Rich contrasting plasma ribbons separated by dark turbulent dust lanes
-  float primaryBands = 0.5 + 0.5 * sin(r * 7.4 - time * 0.55 + nA * 4.5 + nB * 2.2);
-  float fineStreaks  = 0.5 + 0.5 * sin(r * 16.0 - time * 0.88 + nA * 5.2 + nB * 2.8);
-  float dustLane     = smoothstep(0.20, 0.88, nA * 0.65 + nB * 0.35);
-
-  float filaments = mix(dustLane, pow(primaryBands, 1.45) * (0.58 + 0.42 * fineStreaks), 0.58);
-  filaments = smoothstep(0.12, 0.94, filaments);
-
-  // Hot luminous inner ISCO plasma ridge
-  float iscoFlare = exp(-pow((r - 2.85) / 0.76, 2.0)) * (0.55 + 0.62 * nA);
-
-  float density = radialEnv * yProfile * (0.20 + 1.14 * filaments + 0.74 * iscoFlare);
-
-  // Relativistic Doppler beaming: prograde orbit so LEFT limb (p.x < 0) approaches viewer
-  vec3 orbVel = normalize(vec3(p.z, 0.0, -p.x));
-  float cosTheta = dot(orbVel, -rayDir);
-  float beta = clamp(0.42 * inversesqrt(max(r * 0.36, 0.52)), 0.08, 0.48);
-  float doppler = clamp(1.0 / (1.0 - beta * cosTheta), 0.48, 2.15);
-  float beaming = pow(doppler, 1.45);
-
-  // Chromatic ramp anchored in Totem site palette:
-  // Approaching left/inner -> incandescent cream-gold (#fff4de) -> solar amber (#ffaa5c) -> signal coral (#df614f)
-  // Receding right/outer   -> dusty sea-teal (#72bec0) -> deep pelagic cyan (#285f6b)
-  float coreHeat = clamp(
-    (1.0 - pow(rNorm, 0.58)) * 0.76 + iscoFlare * 0.44 + max(cosTheta, 0.0) * 0.30 + filaments * 0.18,
-    0.0,
-    1.0
-  );
-
-  vec3 colEmber     = vec3(0.42, 0.09, 0.08);
-  vec3 colCoral     = vec3(0.90, 0.25, 0.18);  // rich signal coral #df614f
-  vec3 colAmber     = vec3(1.00, 0.52, 0.16);  // luminous solar amber #ffaa5c
-  vec3 colWhiteGold = vec3(1.00, 0.93, 0.76);  // incandescent core #fff4de
-
-  vec3 warmCol = mix(colEmber, colCoral, smoothstep(0.06, 0.36, coreHeat));
-  warmCol = mix(warmCol, colAmber, smoothstep(0.35, 0.74, coreHeat));
-  warmCol = mix(warmCol, colWhiteGold, smoothstep(0.75, 0.99, coreHeat));
-
-  vec3 colDeepTeal = vec3(0.05, 0.24, 0.31);   // #285f6b
-  vec3 colSeaTeal  = vec3(0.26, 0.70, 0.73);   // #72bec0
-  vec3 colCyanHot  = vec3(0.62, 0.90, 0.92);
-
-  vec3 coolCol = mix(colDeepTeal, colSeaTeal, smoothstep(0.12, 0.65, filaments + 0.32 * (1.0 - rNorm)));
-  coolCol = mix(coolCol, colCyanHot, smoothstep(0.74, 0.99, coreHeat));
-
-  float coolFactor = clamp(
-    smoothstep(-0.15, 0.85, -cosTheta) * 0.76 +
-    smoothstep(0.46, 0.96, rNorm) * 0.58 * (0.52 + 0.48 * (1.0 - max(cosTheta, 0.0))),
-    0.0,
-    0.94
-  );
-  // Keep innermost approaching ISCO ridge blazing warm gold-coral
-  coolFactor *= smoothstep(2.45, 3.85, r);
-
-  vec3 col = mix(warmCol, coolCol, coolFactor);
-
-  // Subtle teal ionized rim highlights along outer fine plasma streaks
-  float outerRim = smoothstep(0.48, 0.92, rNorm) * smoothstep(0.55, 0.96, fineStreaks);
-  col += vec3(0.14, 0.52, 0.56) * outerRim * 0.30;
-
-  vec3 emission = col * density * beaming * 1.18;
-  return vec4(emission, density);
-}
-
-// 3D value noise for rotating solar photosphere granulation & magnetic sunspots
-float hash31(vec3 p) {
-  p = fract(p * 0.1031);
-  p += dot(p, p.yzx + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-
 float noise3(vec3 p) {
   vec3 i = floor(p);
   vec3 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  float n000 = hash31(i + vec3(0,0,0)), n100 = hash31(i + vec3(1,0,0));
-  float n010 = hash31(i + vec3(0,1,0)), n110 = hash31(i + vec3(1,1,0));
-  float n001 = hash31(i + vec3(0,0,1)), n101 = hash31(i + vec3(1,0,1));
-  float n011 = hash31(i + vec3(0,1,1)), n111 = hash31(i + vec3(1,1,1));
+  float n000 = hash31(i + vec3(0, 0, 0)), n100 = hash31(i + vec3(1, 0, 0));
+  float n010 = hash31(i + vec3(0, 1, 0)), n110 = hash31(i + vec3(1, 1, 0));
+  float n001 = hash31(i + vec3(0, 0, 1)), n101 = hash31(i + vec3(1, 0, 1));
+  float n011 = hash31(i + vec3(0, 1, 1)), n111 = hash31(i + vec3(1, 1, 1));
   return mix(
     mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
     mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
@@ -269,6 +122,86 @@ vec3 acesToneMap(vec3 x) {
   return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
 }
 
+// Crisp pin-point deep-space starfield with bounded twinkle phase (zero float drift over hours)
+vec3 sampleStarLayer(vec3 dir, float scale, float threshold, float tMod) {
+  vec3 p = dir * scale;
+  vec3 id = floor(p);
+  vec3 f = fract(p) - 0.5;
+  vec3 rnd = hash33(id);
+
+  if (rnd.x < threshold) return vec3(0.0);
+
+  vec3 offset = (rnd - 0.5) * 0.44;
+  vec3 diff = f - offset;
+  float d2 = dot(diff, diff);
+
+  float core = exp(-d2 * 240.0);
+  float halo = exp(-d2 * 42.0) * 0.12;
+  float twinkle = 0.74 + 0.26 * sin(tMod * (1.0 + floor(rnd.y * 3.0)) + rnd.z * TAU);
+  float mag = pow(fract(rnd.x * 23.17), 2.3) * (0.32 + 0.88 * rnd.z);
+
+  vec3 tint = mix(
+    vec3(0.76, 0.90, 0.96),
+    vec3(1.00, 0.86, 0.72),
+    smoothstep(0.28, 0.85, rnd.y)
+  );
+  tint = mix(tint, vec3(0.48, 0.84, 0.86), smoothstep(0.76, 0.98, rnd.z) * 0.6);
+
+  return tint * (core + halo) * mag * twinkle;
+}
+
+vec3 sampleBackground(vec2 screenP, float time) {
+  vec2 parallax = uTilt * 0.018;
+  vec3 starDir = normalize(vec3(screenP * 0.19 + parallax, -1.0));
+  float tMod = mod(time * 0.85, TAU);
+
+  vec3 stars = sampleStarLayer(starDir, 54.0, 0.935, tMod) * 0.92
+             + sampleStarLayer(starDir, 112.0, 0.948, tMod) * 0.48;
+
+  // Bounded periodic nebula drift so dust wisps stay crisp indefinitely
+  float nebAng = mod(time * 0.04, TAU);
+  vec2 driftA = vec2(cos(nebAng), sin(nebAng)) * 0.42;
+  vec2 driftB = vec2(-sin(nebAng), cos(nebAng)) * 0.34;
+
+  vec2 wispUv = screenP * 0.24 + parallax * 2.2;
+  float d1 = fbm3(wispUv + driftA);
+  float d2 = fbm3(wispUv * 1.75 + driftB + vec2(d1 * 1.15, -d1 * 0.85));
+  float wisp = smoothstep(0.38, 0.88, d1 * 0.55 + d2 * 0.55);
+
+  float sideBlend = smoothstep(-2.4, 2.8, screenP.x);
+  vec3 mistWarm = vec3(0.11, 0.042, 0.034);
+  vec3 mistTeal = vec3(0.028, 0.092, 0.108);
+  vec3 nebula = mix(mistWarm, mistTeal, sideBlend) * wisp * 0.44;
+
+  float stream = smoothstep(0.60, 0.92, noise2(wispUv * 3.1 + driftA * 1.6 + vec2(d2 * 1.4)));
+  nebula += mix(vec3(0.14, 0.055, 0.04), vec3(0.045, 0.14, 0.16), sideBlend) * stream * 0.18;
+
+  return stars + nebula;
+}
+
+// Two-phase cyclic boiling solar granulation — evolves organically forever with ZERO latitude shear
+vec2 sampleSolarBoiling(vec3 rotN, float time) {
+  const float CYCLE = 18.0;
+  float p0 = fract(time / CYCLE);
+  float p1 = fract(time / CYCLE + 0.5);
+  float w0 = 1.0 - abs(p0 * 2.0 - 1.0);
+  float w1 = 1.0 - w0;
+
+  vec3 q = rotN * 3.6;
+
+  float t0 = p0 * CYCLE;
+  float warp0 = fbm3D(q + vec3(t0 * 0.055, -t0 * 0.038, t0 * 0.046));
+  float gran0 = fbm3D(q * 1.9 + vec3(warp0 * 1.80, -warp0 * 1.32, t0 * 0.075));
+  float micro0 = noise3(rotN * 14.0 + vec3(warp0 * 2.2, t0 * 0.10, -warp0 * 1.6));
+
+  float t1 = p1 * CYCLE;
+  float warp1 = fbm3D(q + vec3(t1 * 0.055, -t1 * 0.038, t1 * 0.046) + vec3(5.7, 3.1, 8.3));
+  float gran1 = fbm3D(q * 1.9 + vec3(warp1 * 1.80, -warp1 * 1.32, t1 * 0.075) + vec3(2.9, 6.4, 1.7));
+  float micro1 = noise3(rotN * 14.0 + vec3(warp1 * 2.2, t1 * 0.10, -warp1 * 1.6) + vec3(4.1, 1.9, 7.2));
+
+  return vec2(gran0 * w0 + gran1 * w1, micro0 * w0 + micro1 * w1);
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec2 centerPx = uCenter * uRes;
@@ -276,144 +209,10 @@ void main() {
   vec2 pSun = (gl_FragCoord.xy - centerPx) / sunRadiusPx;
   float rSun = length(pSun);
 
-  // =========================================================================
-  // 1. DISTANT DEEP-SPACE BLACK HOLE (looming behind the solar system)
-  // =========================================================================
-  bool isWide = uRes.x > uRes.y * 1.15;
-  vec2 bhOffset = isWide
-    ? vec2(uScale * 2.30, uScale * 1.40) - uTilt * uScale * 0.14
-    : vec2(uScale * 1.48, uScale * 1.65) - uTilt * uScale * 0.10;
-  vec2 bhCenterPx = centerPx + bhOffset;
-  float bhScale = max(uScale * (isWide ? 0.54 : 0.48), 1.0);
-  vec2 p = (gl_FragCoord.xy - bhCenterPx) / bhScale;
-  float pLen = length(p);
+  vec2 screenP = (gl_FragCoord.xy - centerPx) / max(uScale, 1.0);
+  vec3 bgHdr = sampleBackground(screenP, uTime) + pow(BG_SRGB, vec3(2.2));
 
-  float camDist = 14.0;
-  const float shadowPlaneR = 2.644;
-
-  float pitch = 0.21 + uTilt.y * 0.045;
-  float yaw   = uTilt.x * 0.065;
-  float roll  = -0.28 + uTilt.x * 0.02;
-
-  float cp = cos(pitch), sp = sin(pitch);
-  float cy = cos(yaw),   sy = sin(yaw);
-
-  vec3 ro = vec3(camDist * cp * sy, camDist * sp, camDist * cp * cy);
-  vec3 camFwd   = normalize(-ro);
-  vec3 worldUp  = vec3(0.0, 1.0, 0.0);
-  vec3 rawRight = normalize(cross(camFwd, worldUp));
-  vec3 rawUp    = cross(rawRight, camFwd);
-
-  float cr = cos(roll), sr = sin(roll);
-  vec3 camRight = rawRight * cr + rawUp * sr;
-  vec3 camUp    = -rawRight * sr + rawUp * cr;
-
-  vec3 rd = normalize(camFwd * camDist + (camRight * p.x + camUp * p.y) * shadowPlaneR);
-
-  vec3 accumLight = vec3(0.0);
-  float transmittance = 1.0;
-  bool captured = false;
-  vec3 vel = rd;
-
-  // Run full Schwarzschild geodesic raymarch in neighborhood of the background black hole
-  if (pLen < 7.2) {
-    vec3 L = cross(ro, rd);
-    float h2 = dot(L, L);
-    float impactB = sqrt(h2);
-
-    vec3 pos = ro;
-    float r2 = dot(pos, pos);
-    float invR = inversesqrt(r2);
-    float invR5 = invR * invR * invR * invR * invR;
-    vec3 acc = (-1.5 * h2 * invR5) * pos;
-
-    const int MAX_STEPS = 58;
-    for (int i = 0; i < MAX_STEPS; i++) {
-      float r = 1.0 / invR;
-      float baseDt = clamp(0.068 * (r - 0.60), 0.036, 1.06);
-      float planeProx = exp(-(pos.y * pos.y) / 1.35) * smoothstep(12.6, 9.2, r);
-      float dt = mix(baseDt, min(baseDt, 0.165), planeProx);
-
-      vec3 prevPos = pos;
-      pos += vel * dt + 0.5 * acc * (dt * dt);
-
-      float nr2 = dot(pos, pos);
-      if (nr2 < 1.04) {
-        captured = true;
-        break;
-      }
-
-      float nInvR = inversesqrt(nr2);
-      float nInvR5 = nInvR * nInvR * nInvR * nInvR * nInvR;
-      vec3 nAcc = (-1.5 * h2 * nInvR5) * pos;
-      vel += 0.5 * (acc + nAcc) * dt;
-      acc = nAcc;
-      invR = nInvR;
-
-      float nr = 1.0 / nInvR;
-      if (nr < 11.4) {
-        vec3 dirN = normalize(vel);
-        if (abs(pos.y) < 1.1) {
-          vec4 sampleD = evalDisk(pos, dirN, uTime * 0.85);
-          if (sampleD.a > 0.001) {
-            float stepAlpha = 1.0 - exp(-sampleD.a * dt * 0.66);
-            accumLight += transmittance * sampleD.rgb * (dt * 0.70);
-            transmittance *= (1.0 - stepAlpha * 0.42);
-          }
-        }
-        if (prevPos.y * pos.y <= 0.0) {
-          float frac = abs(prevPos.y) / (abs(prevPos.y) + abs(pos.y) + 1e-5);
-          vec3 hit = mix(prevPos, pos, frac);
-          float hr = length(hit.xz);
-          if (hr > 2.15 && hr < 11.2) {
-            vec4 hitD = evalDisk(vec3(hit.x, 0.0, hit.z), dirN, uTime * 0.85);
-            accumLight += transmittance * hitD.rgb * 0.44;
-            transmittance *= exp(-hitD.a * 0.28);
-          }
-        }
-      }
-
-      if (transmittance < 0.018) break;
-      if (nr2 > 420.0 && dot(pos, vel) > 0.0) break;
-    }
-
-    // Photon ring + Einstein corona for distant background black hole
-    float bDelta = impactB - 2.608;
-    float photonW = bDelta > 0.0 ? 0.032 : 0.018;
-    float photonRing = exp(-(bDelta * bDelta) / (2.0 * photonW * photonW));
-    float leftBias = clamp(0.5 - 0.5 * (p.x / (pLen + 0.001)), 0.0, 1.0);
-    vec3 photonCol = mix(vec3(0.42, 0.82, 0.88), vec3(1.0, 0.78, 0.50), 0.30 + 0.70 * leftBias);
-    accumLight += photonCol * photonRing * (0.50 + 0.85 * leftBias) * (0.45 + 0.55 * transmittance);
-
-    float innerGlow = exp(-max(impactB - 2.60, 0.0) * 1.65) * smoothstep(2.48, 2.62, impactB);
-    accumLight += mix(vec3(0.14, 0.46, 0.54), vec3(0.72, 0.28, 0.16), leftBias) * innerGlow * 0.24;
-  }
-
-  // Deep-space lensed stars & cosmic nebula wisps
-  vec3 skyLight = vec3(0.0);
-  if (!captured) {
-    vec3 skyDir = normalize(vel);
-    vec3 deflect = skyDir - rd;
-    float dLen = length(deflect);
-    vec3 safeDeflect = dLen > 0.0001 ? deflect * (tanh(dLen * 1.6) / (dLen * 1.6)) : deflect;
-    vec3 starDir = normalize(rd + safeDeflect * 0.70);
-    vec2 screenP = (gl_FragCoord.xy - centerPx) / max(uScale, 1.0);
-    skyLight = sampleBackground(starDir, screenP, uTime);
-  }
-
-  // Subtle distant black hole bloom (restrained so foreground Sun dominates)
-  float bhBloom = exp(-pLen * 0.62) * 0.14 + exp(-pLen * 1.45) * 0.08;
-  vec3 bhTint = mix(vec3(0.68, 0.24, 0.16), vec3(0.14, 0.48, 0.56), smoothstep(-1.4, 1.6, p.x));
-  float bhShadowMask = smoothstep(0.90, 1.06, pLen);
-
-  // Scale distant black hole intensity to ~78% for rich atmospheric depth separation
-  vec3 bgHdr = accumLight * 0.78 + skyLight * transmittance + bhTint * bhBloom * (0.06 + 0.94 * bhShadowMask);
-  vec3 baseVoid = mix(vec3(0.0006, 0.0008, 0.0014), pow(BG_SRGB, vec3(2.2)), smoothstep(0.95, 2.5, pLen));
-  bgHdr += baseVoid * (captured ? 0.18 : 1.0);
-
-  // =========================================================================
-  // 2. FOREGROUND SOLAR SYSTEM SUN (at centerPx, illuminating all 6 planets)
-  // =========================================================================
+  // Blazing foreground Solar System Sun (rigid rotation -> never smears into stripes)
   vec3 sunHdr = vec3(0.0);
   float sunOpaque = 0.0;
 
@@ -421,23 +220,21 @@ void main() {
     float zSun = sqrt(max(0.0, 1.0 - min(rSun * rSun, 1.0)));
     vec3 sN = vec3(pSun.x, pSun.y, zSun);
 
-    // Differential solar rotation (equator spins slightly faster than poles!)
-    float diffSpin = uTime * (0.14 + 0.04 * (1.0 - sN.y * sN.y));
-    vec3 rotN = rotY3(-diffSpin) * sN;
+    // Rigid equatorial spin wrapped cleanly into [0, 2pi)
+    float spin = mod(uTime * 0.13, TAU);
+    vec3 rotN = rotY3(-spin) * sN;
 
-    // Animated boiling convective solar granulation (2-stage domain warp)
-    vec3 q = rotN * 3.6;
-    float w1 = fbm3D(q + vec3(uTime * 0.06, -uTime * 0.04, uTime * 0.05));
-    float gran = fbm3D(q * 1.9 + vec3(w1 * 1.85, -w1 * 1.35, uTime * 0.09));
-    float microCells = noise3(rotN * 14.5 + vec3(w1 * 2.4, uTime * 0.12, -w1 * 1.8));
-    float flare = smoothstep(0.66, 0.92, gran * 0.72 + microCells * 0.28);
+    vec2 boil = sampleSolarBoiling(rotN, uTime);
+    float gran = boil.x;
+    float microCells = boil.y;
+    float flare = smoothstep(0.64, 0.90, gran * 0.72 + microCells * 0.28);
 
-    // Subtle dark active sunspot groups near solar mid-latitudes
+    // Active sunspot groups anchored to the rotating photosphere
     float spotBand = exp(-pow((abs(rotN.y) - 0.28) * 4.5, 2.0));
     float spotNoise = fbm3D(rotN * 4.8 + vec3(3.1, -1.7, 2.4));
-    float sunspot = smoothstep(0.29, 0.20, spotNoise) * spotBand;
+    float sunspot = smoothstep(0.30, 0.21, spotNoise) * spotBand;
 
-    // Real NASA-SDO style solar limb darkening & rich convective plasma contrast
+    // NASA-SDO style solar limb darkening & convective plasma contrast
     float mu = clamp(zSun, 0.0, 1.0);
     float limb = pow(mu, 0.58);
     float cellContrast = smoothstep(0.24, 0.86, gran * 0.70 + microCells * 0.30);
@@ -452,37 +249,33 @@ void main() {
     surfCol = mix(surfCol, colGold, smoothstep(0.36, 0.74, heat));
     surfCol = mix(surfCol, colCore, smoothstep(0.74, 1.14, heat));
 
-    // Fiery magnetic chromosphere rim flash right along the solar horizon
+    // Chromosphere rim flare
     float rimFlash = pow(1.0 - mu, 3.0) * (0.72 + 0.60 * flare);
     surfCol += vec3(1.75, 0.38, 0.06) * rimFlash;
 
-    // Sub-pixel crisp anti-aliased solar disc edge
     sunOpaque = 1.0 - smoothstep(0.975, 1.005, rSun);
     sunHdr = surfCol;
   }
 
-  // Sweeping solar corona rays, chromosphere prominences & warm radial glow outside the solar disc
+  // Periodic corona streamer shimmer (seamless around atan seam + bounded in time)
   float ang = atan(pSun.y, pSun.x);
   float radialOut = max(rSun - 0.98, 0.0);
-  float rayNoise1 = fbm3(vec2(ang * 3.2 + uTime * 0.05, log(max(rSun, 0.5)) * 2.2 - uTime * 0.12));
-  float rayNoise2 = noise2(vec2(ang * 8.5 - uTime * 0.08, rSun * 2.4 - uTime * 0.16));
-  float streamers = 0.55 + 0.55 * rayNoise1 + 0.32 * rayNoise2;
+  float cPhase = mod(uTime * 0.22, TAU);
+  vec2 coronaDir = vec2(cos(ang), sin(ang));
+  float rayNoise1 = fbm3(coronaDir * 2.2 + vec2(cos(cPhase), sin(cPhase)) * 0.45 + vec2(log(max(rSun, 0.5)) * 1.4));
+  float rayNoise2 = noise2(coronaDir * 5.4 - vec2(sin(cPhase * 2.0), cos(cPhase * 2.0)) * 0.55 + vec2(rSun * 1.6));
+  float streamers = 0.55 + 0.52 * rayNoise1 + 0.30 * rayNoise2;
 
-  // Tight fiery chromosphere halo hugging the solar edge
   float innerCorona = exp(-radialOut * 11.5) * (0.78 + 0.45 * rayNoise2);
-  // Sweeping golden outer solar corona streamers
-  float outerCorona = exp(-radialOut * 2.25) * streamers * 0.46;
-  // Soft wide sunlit atmospheric warmth (tapers cleanly before distant black hole)
-  float wideSunGlow = exp(-rSun * 0.68) * 0.24 * smoothstep(0.90, 1.55, pLen);
+  float outerCorona = exp(-radialOut * 2.35) * streamers * 0.44;
+  float wideSunGlow = exp(-rSun * 0.72) * 0.22;
 
   vec3 coronaCol = vec3(1.85, 0.72, 0.16) * innerCorona
                  + vec3(1.25, 0.62, 0.20) * outerCorona
                  + vec3(0.95, 0.44, 0.14) * wideSunGlow;
 
-  // Composite opaque blazing Sun over background cosmos + add solar corona glow
   vec3 hdr = mix(bgHdr, sunHdr, sunOpaque) + coronaCol * (1.0 - sunOpaque * 0.85);
 
-  // ACES filmic tone mapping -> sRGB
   vec3 mapped = acesToneMap(hdr * 0.98);
   vec3 srgb = pow(max(mapped, 0.0), vec3(1.0 / 2.2));
 
@@ -490,7 +283,7 @@ void main() {
   float topFade    = smoothstep(1.0, 0.88, uv.y);
   float bottomFade = smoothstep(0.0, 0.16, uv.y);
   float edgeBlend  = topFade * bottomFade;
-  float coreProtect = max(1.0 - smoothstep(1.25, 3.2, rSun), 1.0 - smoothstep(1.15, 2.8, pLen));
+  float coreProtect = 1.0 - smoothstep(1.25, 3.2, rSun);
   float finalAlpha = clamp(max(edgeBlend, coreProtect * 0.94), 0.0, 1.0);
   vec3 finalCol = mix(BG_SRGB, srgb, finalAlpha);
 
@@ -519,7 +312,7 @@ void main() {
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
         if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('[BlackHole] Shader compile error:', gl.getShaderInfoLog(sh));
+          console.error('[HeroSun] Shader compile error:', gl.getShaderInfoLog(sh));
           gl.deleteShader(sh);
           return null;
         }
@@ -538,7 +331,7 @@ void main() {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.error('[BlackHole] Program link error:', gl.getProgramInfoLog(prog));
+        console.error('[HeroSun] Program link error:', gl.getProgramInfoLog(prog));
         gl.deleteProgram(prog);
         return null;
       }
@@ -604,12 +397,12 @@ void main() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
 
-      const render = (t: number, cx: number, cy: number, shadowR: number) => {
+      const render = (_t: number, cx: number, cy: number, shadowR: number) => {
         if (cvs.width === 0 || cvs.height === 0) resize();
         ctx.fillStyle = '#131418';
         ctx.fillRect(0, 0, cssW, cssH);
 
-        const glow = ctx.createRadialGradient(cx - shadowR * 0.4, cy, shadowR * 0.4, cx, cy, shadowR * 3.8);
+        const glow = ctx.createRadialGradient(cx, cy, shadowR * 0.4, cx, cy, shadowR * 3.8);
         glow.addColorStop(0, 'rgba(255, 170, 92, 0.24)');
         glow.addColorStop(0.35, 'rgba(223, 97, 79, 0.14)');
         glow.addColorStop(0.68, 'rgba(114, 190, 192, 0.08)');
@@ -617,25 +410,6 @@ void main() {
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, cssW, cssH);
 
-        // Distant background black hole (upper-right deep space)
-        const bhX = cx + shadowR * 2.25;
-        const bhY = cy - shadowR * 1.40;
-        const bhR = shadowR * 0.52;
-        ctx.save();
-        ctx.translate(bhX, bhY);
-        ctx.rotate(-0.28);
-        ctx.beginPath();
-        ctx.arc(0, 0, bhR * 1.18, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(114, 190, 192, 0.45)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 0, bhR, 0, Math.PI * 2);
-        ctx.fillStyle = '#030306';
-        ctx.fill();
-        ctx.restore();
-
-        // Foreground Solar System Sun at orbit center
         const sunR = shadowR * 0.88;
         const corona = ctx.createRadialGradient(cx, cy, sunR * 0.6, cx, cy, sunR * 2.4);
         corona.addColorStop(0, 'rgba(255, 244, 210, 0.95)');
@@ -673,7 +447,7 @@ void main() {
       const mobile = rect.width <= 900;
       const cx = mobile ? rect.width * 0.5 : rect.width * 0.68;
       const cy = mobile ? rect.height * 0.68 : rect.height * 0.5;
-      const r = mobile ? Math.min(rect.width * 0.15, 62) : Math.min(rect.height * 0.155, rect.width * 0.08, 106);
+      const r = mobile ? Math.min(rect.width * 0.14, 52) : Math.min(rect.height * 0.14, rect.width * 0.072, 92);
       engine.render(0, cx, cy, r, 0, 0);
     }
   })();
