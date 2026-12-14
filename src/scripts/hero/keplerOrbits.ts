@@ -99,14 +99,15 @@ function makeSpec(
   };
 }
 
-// 6 real nested heliocentric orbits ordered inner -> outer (Mercury through Saturn analogs)
+// 6 vast real nested heliocentric orbits ordered inner -> outer (Mercury through Saturn analogs)
+// Wide astronomical scale relative to the compact central Dyson-Sun core, with Kepler's 1st/2nd/3rd Laws
 export const KEPLER_SPECS: Record<string, KeplerOrbitSpec> = {
-  brick:     makeSpec('brick',     0.66, 0.210,  7.0,  10,   12, 175, 'rgba(246, 200, 120, 0.24)', 1.05),
-  youtube:   makeSpec('youtube',   0.74, 0.130, -4.0,  35,  125, 255, 'rgba(235, 118,  96, 0.21)', 1.00),
-  memory:    makeSpec('memory',    0.82, 0.075,  2.5, 275,  -48, 130, 'rgba(128, 212, 224, 0.22)', 1.05),
-  keyboard:  makeSpec('keyboard',  0.90, 0.140, -5.2, 245,   68, 340, 'rgba( 84, 198, 232, 0.21)', 1.00),
-  spotify:   makeSpec('spotify',   0.97, 0.100,  3.6,  18,  152, 215, 'rgba(110, 224, 168, 0.20)', 0.95, '4 5'),
-  blackhole: makeSpec('blackhole', 1.04, 0.145, -6.0, 350,  -28, 132, 'rgba(114, 190, 192, 0.24)', 1.05, '2 6'),
+  brick:     makeSpec('brick',     0.58, 0.215,  7.0, 185,   14,  42, 'rgba(246, 200, 120, 0.25)', 1.05),
+  youtube:   makeSpec('youtube',   0.70, 0.135, -4.2, 210,  118, 225, 'rgba(235, 118,  96, 0.21)', 1.00),
+  memory:    makeSpec('memory',    0.81, 0.080,  2.6, 155,  -34, 108, 'rgba(128, 212, 224, 0.22)', 1.05),
+  keyboard:  makeSpec('keyboard',  0.93, 0.140, -5.4, 240,  -48, 305, 'rgba( 84, 198, 232, 0.21)', 1.00),
+  spotify:   makeSpec('spotify',   1.04, 0.105,  3.8, 170,   24, 148, 'rgba(110, 224, 168, 0.20)', 0.95, '4 5'),
+  blackhole: makeSpec('blackhole', 1.16, 0.145, -6.2, 198,  -16, 268, 'rgba(114, 190, 192, 0.25)', 1.05, '2 6'),
 };
 
 export const KEPLER_ORDER = ['brick', 'youtube', 'memory', 'keyboard', 'spotify', 'blackhole'] as const;

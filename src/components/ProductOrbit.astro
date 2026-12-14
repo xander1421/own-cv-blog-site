@@ -73,15 +73,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         <polygon class="kepler-track-el" data-icon="spotify" fill="none" />
         <polygon class="kepler-track-el" data-icon="blackhole" fill="none" />
       </g>
-      <g class="tracks-group tracks-classic" mask="url(#bh-track-mask)" style="display:none">
-        <polygon class="track-el track-0" fill="none" stroke="url(#orbit-grad-teal)" stroke-width="1" />
-        <polygon class="track-el track-1" fill="none" stroke="url(#orbit-grad-warm)" stroke-width="1.15" />
-        <polygon class="track-el track-2" fill="none" stroke="url(#orbit-grad-teal)" stroke-width="1" stroke-dasharray="3 6" />
-      </g>
     </svg>
-    <canvas class="hero-overlay-back" aria-hidden="true"></canvas>
-    <canvas class="orrery-back" aria-hidden="true"></canvas>
-    <canvas class="orrery-front" aria-hidden="true"></canvas>
     <canvas class="planets-gl" aria-hidden="true"></canvas>
 
     {products.map((product) => {
@@ -121,42 +113,23 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     <span>Reset orbits</span>
   </button>
 
-  <div class="hero-controls" role="group" aria-label="Hero scene controls">
-    <div class="scene-switcher" role="group" aria-label="Switch hero scene">
-      <button type="button" class="scene-btn scene-prev" aria-label="Previous hero scene" title="Previous hero scene ([)">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10.2 3.2 5.4 8l4.8 4.8" />
-        </svg>
-      </button>
-      <button type="button" class="scene-readout" title="Next hero scene">
-        <span class="scene-index">1/7</span>
-        <span class="scene-name">Dyson · Real Orbits</span>
-      </button>
-      <button type="button" class="scene-btn scene-next" aria-label="Next hero scene" title="Next hero scene (])">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5.8 3.2 10.6 8l-4.8 4.8" />
-        </svg>
-      </button>
-    </div>
-
-    <button
-      type="button"
-      class="motion"
-      aria-label={pause}
-      title={pause}
-      aria-pressed="false"
-      data-resume={resume}
-      data-pause={pause}
-    >
-      <svg class="icon-pause" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <rect x="3" y="2.2" width="3.4" height="11.6" rx="1" />
-        <rect x="9.6" y="2.2" width="3.4" height="11.6" rx="1" />
-      </svg>
-      <svg class="icon-play" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M4.2 2.6a1 1 0 0 1 1.5-.86l8.1 4.9a1 1 0 0 1 0 1.72l-8.1 4.9A1 1 0 0 1 4.2 12.4V2.6Z" />
-      </svg>
-    </button>
-  </div>
+  <button
+    type="button"
+    class="motion"
+    aria-label={pause}
+    title={pause}
+    aria-pressed="false"
+    data-resume={resume}
+    data-pause={pause}
+  >
+    <svg class="icon-pause" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <rect x="3" y="2.2" width="3.4" height="11.6" rx="1" />
+      <rect x="9.6" y="2.2" width="3.4" height="11.6" rx="1" />
+    </svg>
+    <svg class="icon-play" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M4.2 2.6a1 1 0 0 1 1.5-.86l8.1 4.9a1 1 0 0 1 0 1.72l-8.1 4.9A1 1 0 0 1 4.2 12.4V2.6Z" />
+    </svg>
+  </button>
 
   <div class="views" hidden aria-live="polite">
     {products.map((product) => (
@@ -252,7 +225,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
 <script>
   import { ScultaPlanetRenderer, type PlanetRenderItem, type ImpactRing } from '../scripts/scultaPlanets';
-  import { HERO_SCENES, type HeroSceneId } from '../scripts/hero/shaders';
   import {
     KEPLER_SPECS,
     keplerPositionAtE,
@@ -260,20 +232,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     projectHeroPoint,
     type HeroCamera,
   } from '../scripts/hero/keplerOrbits';
-  import {
-    DysonBridgesRenderer as BlameBridgesRenderer,
-    DYSON_RING_HEIGHTS as BLAME_RING_HEIGHTS,
-    type DysonNode as BridgeNode,
-  } from '../scripts/hero/blameBridges';
-  import {
-    DysonBridgesRenderer as QuantumBridgesRenderer,
-    DYSON_RING_HEIGHTS as QUANTUM_RING_HEIGHTS,
-  } from '../scripts/hero/quantumBridges';
-  import {
-    OrreryMechanismRenderer,
-    RING_HEIGHT_FACTORS as ORRERY_RING_HEIGHTS,
-    type OrreryArmTarget,
-  } from '../scripts/hero/orreryMechanism';
 
   (() => {
     const hero = document.getElementById('hero') as (HTMLElement & {
@@ -286,17 +244,13 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           tiltX: number,
           tiltY: number,
           spinPhase?: number,
-          sceneId?: HeroSceneId,
         ) => void;
         resize?: () => void;
         onReady?: () => void;
       };
       __orbitDebug?: {
         advance: (sec: number) => void;
-        setScene: (idOrIdx: HeroSceneId | number) => HeroSceneId;
-        scenes: readonly HeroSceneId[];
         snapshot: () => {
-          sceneId: HeroSceneId;
           bhTime: number;
           orbitPhase: number;
           sun: { x: number; y: number; r: number };
@@ -310,26 +264,14 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     const sky = orbit.querySelector<HTMLElement>('.sky')!;
     const tracksSvg = orbit.querySelector<SVGSVGElement>('.tracks')!;
-    const keplerTracksGroup = orbit.querySelector<SVGGElement>('.tracks-kepler')!;
-    const classicTracksGroup = orbit.querySelector<SVGGElement>('.tracks-classic')!;
     const trackMaskHole = orbit.querySelector<SVGCircleElement>('.track-mask-hole')!;
     const keplerTrackEls = Array.from(orbit.querySelectorAll<SVGPolygonElement>('.kepler-track-el'));
-    const trackEls = Array.from(orbit.querySelectorAll<SVGPolygonElement>('.track-el'));
-    const overlayBackCanvas = orbit.querySelector<HTMLCanvasElement>('.hero-overlay-back')!;
-    const orreryBackCanvas = orbit.querySelector<HTMLCanvasElement>('.orrery-back')!;
-    const orreryFrontCanvas = orbit.querySelector<HTMLCanvasElement>('.orrery-front')!;
     const planetsCanvas = orbit.querySelector<HTMLCanvasElement>('.planets-gl')!;
     const resetBtn = document.getElementById('reset-orbits') as HTMLButtonElement | null;
     const planets = Array.from(orbit.querySelectorAll<HTMLButtonElement>('.planet'));
     const card = orbit.querySelector<HTMLElement>('.views')!;
     const views = Array.from(card.querySelectorAll<HTMLElement>('section'));
-    const heroControls = orbit.querySelector<HTMLElement>('.hero-controls')!;
     const motionBtn = orbit.querySelector<HTMLButtonElement>('.motion')!;
-    const scenePrevBtn = orbit.querySelector<HTMLButtonElement>('.scene-prev')!;
-    const sceneNextBtn = orbit.querySelector<HTMLButtonElement>('.scene-next')!;
-    const sceneReadoutBtn = orbit.querySelector<HTMLButtonElement>('.scene-readout')!;
-    const sceneIndexEl = orbit.querySelector<HTMLElement>('.scene-index')!;
-    const sceneNameEl = orbit.querySelector<HTMLElement>('.scene-name')!;
 
     // Apply per-orbit stroke styling for the 6 real Keplerian ellipses
     for (const el of keplerTrackEls) {
@@ -341,13 +283,8 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       if (sp.dash) el.setAttribute('stroke-dasharray', sp.dash);
     }
 
-    // Portal overlay & planet layers cleanly:
-    //   bh-canvas (z=0 in #hero) < hero-scrim (z=1) < orrery-back (z=2 in #hero) < hero-content (z=3)
-    //   body: hero-overlay-back (z=106) < planets-gl (z=107) < orrery-front (z=108) < planets-free-layer (z=109)
-    hero.insertBefore(orreryBackCanvas, hero.querySelector('.hero-content'));
-    document.body.appendChild(overlayBackCanvas);
+    // Portal photoreal WebGL2 planets + interactive icon layer so grabbed planets roam across whole page
     document.body.appendChild(planetsCanvas);
-    document.body.appendChild(orreryFrontCanvas);
     const planetLayer = document.createElement('div');
     planetLayer.className = 'planets-free-layer';
     document.body.appendChild(planetLayer);
@@ -358,31 +295,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     card.classList.add('card-fixed');
     document.body.appendChild(card);
     if (resetBtn) document.body.appendChild(resetBtn);
-
-    const blameRenderer = new BlameBridgesRenderer(overlayBackCanvas);
-    const quantumRenderer = new QuantumBridgesRenderer(overlayBackCanvas);
-    const orreryRenderer = new OrreryMechanismRenderer(orreryBackCanvas, orreryFrontCanvas);
-
-    // Scene state: URL ?hero=<id> overrides localStorage, default = 0 ('dyson-kepler')
-    const SCENE_STORAGE_KEY = 'hero-scene-v1';
-    const resolveInitialSceneIndex = (): number => {
-      try {
-        const param = new URLSearchParams(window.location.search).get('hero');
-        if (param) {
-          const idx = HERO_SCENES.findIndex((s) => s.id === param);
-          if (idx >= 0) return idx;
-        }
-        const saved = window.localStorage.getItem(SCENE_STORAGE_KEY);
-        if (saved) {
-          const idx = HERO_SCENES.findIndex((s) => s.id === saved);
-          if (idx >= 0) return idx;
-        }
-      } catch {}
-      return 0;
-    };
-
-    let sceneIdx = resolveInitialSceneIndex();
-    let sceneId: HeroSceneId = HERO_SCENES[sceneIdx].id;
 
     const sync = (hero.__bhSync ??= {});
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -623,68 +535,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     let maxRingR = 235;
     let isMobile = false;
 
-    function getSceneRingFactors(id: HeroSceneId): readonly number[] {
-      if (id === 'solar-clean' || id === 'sun-blackhole' || id === 'blackhole') {
-        return [0.74, 0.87, 1.0];
-      }
-      return [0.74, 0.88, 1.02];
-    }
-
-    function getSceneRingHeights(id: HeroSceneId): readonly number[] {
-      if (id === 'blame') return BLAME_RING_HEIGHTS;
-      if (id === 'dyson-bridges') return QUANTUM_RING_HEIGHTS;
-      if (id === 'orrery') return ORRERY_RING_HEIGHTS;
-      return [0, 0, 0];
-    }
-
-    function getSceneBaseInc(id: HeroSceneId): number {
-      if (id === 'dyson-kepler') return 0.55 + tiltY * 0.052 + pauseLift * 0.22;
-      if (id === 'solar-clean' || id === 'sun-blackhole' || id === 'blackhole') {
-        return 0.42 + tiltY * 0.052 + pauseLift * 0.28;
-      }
-      return 0.44 + tiltY * 0.052 + pauseLift * 0.28;
-    }
-
-    function updateSwitcherUI() {
-      const meta = HERO_SCENES[sceneIdx];
-      sceneIndexEl.textContent = `${sceneIdx + 1}/${HERO_SCENES.length}`;
-      sceneNameEl.textContent = meta.label;
-      keplerTracksGroup.style.display = sceneId === 'dyson-kepler' ? '' : 'none';
-      const showClassicTracks = sceneId === 'solar-clean' || sceneId === 'sun-blackhole' || sceneId === 'blackhole';
-      classicTracksGroup.style.display = showClassicTracks ? '' : 'none';
-      tracksSvg.style.display = sceneId === 'dyson-kepler' || showClassicTracks ? '' : 'none';
-      overlayBackCanvas.style.display = (sceneId === 'blame' || sceneId === 'dyson-bridges') ? '' : 'none';
-      orreryBackCanvas.style.display = sceneId === 'orrery' ? '' : 'none';
-      orreryFrontCanvas.style.display = sceneId === 'orrery' ? '' : 'none';
-    }
-
-    function clearAllOverlays() {
-      blameRenderer.clear();
-      orreryRenderer.clearAll();
-    }
-
-    function setScene(next: HeroSceneId | number, persist = true): HeroSceneId {
-      let idx = typeof next === 'number'
-        ? ((next % HERO_SCENES.length) + HERO_SCENES.length) % HERO_SCENES.length
-        : HERO_SCENES.findIndex((s) => s.id === next);
-      if (idx < 0) idx = 0;
-      sceneIdx = idx;
-      sceneId = HERO_SCENES[sceneIdx].id;
-      if (persist) {
-        try {
-          window.localStorage.setItem(SCENE_STORAGE_KEY, sceneId);
-        } catch {}
-      }
-      clearAllOverlays();
-      updateSwitcherUI();
-      measure();
-      updateScene(0);
-      ensureLoop();
-      return sceneId;
-    }
-
-    updateSwitcherUI();
-
     function measure() {
       vpW = Math.max(1, window.innerWidth);
       vpH = Math.max(1, window.innerHeight);
@@ -701,50 +551,20 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       cxHero = skyRect.left - heroRect.left + cxSky;
       cyHero = skyRect.top - heroRect.top + cySky;
 
-      if (sceneId === 'dyson-kepler') {
-        if (isMobile) {
-          maxRingR = Math.max(106, Math.min((skyW * 0.48 - 16) / 1.18, skyH * 0.41));
-          shadowR = Math.min(maxRingR * 0.225, 30);
-        } else {
-          const rightAvail = Math.max(195, (heroRect.width - cxHero - 42) / 1.16);
-          const leftAvail = Math.max(195, (cxSky - 6) / 1.06);
-          const horizBound = Math.min(rightAvail, leftAvail + 24);
-          const vertBound = Math.max(185, heroRect.height * 0.42);
-          maxRingR = Math.min(horizBound, vertBound * 1.14, 276);
-          shadowR = Math.max(50, Math.min(maxRingR * 0.205, heroRect.height * 0.092, 58));
-        }
-      } else if (sceneId === 'solar-clean' || sceneId === 'sun-blackhole' || sceneId === 'blackhole') {
-        if (isMobile) {
-          maxRingR = Math.max(106, Math.min(skyW * 0.45 - 16, skyH * 0.43));
-          shadowR = Math.min(maxRingR * 0.35, 50);
-        } else {
-          const rightAvail = Math.max(175, heroRect.width - cxHero - 36);
-          const leftAvail = Math.max(175, cxSky - 16);
-          const horizBound = Math.min(rightAvail, leftAvail + 40);
-          const vertBound = Math.max(170, heroRect.height * 0.42);
-          maxRingR = Math.min(horizBound, vertBound * 1.18, 264);
-          shadowR = Math.max(66, Math.min(maxRingR * 0.34, heroRect.height * 0.135, 90));
-        }
+      if (isMobile) {
+        maxRingR = Math.max(112, Math.min((skyW * 0.50 - 12) / 1.24, skyH * 0.44));
+        shadowR = Math.min(maxRingR * 0.195, 26);
       } else {
-        if (isMobile) {
-          maxRingR = Math.max(104, Math.min(skyW * 0.43 - 14, skyH * 0.41));
-          shadowR = Math.min(maxRingR * 0.35, 48);
-        } else {
-          const rightAvail = Math.max(175, heroRect.width - cxHero - 36);
-          const leftAvail = Math.max(175, cxSky - 16);
-          const horizBound = Math.min(rightAvail, leftAvail + 40);
-          const vertBound = Math.max(170, heroRect.height * 0.42);
-          maxRingR = Math.min(horizBound, vertBound * 1.15, 256);
-          shadowR = Math.max(66, Math.min(maxRingR * 0.34, heroRect.height * 0.135, 88));
-        }
+        const rightAvail = Math.max(220, (heroRect.width - cxHero - 36) / 1.28);
+        const leftAvail = Math.max(220, (cxSky + 26) / 1.04);
+        const horizBound = Math.min(rightAvail, leftAvail);
+        const vertBound = Math.max(220, heroRect.height * 0.54);
+        maxRingR = Math.min(horizBound, vertBound, 352);
+        shadowR = Math.max(44, Math.min(maxRingR * 0.155, heroRect.height * 0.082, 52));
       }
 
       tracksSvg.setAttribute('viewBox', `${-cxSky} ${-cySky} ${skyW} ${skyH}`);
-      const maskFactor = sceneId === 'dyson-kepler' ? 1.18 : 0.90;
-      trackMaskHole.setAttribute('r', (shadowR * maskFactor).toFixed(1));
-      blameRenderer.resize(vpW, vpH);
-      quantumRenderer.resize(vpW, vpH);
-      orreryRenderer.resize(heroRect.width, heroRect.height, vpW, vpH);
+      trackMaskHole.setAttribute('r', (shadowR * 1.22).toFixed(1));
       sync.resize?.();
     }
 
@@ -1020,10 +840,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         cyHero = skyRectNow.top - heroRectNow.top + cySky;
       }
 
-      // Render Hero WebGL2 active scene when hero is onscreen
-      const heroRectNow = hero!.getBoundingClientRect();
+      // Render Hero WebGL2 Dyson Sphere + Boiling Star + Deep-Teal Nebula when hero is onscreen
       if (!offscreen) {
-        sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY, spinTotal, sceneId);
+        sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY, spinTotal);
       }
 
       const skyRect = skyRectNow;
@@ -1033,13 +852,11 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       const roll = BASE_ROLL_RAD + tiltX * 0.022;
       const cosRoll = Math.cos(roll);
       const sinRoll = Math.sin(roll);
-      const baseInc = getSceneBaseInc(sceneId);
+      const baseInc = 0.46 + tiltY * 0.052 + pauseLift * 0.24;
       const sinInc = Math.sin(baseInc);
       const cosInc = Math.cos(baseInc);
       const camD = shadowR * 14.0;
 
-      const ringFactors = getSceneRingFactors(sceneId);
-      const ringHeights = getSceneRingHeights(sceneId);
       const heroCam: HeroCamera = {
         cx: sunVpX,
         cy: sunVpY,
@@ -1064,137 +881,43 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       keplerSpinOffset = (((keplerSpinOffset + spinStep) % TAU) + TAU) % TAU;
       spinTotal += dOrbit;
 
-      // 1. Update orbital positions for every planet (real Keplerian ellipses vs classic 3-ring)
-      if (sceneId === 'dyson-kepler') {
-        if (!offscreen) {
-          const localCam: HeroCamera = { ...heroCam, cx: 0, cy: 0 };
-          const SEG = 96;
-          for (let kIdx = 0; kIdx < keplerTrackEls.length; kIdx++) {
-            const el = keplerTrackEls[kIdx];
-            const spec = KEPLER_SPECS[el.dataset.icon || 'memory'];
-            if (!spec) continue;
-            let pts = '';
-            for (let s = 0; s < SEG; s++) {
-              const E = (s / SEG) * TAU;
-              const pos = keplerPositionAtE(spec, E, maxRingR);
-              const pr = projectHeroPoint(pos.x, pos.h, pos.z, localCam);
-              pts += `${pr.x.toFixed(1)},${pr.y.toFixed(1)} `;
-            }
-            el.setAttribute('points', pts);
+      // 1. Update real heliocentric Keplerian elliptical orbits (Kepler's 1st, 2nd & 3rd Laws)
+      if (!offscreen) {
+        const localCam: HeroCamera = { ...heroCam, cx: 0, cy: 0 };
+        const SEG = 96;
+        for (let kIdx = 0; kIdx < keplerTrackEls.length; kIdx++) {
+          const el = keplerTrackEls[kIdx];
+          const spec = KEPLER_SPECS[el.dataset.icon || 'memory'];
+          if (!spec) continue;
+          let pts = '';
+          for (let s = 0; s < SEG; s++) {
+            const E = (s / SEG) * TAU;
+            const pos = keplerPositionAtE(spec, E, maxRingR);
+            const pr = projectHeroPoint(pos.x, pos.h, pos.z, localCam);
+            pts += `${pr.x.toFixed(1)},${pr.y.toFixed(1)} `;
           }
+          el.setAttribute('points', pts);
         }
+      }
 
-        for (let i = 0; i < planetStates.length; i++) {
-          const st = planetStates[i];
-          const spec = KEPLER_SPECS[st.icon] ?? KEPLER_SPECS.memory;
-          const kPos = keplerPositionAtTime(spec, keplerTime, keplerSpinOffset, maxRingR);
-          st.angle = kPos.M;
-          const proj = projectHeroPoint(kPos.x, kPos.h, kPos.z, heroCam);
-          const zNorm = proj.z / Math.max(spec.aFactor * maxRingR, 1);
+      for (let i = 0; i < planetStates.length; i++) {
+        const st = planetStates[i];
+        const spec = KEPLER_SPECS[st.icon] ?? KEPLER_SPECS.memory;
+        const kPos = keplerPositionAtTime(spec, keplerTime, keplerSpinOffset, maxRingR);
+        st.angle = kPos.M;
+        const proj = projectHeroPoint(kPos.x, kPos.h, kPos.z, heroCam);
+        const zNorm = proj.z / Math.max(spec.aFactor * maxRingR, 1);
 
-          const isExpanded = active === i;
-          st.orbitX = proj.x;
-          st.orbitY = proj.y;
-          st.orbitScale = isExpanded ? Math.max(1.12, proj.persp * 1.08) : proj.persp;
-          st.orbitZ1 = proj.z;
-          st.orbitZNorm = zNorm;
-        }
-      } else {
-        if (!offscreen && (sceneId === 'solar-clean' || sceneId === 'sun-blackhole' || sceneId === 'blackhole')) {
-          const localCam: HeroCamera = { ...heroCam, cx: 0, cy: 0 };
-          const SEG = 80;
-          for (let rIdx = 0; rIdx < trackEls.length; rIdx++) {
-            const ringR = maxRingR * ringFactors[rIdx];
-            const ringH = ringHeights[rIdx] * shadowR;
-            let pts = '';
-            for (let s = 0; s < SEG; s++) {
-              const a = (s / SEG) * TAU;
-              const pr = projectHeroPoint(ringR * Math.cos(a), ringH, ringR * Math.sin(a), localCam);
-              pts += `${pr.x.toFixed(1)},${pr.y.toFixed(1)} `;
-            }
-            trackEls[rIdx].setAttribute('points', pts);
-          }
-        }
-
-        for (let i = 0; i < planetStates.length; i++) {
-          const st = planetStates[i];
-          st.angle = (((st.basePhase + orbitPhase) % TAU) + TAU) % TAU;
-
-          const ringR = maxRingR * ringFactors[st.ring];
-          const planetH = ringHeights[st.ring] * shadowR;
-          const xr = ringR * Math.cos(st.angle);
-          const zr = ringR * Math.sin(st.angle);
-
-          const proj = projectHeroPoint(xr, planetH, zr, heroCam);
-          const zNorm = proj.z / Math.max(ringR, 1);
-
-          const isExpanded = active === i;
-          st.orbitX = proj.x;
-          st.orbitY = proj.y;
-          st.orbitScale = isExpanded ? Math.max(1.12, proj.persp * 1.08) : proj.persp;
-          st.orbitZ1 = proj.z;
-          st.orbitZNorm = zNorm;
-        }
+        const isExpanded = active === i;
+        st.orbitX = proj.x;
+        st.orbitY = proj.y;
+        st.orbitScale = isExpanded ? Math.max(1.12, proj.persp * 1.08) : proj.persp;
+        st.orbitZ1 = proj.z;
+        st.orbitZNorm = zNorm;
       }
 
       // 2. Step full-page billiard physics & collisions
       stepPhysics(dt, sunVpX, sunVpY, baseRadiusPx);
-
-      // 2B. Render active historical Canvas2D overlay (BLAME!, Quantum Bridges, or Brass Orrery)
-      if (!offscreen) {
-        if (sceneId === 'blame' || sceneId === 'dyson-bridges') {
-          const bridgeNodes: BridgeNode[] = planetStates.map((st, idx) => {
-            const ringR = maxRingR * ringFactors[st.ring];
-            const planetH = ringHeights[st.ring] * shadowR;
-            const liveX = st.mode === 'orbit' ? st.orbitX : st.x;
-            const liveY = st.mode === 'orbit' ? st.orbitY : st.y;
-            const liveScale = st.mode === 'orbit' ? st.orbitScale : st.scale;
-            return {
-              index: idx,
-              ring: st.ring,
-              angle: st.angle,
-              ringR,
-              planetH,
-              x: liveX,
-              y: liveY,
-              orbitX: st.orbitX,
-              orbitY: st.orbitY,
-              z: st.orbitZ1,
-              persp: liveScale,
-              radiusPx: baseRadiusPx * st.colMult * liveScale,
-              mode: st.mode,
-              highlighted: active === idx || hoveredIdx === idx || st.mode === 'grabbed',
-              tint: st.tint,
-            };
-          });
-          if (sceneId === 'blame') {
-            blameRenderer.render(heroCam, ringFactors, bridgeNodes, spinTotal, bhTime);
-          } else {
-            quantumRenderer.render(heroCam, ringFactors, bridgeNodes, spinTotal, bhTime);
-          }
-        } else if (sceneId === 'orrery') {
-          const backCam: HeroCamera = { ...heroCam, cx: cxHero, cy: cyHero };
-          const arms: OrreryArmTarget[] = planetStates.map((st) => ({
-            ring: st.ring,
-            angle: st.angle,
-            ringR: maxRingR * ringFactors[st.ring],
-            planetH: ringHeights[st.ring] * shadowR,
-            planetRadius: baseRadiusPx * st.colMult * st.orbitScale,
-            attached: st.mode === 'orbit',
-            accent: (st.el.dataset.accent as 'teal' | 'coral' | 'sand') || 'teal',
-          }));
-          orreryRenderer.render(
-            backCam,
-            heroCam,
-            { left: heroRectNow.left, top: heroRectNow.top, width: heroRectNow.width, height: heroRectNow.height },
-            arms,
-            spinTotal,
-            bhTime,
-          );
-        }
-      } else {
-        clearAllOverlays();
-      }
 
       // 3. Apply DOM transforms & build WebGL2 render list in viewport coordinates
       const renderItems: PlanetRenderItem[] = [];
@@ -1503,22 +1226,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     window.addEventListener('pointerup', endPlanetDrag);
     window.addEventListener('pointercancel', endPlanetDrag);
 
-    // Scene switcher controls (< > buttons + pill click + [ / ] shortcuts)
-    heroControls.addEventListener('pointerdown', (e) => e.stopPropagation());
-    scenePrevBtn.addEventListener('click', () => {
-      closePreview();
-      setScene(sceneIdx - 1);
-    });
-    sceneNextBtn.addEventListener('click', () => {
-      closePreview();
-      setScene(sceneIdx + 1);
-    });
-    sceneReadoutBtn.addEventListener('click', () => {
-      closePreview();
-      setScene(sceneIdx + 1);
-    });
-
-    // Grab empty solar-system sky to spin all orbiting planets together in lockstep
+    // Grab empty solar-system sky to spin all orbiting planets together
     function applyManualSpin(dAngle: number) {
       orbitPhase = (((orbitPhase + dAngle) % TAU) + TAU) % TAU;
       keplerSpinOffset = (((keplerSpinOffset + dAngle) % TAU) + TAU) % TAU;
@@ -1529,7 +1237,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     sky.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target instanceof Element && (card.contains(e.target) || e.target.closest('.hero-controls') || e.target.closest('.planet'))) return;
+      if (e.target instanceof Element && (card.contains(e.target) || e.target.closest('.motion') || e.target.closest('.planet'))) return;
       pointerDown = true;
       dragging = false;
       dragPointerId = e.pointerId;
@@ -1630,18 +1338,15 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     });
 
     document.addEventListener('keydown', (e) => {
-      const inField = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
       if (e.key === 'Escape' && active >= 0) {
         if (card.contains(document.activeElement)) planets[active].focus({ preventScroll: true });
         closePreview();
-      } else if ((e.key === 'r' || e.key === 'R') && hasLoosePlanets() && !inField) {
+      } else if (
+        (e.key === 'r' || e.key === 'R') &&
+        hasLoosePlanets() &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+      ) {
         recallAllPlanets();
-      } else if (e.key === '[' && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        closePreview();
-        setScene(sceneIdx - 1);
-      } else if (e.key === ']' && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        closePreview();
-        setScene(sceneIdx + 1);
       }
     });
 
@@ -1716,8 +1421,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     ).observe(hero);
 
     hero.__orbitDebug = {
-      scenes: HERO_SCENES.map((s) => s.id),
-      setScene: (idOrIdx: HeroSceneId | number) => setScene(idOrIdx, false),
       advance: (sec: number) => {
         bhTime += sec;
         keplerTime += sec;
@@ -1733,12 +1436,10 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         const roll = BASE_ROLL_RAD + tiltX * 0.022;
         const cosRoll = Math.cos(roll);
         const sinRoll = Math.sin(roll);
-        const baseInc = getSceneBaseInc(sceneId);
+        const baseInc = 0.46 + tiltY * 0.052 + pauseLift * 0.24;
         const sinInc = Math.sin(baseInc);
         const cosInc = Math.cos(baseInc);
         const camD = shadowR * 14.0;
-        const ringFactors = getSceneRingFactors(sceneId);
-        const ringHeights = getSceneRingHeights(sceneId);
         const snapCam: HeroCamera = {
           cx: sunX,
           cy: sunY,
@@ -1752,16 +1453,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
           isMobile,
         };
         const list = planetStates.map((st) => {
-          let proj;
-          if (sceneId === 'dyson-kepler') {
-            const spec = KEPLER_SPECS[st.icon] ?? KEPLER_SPECS.memory;
-            const kPos = keplerPositionAtTime(spec, keplerTime, keplerSpinOffset, maxRingR);
-            proj = projectHeroPoint(kPos.x, kPos.h, kPos.z, snapCam);
-          } else {
-            const ringR = maxRingR * ringFactors[st.ring];
-            const planetH = ringHeights[st.ring] * shadowR;
-            proj = projectHeroPoint(ringR * Math.cos(st.angle), planetH, ringR * Math.sin(st.angle), snapCam);
-          }
+          const spec = KEPLER_SPECS[st.icon] ?? KEPLER_SPECS.memory;
+          const kPos = keplerPositionAtTime(spec, keplerTime, keplerSpinOffset, maxRingR);
+          const proj = projectHeroPoint(kPos.x, kPos.h, kPos.z, snapCam);
           return {
             icon: st.icon,
             ring: st.ring,
@@ -1778,7 +1472,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
             minPairDistPx = Math.min(minPairDistPx, Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y));
           }
         }
-        return { sceneId, bhTime, orbitPhase, sun: { x: sunX, y: sunY, r: shadowR * 0.76 }, planets: list, minPairDistPx };
+        return { bhTime, orbitPhase, sun: { x: sunX, y: sunY, r: shadowR * 0.76 }, planets: list, minPairDistPx };
       },
     };
 
@@ -1835,33 +1529,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     overflow: visible;
     pointer-events: none;
     z-index: 1;
-  }
-
-  :global(.hero-overlay-back) {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    z-index: 106;
-  }
-
-  :global(.orrery-back) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  :global(.orrery-front) {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    z-index: 108;
   }
 
   .planets-gl {
@@ -1998,85 +1665,21 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 16px var(--glass-glow));
   }
 
-  /* Bottom-right Hero Scene Switcher (< >) + Pause/Resume bar */
-  .hero-controls {
+  /* Refined Pause / Resume control tucked cleanly in bottom-right corner */
+  .motion {
     position: absolute;
     right: 0;
     bottom: 0.25rem;
-    z-index: 16;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  .scene-switcher {
-    display: inline-flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 3px;
-    border-radius: 999px;
-    background: rgba(19, 21, 27, 0.78);
-    border: 1px solid rgba(226, 230, 238, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.44);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .scene-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 999px;
-    color: var(--color-text-secondary);
-    transition: color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
-  }
-
-  .scene-btn:hover {
-    color: var(--color-text);
-    background: rgba(255, 255, 255, 0.09);
-  }
-
-  .scene-btn:active {
-    transform: scale(0.92);
-  }
-
-  .scene-readout {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.42rem;
-    padding: 0 0.45rem;
-    height: 30px;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.02em;
-    color: var(--color-text-secondary);
-    white-space: nowrap;
-    transition: color 0.16s ease;
-  }
-
-  .scene-readout:hover {
-    color: var(--color-text);
-  }
-
-  .scene-index {
-    color: var(--color-primary);
-    font-weight: 600;
-  }
-
-  .scene-name {
-    color: var(--color-text);
-    opacity: 0.92;
-  }
-
-  .motion {
+    z-index: 15;
     width: 36px;
     height: 36px;
     border-radius: 999px;
     color: var(--color-text-secondary);
-    background: rgba(19, 21, 27, 0.78);
-    border: 1px solid rgba(226, 230, 238, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.44);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(19, 21, 27, 0.74);
+    border: 1px solid rgba(226, 230, 238, 0.13);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
   }
 
@@ -2314,16 +1917,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       height: 20px;
     }
 
-    .hero-controls {
-      left: 50%;
-      right: auto;
-      bottom: -0.25rem;
-      transform: translateX(-50%);
-    }
-
-    .scene-readout {
-      font-size: 0.68rem;
-      padding: 0 0.3rem;
+    .motion {
+      right: 0.25rem;
+      bottom: 0;
     }
   }
 
