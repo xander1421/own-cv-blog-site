@@ -1,0 +1,463 @@
+---
+// Scroll-reactive morphing 3D homepage backdrop powered by 6 Baku (Blender 5.3)
+// topology-matched sculptures (Prism -> Trefoil Knot -> Helix Turbine -> Cipher Vault -> Coral -> Nova).
+import { STAGE_KEYFRAMES } from '../scripts/homeStage3d';
+---
+
+<div class="home-stage-wrap" id="home-stage-wrap" aria-hidden="true">
+  <div class="home-stage-aura" id="home-stage-aura"></div>
+  <canvas class="home-stage-gl" id="home-stage-gl"></canvas>
+</div>
+
+<nav class="stage-hud" id="stage-hud" aria-label="3D stage chapter selector">
+  {STAGE_KEYFRAMES.map((kf, idx) => (
+    <button
+      type="button"
+      class="stage-dot"
+      data-stage-idx={idx}
+      data-stage-id={kf.id}
+      aria-label={`Jump to ${kf.label}`}
+    >
+      <span class="dot-pip" aria-hidden="true"></span>
+      <span class="dot-label">{kf.label}</span>
+    </button>
+  ))}
+</nav>
+
+<script>
+  import { HomeStage3DRenderer, STAGE_KEYFRAMES } from '../scripts/homeStage3d';
+
+  (() => {
+    const canvas = document.getElementById('home-stage-gl') as HTMLCanvasElement | null;
+    const aura = document.getElementById('home-stage-aura') as HTMLElement | null;
+    const hud = document.getElementById('stage-hud') as HTMLElement | null;
+    const hero = document.getElementById('hero') as HTMLElement | null;
+    if (!canvas || !hero) return;
+
+    const sectionSelectors = [
+      '.featured-posts',
+      '.services',
+      '.process',
+      '.flagship',
+      '.about',
+      '.cta-band',
+    ];
+    const sections = sectionSelectors
+      .map((sel) => document.querySelector<HTMLElement>(sel))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const hudButtons = hud ? Array.from(hud.querySelectorAll<HTMLButtonElement>('.stage-dot')) : [];
+    // Portal HUD to body so it floats cleanly above site-footer stacking context
+    if (hud && hud.parentElement !== document.body) {
+      document.body.appendChild(hud);
+    }
+
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reducedMotion = reducedMotionQuery.matches;
+
+    // Subtle scroll-triggered 3D card lift across homepage sections (never hides content)
+    const pendingReveals: Array<HTMLElement | null> = Array.from(
+      document.querySelectorAll<HTMLElement>('.post-card, .stop, .steps li, .flagship, .cta-band'),
+    );
+    if (!reducedMotion) {
+      pendingReveals.forEach((el, i) => {
+        if (!el) return;
+        el.classList.add('stage-reveal');
+        el.style.setProperty('--reveal-delay', `${(i % 4) * 55}ms`);
+      });
+    } else {
+      pendingReveals.length = 0;
+    }
+
+    let sectionCenters: number[] = [];
+    let heroBottomY = 700;
+    let isMobile = window.innerWidth <= 900;
+
+    function measureLayout() {
+      const sy = window.scrollY;
+      const heroRect = hero!.getBoundingClientRect();
+      heroBottomY = heroRect.bottom + sy;
+      isMobile = window.innerWidth <= 900;
+      renderer.resize(window.innerWidth, window.innerHeight);
+
+      sectionCenters = sections.map((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top + sy + Math.min(r.height * 0.42, window.innerHeight * 0.45);
+      });
+      // Ensure scrolling to the bottom of the page always completes the morph into 06 NOVA
+      if (sectionCenters.length >= 2) {
+        const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const maxReachableCenter = maxScrollY + window.innerHeight * 0.44;
+        const last = sectionCenters.length - 1;
+        if (sectionCenters[last] > maxReachableCenter) {
+          sectionCenters[last] = Math.max(sectionCenters[last - 1] + 120, maxReachableCenter);
+        }
+      }
+    }
+
+    let currentPhase = 0;
+    let targetPhase = 0;
+    let visibility = 0;
+    let targetVisibility = 0;
+    let simTime = 0;
+    let scrollSpin = 0;
+    let spinVel = 0;
+    let twist = 0;
+    let lastScrollY = window.scrollY;
+    let ptrX = 0;
+    let ptrY = 0;
+    let targetPtrX = 0;
+    let targetPtrY = 0;
+    let activeHudIdx = -1;
+    let rafId = 0;
+    let lastTs = 0;
+
+    function computeScrollTargets() {
+      const sy = window.scrollY;
+      const vh = window.innerHeight || 800;
+      const viewCenter = sy + vh * 0.48;
+
+      // Fade in smoothly as user scrolls past the lower half of the Hero black hole
+      const fadeStart = Math.max(80, heroBottomY - vh * 0.85);
+      const fadeEnd = Math.max(fadeStart + 180, heroBottomY - vh * 0.15);
+      targetVisibility = Math.max(0, Math.min(1, (sy - fadeStart) / Math.max(1, fadeEnd - fadeStart)));
+
+      // Map viewCenter continuously across the 6 measured section anchor Y coordinates
+      if (sectionCenters.length >= 2) {
+        if (viewCenter <= sectionCenters[0]) {
+          targetPhase = 0;
+        } else if (viewCenter >= sectionCenters[sectionCenters.length - 1]) {
+          targetPhase = sectionCenters.length - 1;
+        } else {
+          for (let i = 0; i < sectionCenters.length - 1; i++) {
+            const a = sectionCenters[i];
+            const b = sectionCenters[i + 1];
+            if (viewCenter >= a && viewCenter <= b) {
+              targetPhase = i + (viewCenter - a) / Math.max(1, b - a);
+              break;
+            }
+          }
+        }
+      }
+
+      // Scroll-velocity impulse drives inertial 3D barrel spin & elastic twist
+      const dy = sy - lastScrollY;
+      lastScrollY = sy;
+      if (Math.abs(dy) > 0.5 && !reducedMotion) {
+        spinVel = Math.max(-5.5, Math.min(5.5, spinVel + dy * 0.0042));
+      }
+
+      // Deterministic reveal for any card currently in or above the viewport
+      for (let i = 0; i < pendingReveals.length; i++) {
+        const el = pendingReveals[i];
+        if (!el) continue;
+        if (el.getBoundingClientRect().top < vh + 100) {
+          el.classList.add('stage-revealed');
+          pendingReveals[i] = null;
+        }
+      }
+    }
+
+    const renderer = new HomeStage3DRenderer(canvas, () => {
+      measureLayout();
+      computeScrollTargets();
+      currentPhase = targetPhase;
+      visibility = targetVisibility;
+      renderFrame(0);
+      ensureLoop();
+    });
+
+    function updateAuraAndHud() {
+      const maxIdx = STAGE_KEYFRAMES.length - 1;
+      const clamped = Math.max(0, Math.min(maxIdx, currentPhase));
+      const idxA = Math.min(maxIdx, Math.floor(clamped));
+      const idxB = Math.min(maxIdx, idxA + 1);
+      const f = clamped - idxA;
+      const kfA = STAGE_KEYFRAMES[idxA];
+      const kfB = STAGE_KEYFRAMES[idxB];
+
+      if (aura) {
+        const xPct = (isMobile ? 50 : (kfA.xFrac + (kfB.xFrac - kfA.xFrac) * f) * 100).toFixed(1);
+        const yPct = ((kfA.yFrac + (kfB.yFrac - kfA.yFrac) * f) * 100).toFixed(1);
+        const r = Math.round((kfA.baseColor[0] + (kfB.baseColor[0] - kfA.baseColor[0]) * f) * 255);
+        const g = Math.round((kfA.baseColor[1] + (kfB.baseColor[1] - kfA.baseColor[1]) * f) * 255);
+        const b = Math.round((kfA.baseColor[2] + (kfB.baseColor[2] - kfA.baseColor[2]) * f) * 255);
+        aura.style.opacity = (visibility * 0.55).toFixed(3);
+        aura.style.background = `radial-gradient(circle 420px at ${xPct}% ${yPct}%, rgba(${r}, ${g}, ${b}, 0.20) 0%, rgba(${r}, ${g}, ${b}, 0.06) 44%, transparent 74%)`;
+      }
+
+      if (hud) {
+        const showHud = visibility > 0.35;
+        hud.classList.toggle('visible', showHud);
+        const nearest = Math.round(clamped);
+        if (nearest !== activeHudIdx) {
+          activeHudIdx = nearest;
+          const activeKf = STAGE_KEYFRAMES[nearest];
+          const r = Math.round(activeKf.baseColor[0] * 255);
+          const g = Math.round(activeKf.baseColor[1] * 255);
+          const b = Math.round(activeKf.baseColor[2] * 255);
+          hud.style.setProperty('--stage-accent', `rgb(${r}, ${g}, ${b})`);
+          for (let i = 0; i < hudButtons.length; i++) {
+            const on = i === nearest;
+            hudButtons[i].classList.toggle('active', on);
+            hudButtons[i].setAttribute('aria-current', on ? 'true' : 'false');
+          }
+        }
+      }
+    }
+
+    function renderFrame(dt: number, wallDt = dt) {
+      const phaseEase = 1 - Math.exp(-wallDt * 10.5);
+      const visEase = 1 - Math.exp(-wallDt * 12.0);
+      if (wallDt > 0) {
+        currentPhase += (targetPhase - currentPhase) * phaseEase;
+        visibility += (targetVisibility - visibility) * visEase;
+        ptrX += (targetPtrX - ptrX) * (1 - Math.exp(-wallDt * 6.0));
+        ptrY += (targetPtrY - ptrY) * (1 - Math.exp(-wallDt * 6.0));
+
+        if (!reducedMotion) {
+          simTime += dt;
+          scrollSpin += spinVel * dt;
+          spinVel *= Math.exp(-dt * 3.8);
+          if (Math.abs(spinVel) < 0.002) spinVel = 0;
+          const targetTwist = Math.max(-1.1, Math.min(1.1, spinVel * 0.24));
+          twist += (targetTwist - twist) * Math.min(1, dt * 6.0);
+        }
+      }
+
+      updateAuraAndHud();
+
+      if (renderer.ready) {
+        renderer.render({
+          phase: currentPhase,
+          visibility,
+          time: simTime,
+          scrollSpin,
+          twist,
+          ptrX,
+          ptrY,
+          isMobile,
+        });
+      }
+    }
+
+    function tick(now: number) {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+      if (window.scrollY !== lastScrollY) {
+        computeScrollTargets();
+      }
+      const wallDt = lastTs ? Math.min(0.25, Math.max(0, (now - lastTs) / 1000)) : 0.016;
+      const dt = Math.min(0.05, wallDt);
+      lastTs = now;
+      renderFrame(dt, wallDt);
+
+      const stillActive =
+        visibility > 0.004 ||
+        targetVisibility > 0.004 ||
+        Math.abs(targetPhase - currentPhase) > 0.002 ||
+        Math.abs(spinVel) > 0.002;
+      if (stillActive && !reducedMotion) {
+        rafId = requestAnimationFrame(tick);
+      } else if (Math.abs(targetVisibility - visibility) > 0.004 || Math.abs(targetPhase - currentPhase) > 0.004) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    }
+
+    function ensureLoop() {
+      if (!rafId && !document.hidden) {
+        lastTs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    // HUD pill click -> smooth jump + playful 3D spin burst
+    hudButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        const sec = sections[idx];
+        if (!sec) return;
+        if (!reducedMotion) spinVel += 2.2;
+        sec.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+        ensureLoop();
+      });
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        computeScrollTargets();
+        ensureLoop();
+      },
+      { passive: true },
+    );
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        targetPtrX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        targetPtrY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+        if (visibility > 0.01) ensureLoop();
+      },
+      { passive: true },
+    );
+
+    window.addEventListener('resize', () => {
+      measureLayout();
+      computeScrollTargets();
+      renderFrame(0);
+      ensureLoop();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) ensureLoop();
+    });
+
+    reducedMotionQuery.addEventListener('change', (e) => {
+      reducedMotion = e.matches;
+      renderFrame(0);
+    });
+
+    measureLayout();
+    computeScrollTargets();
+    currentPhase = targetPhase;
+    visibility = targetVisibility;
+    renderFrame(0);
+    ensureLoop();
+  })();
+</script>
+
+<style>
+  .home-stage-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .home-stage-aura {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    will-change: opacity, background;
+  }
+
+  .home-stage-gl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .stage-hud {
+    --stage-accent: #2dd4bf;
+    position: fixed;
+    left: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.35rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(13, 15, 20, 0.88);
+    border: 1px solid rgba(226, 230, 238, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .stage-hud.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .stage-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.46rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: color 0.18s ease, background-color 0.2s ease;
+  }
+
+  .stage-dot:hover {
+    color: var(--color-text);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .dot-pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(226, 230, 238, 0.32);
+    transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .dot-label {
+    display: none;
+  }
+
+  .stage-dot.active {
+    color: var(--color-text);
+    background: rgba(255, 255, 255, 0.08);
+    padding-right: 0.62rem;
+  }
+
+  .stage-dot.active .dot-pip {
+    background: var(--stage-accent);
+    transform: scale(1.25);
+    box-shadow: 0 0 10px var(--stage-accent);
+  }
+
+  .stage-dot.active .dot-label {
+    display: inline;
+  }
+
+  /* Global scroll-triggered subtle 3D lift on homepage cards (never hides content at opacity 0) */
+  :global(.stage-reveal) {
+    opacity: 0.94;
+    transform: translateY(14px) perspective(900px) rotateX(1.8deg);
+    transition:
+      opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  :global(.stage-reveal.stage-revealed) {
+    opacity: 1;
+    transform: translateY(0) perspective(900px) rotateX(0deg);
+  }
+
+  @media (max-width: 768px) {
+    .stage-hud {
+      left: 0.75rem;
+      bottom: 0.75rem;
+      padding: 0.28rem 0.38rem;
+    }
+
+    .dot-label {
+      font-size: 0.62rem;
+    }
+  }
+</style>

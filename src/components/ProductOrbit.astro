@@ -221,8 +221,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     if (!hero || !orbit) return;
 
     const sky = orbit.querySelector<HTMLElement>('.sky')!;
+    const bhCanvas = document.getElementById('bh-canvas') as HTMLCanvasElement | null;
     const planetsCanvas = orbit.querySelector<HTMLCanvasElement>('.planets-gl')!;
-    const CANVAS_BLEED = 64;
+    const CANVAS_BLEED = 84;
     const tracksSvg = orbit.querySelector<SVGSVGElement>('.tracks')!;
     const tracksGroup = orbit.querySelector<SVGGElement>('.tracks-group')!;
     const trackMaskHole = orbit.querySelector<SVGCircleElement>('.track-mask-hole')!;
@@ -301,6 +302,10 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     // Measured geometry (CSS px)
     let skyW = 500;
     let skyH = 500;
+    let heroW = 1200;
+    let heroH = 680;
+    let skyOffsetX = 0;
+    let skyOffsetY = 0;
     let cxSky = 250;
     let cySky = 250;
     let cxHero = 960;
@@ -314,6 +319,10 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       const skyRect = sky.getBoundingClientRect();
       skyW = Math.max(1, skyRect.width);
       skyH = Math.max(1, skyRect.height);
+      heroW = Math.max(1, heroRect.width);
+      heroH = Math.max(1, heroRect.height);
+      skyOffsetX = skyRect.left - heroRect.left - CANVAS_BLEED;
+      skyOffsetY = skyRect.top - heroRect.top - CANVAS_BLEED;
       planetRenderer.resize(skyW + CANVAS_BLEED * 2, skyH + CANVAS_BLEED * 2);
       isMobile = heroRect.width <= 900;
 
@@ -396,6 +405,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       }
 
       // Render WebGL2 black hole with exact synchronized center, shadow radius & camera tilt
+      const bhRendered = Boolean(sync.render);
       sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY);
 
       // Shared 3D orbital projection matching the black hole's pitch & roll
@@ -507,7 +517,23 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         });
       }
 
-      planetRenderer.render(renderItems, cxSky + CANVAS_BLEED, cySky + CANVAS_BLEED, shadowR, isMobile);
+      planetRenderer.render(
+        renderItems,
+        cxSky + CANVAS_BLEED,
+        cySky + CANVAS_BLEED,
+        shadowR,
+        isMobile,
+        bhCanvas
+          ? {
+              canvas: bhCanvas,
+              heroW,
+              heroH,
+              skyOffsetX,
+              skyOffsetY,
+              dirty: bhRendered,
+            }
+          : undefined,
+      );
 
       if (active >= 0 && Math.abs(orbitSpeedMult) > 0.004) {
         positionCard();
@@ -849,9 +875,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
   .planets-gl {
     position: absolute;
-    inset: -64px;
-    width: calc(100% + 128px);
-    height: calc(100% + 128px);
+    inset: -84px;
+    width: calc(100% + 168px);
+    height: calc(100% + 168px);
     pointer-events: none;
     z-index: 3;
   }

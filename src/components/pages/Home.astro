@@ -1,6 +1,7 @@
 ---
 import BlackHoleCanvas from '../BlackHoleCanvas.astro';
 import ProductOrbit from '../ProductOrbit.astro';
+import HomeStage3D from '../HomeStage3D.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { SERVICES } from '../../data/services';
@@ -171,6 +172,7 @@ const faqSchema = {
   <script is:inline type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(serviceSchema)} />
   <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+  <HomeStage3D />
   <section class="hero" id="hero">
     <BlackHoleCanvas />
     <div class="hero-scrim" aria-hidden="true"></div>
@@ -418,7 +420,7 @@ const faqSchema = {
 <style>
   .hero {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     width: 100vw;
     margin-inline: calc(50% - 50vw);
     margin-top: -2.5rem;
@@ -429,6 +431,17 @@ const faqSchema = {
     background: var(--color-bg);
     overflow-x: clip;
     isolation: isolate;
+  }
+
+  .featured-posts,
+  .services,
+  .process,
+  .flagship,
+  .about,
+  .faq,
+  .cta-band {
+    position: relative;
+    z-index: 2;
   }
 
   .hero-scrim {
@@ -625,8 +638,10 @@ const faqSchema = {
     margin-bottom: 2.25rem;
     border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: var(--color-surface);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    background: rgba(27, 29, 35, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
   }
 
@@ -784,7 +799,9 @@ const faqSchema = {
 
   /* Process */
   .process {
-    background: var(--color-surface);
+    background: rgba(27, 29, 35, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--color-border);
     border-bottom: 1px solid var(--color-border);
     border-radius: 16px;
@@ -829,7 +846,9 @@ const faqSchema = {
   /* Flagship proof band — subtle plum modifier card accent */
   .flagship {
     margin-top: 2rem;
-    background: var(--color-surface);
+    background: rgba(27, 29, 35, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--color-border-plum);
     border-radius: 16px;
   }
@@ -965,7 +984,9 @@ const faqSchema = {
 
   /* Final CTA band */
   .cta-band {
-    background: var(--color-surface);
+    background: rgba(27, 29, 35, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--color-border-strong);
     border-radius: 16px;
     text-align: center;
@@ -1037,14 +1058,16 @@ const faqSchema = {
   }
 
   .post-card {
-    background: var(--color-surface);
+    background: rgba(27, 29, 35, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--color-border);
     border-radius: 12px;
     padding: 1.75rem;
     transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
     display: flex;
     flex-direction: column;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .post-card:hover {
