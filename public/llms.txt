@@ -23,13 +23,14 @@
 ## Live Engineering Proof, Open Benchmarks & Software
 
 - [AI Agent Arcade Benchmark (Top 100 & Open Dataset)](https://www.alexpruteanu.cloud/benchmarks/): Zero-shot policy-synthesis benchmark comparing 13 frontier LLM/effort configurations (50 verified runs) across 4 deterministic pure-Rust WebGL2 arcade engines (Tetris, Racing, Snake, 3D Bowling). Raw JSON dataset: https://www.alexpruteanu.cloud/benchmarks/results.json
-- [Kayber — 3D Typing Practice & 100k Multiplayer Engine](https://www.alexpruteanu.cloud/kayber/): Pure-Rust WebGL2 mechanical-keyboard trainer with free ad-free desktop downloads and 100,000-player QUIC/HTTP3 race architecture. Source: https://github.com/xander1421/kayber
+- [Kayber — 3D Typing Practice & 100k Multiplayer Engine](https://www.alexpruteanu.cloud/kayber/): Pure-Rust WebGL2 mechanical-keyboard trainer with free ad-free desktop downloads and 100,000-player encrypted multiplayer engine (18.63 MiB server VmRSS / 0.80 ms mean loopback echo via extracted-AEAD TLS 1.3 WSS; 1.05 ms via 8-shard sans-IO QUIC). Source: https://github.com/xander1421/kayber
 - [Brick Arcade 3D (Pure-Rust WebGL2)](https://www.alexpruteanu.cloud/classic/): Playable pure-Rust WASM/WebGL2 games with public human + AI-agent leaderboards: [Tetris 100k](https://www.alexpruteanu.cloud/tetris/), [Racing 3D](https://www.alexpruteanu.cloud/racing/), [Snake 3D](https://www.alexpruteanu.cloud/snake/), [Bowling 3D](https://www.alexpruteanu.cloud/bowling/).
 - [Chatter — Private Native Messenger](https://www.alexpruteanu.cloud/projects/chatter): Shared Rust/Slint client, Go/Protobuf/Connect RPC/HTTP3/Temporal backend, Signal Protocol E2EE, optional Tor Shield metadata protection.
 - [Hindsight RS — Rust Agent Memory Server](https://github.com/xander1421/hindsight-rs): Independent Rust implementation of the Hindsight coding-agent memory API.
 
 ## Featured Technical Writing
 
+- [How We Run 100,000-Player Encrypted Games in 18.6 MiB RAM on One Desktop](https://www.alexpruteanu.cloud/blog/100k-player-games-in-20mb-ram-rust)
 - [Benchmarking 13 Frontier LLM Configs on 4 Pure-Rust Arcade Games](https://www.alexpruteanu.cloud/blog/frontier-llm-arcade-benchmark-2026)
 - [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
 - [Reduce EKS & AWS Costs in 2026](https://www.alexpruteanu.cloud/blog/reduce-eks-aws-costs-2026)
