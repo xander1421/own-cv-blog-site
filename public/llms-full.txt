@@ -104,7 +104,7 @@ Key finding documented at https://www.alexpruteanu.cloud/blog/frontier-llm-arcad
 
 ### Kayber & Brick Tetris 100k — Pure-Rust 3D Games & 100k Multiplayer Engine
 Live apps: https://www.alexpruteanu.cloud/kayber/ and https://www.alexpruteanu.cloud/tetris/
-Deep dive article: https://www.alexpruteanu.cloud/blog/100k-player-games-in-20mb-ram-rust
+Deep dive article: https://www.alexpruteanu.cloud/blog/100k-player-quic-rust-64mb-ram
 Source: https://github.com/xander1421/kayber
 Highlights: Pure-Rust + WebGL2 3D mechanical keyboard trainer and Tetris 100k Battle Royale backed by an 8-shard shared-nothing Rust server tested on one AMD Ryzen 7 5800X (31 GiB RAM) at 100,000 simultaneous real encrypted players:
 - Purpose-built 376 B 1-RTT QUIC/HTTP3/WebTransport (`SlimQuicConn` over 8 shared `SO_REUSEPORT` UDP sockets with 13-instruction kernel cBPF DCID routing & RFC 9001 §6 Key Update): **64.37 MiB** server `VmRSS` (`94.68 MiB` `VmHWM`), **0.00 MiB kernel `SUnreclaim` delta**, **0.99 active CPU cores** (`1.66 cores` at `200,000 upd/s`), **0.90 ms mean** (`2.26 ms` p99), `p95_join = 3.31 s`, 100% ordered delivery (`1,500,000 / 1,500,000`), `0` failures, verified with Chromium WebTransport.

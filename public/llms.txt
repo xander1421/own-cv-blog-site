@@ -30,7 +30,7 @@
 
 ## Featured Technical Writing
 
-- [How We Run 100,000-Player Encrypted Games in 18.6 MiB RAM on One Desktop](https://www.alexpruteanu.cloud/blog/100k-player-games-in-20mb-ram-rust)
+- [100,000 Encrypted QUIC & WebSocket Players in 64 MiB Total RAM on One Desktop](https://www.alexpruteanu.cloud/blog/100k-player-quic-rust-64mb-ram)
 - [Benchmarking 13 Frontier LLM Configs on 4 Pure-Rust Arcade Games](https://www.alexpruteanu.cloud/blog/frontier-llm-arcade-benchmark-2026)
 - [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
 - [Reduce EKS & AWS Costs in 2026](https://www.alexpruteanu.cloud/blog/reduce-eks-aws-costs-2026)
