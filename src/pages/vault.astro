@@ -1,0 +1,1513 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const pageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Kayber & Brick 3D Mega Skin Vault — Post-Quantum FIPS 204 ML-DSA-65 NFTs',
+  url: 'https://www.alexpruteanu.cloud/vault/',
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Web',
+  description:
+    'Earn points playing Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, and Kayber 3D to open chests and mint post-quantum NIST FIPS 204 ML-DSA-65 + Ed25519 signed Mega Skin NFTs.',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: {
+    '@type': 'Person',
+    name: 'Alexandru Pruteanu',
+    url: 'https://www.alexpruteanu.cloud',
+  },
+};
+---
+
+<BaseLayout
+  title="Mega Skin Chests & Post-Quantum NFT Vault"
+  description="Earn points in Tetris 3D, Racing, Snake, Bowling, and Kayber to open chests and mint FIPS 204 ML-DSA-65 post-quantum signed 3D Mega Skin NFTs."
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(pageSchema)} />
+
+  <div class="vault-page">
+    <!-- Unified Arcade Route Strip -->
+    <nav class="arcade-strip" aria-label="Arcade & Vault Navigation">
+      <a href="/kayber/" class="strip-tab">Kayber 3D</a>
+      <a href="/classic" class="strip-tab">Classic 9999</a>
+      <a href="/tetris" class="strip-tab">Tetris 100k</a>
+      <a href="/racing" class="strip-tab">Racing 3D</a>
+      <a href="/snake" class="strip-tab">Snake 3D</a>
+      <a href="/bowling" class="strip-tab">Bowling 3D</a>
+      <a href="/benchmarks" class="strip-tab">AI Bench</a>
+      <a href="/vault" class="strip-tab strip-tab--active" aria-current="page">⬡ Chests &amp; NFT Vault</a>
+    </nav>
+
+    <!-- Hero Wallet + Balance Summary -->
+    <header class="vault-hero">
+      <div class="vault-hero-left">
+        <div class="pq-badge">
+          <span class="pq-dot" aria-hidden="true"></span>
+          <span>POST-QUANTUM · NIST FIPS 204 ML-DSA-65 + ED25519</span>
+        </div>
+        <h1>Mega Skin Chests &amp; Post-Quantum NFT Vault</h1>
+        <p class="vault-lead">
+          Play any of our 5 pure-Rust WebGL2 games to bank Arcade Points. Open chests to mint
+          serialized ERC-721 Mega Skins signed with <strong>NIST FIPS 204 ML-DSA-65 (3,309-byte lattice signature)</strong> + Ed25519,
+          and equip them live across every 3D engine.
+        </p>
+        <div class="earn-pills" aria-label="Play games to earn points">
+          <a href="/tetris" class="earn-pill"><strong>Tetris 3D</strong><span>15–400 pts</span></a>
+          <a href="/racing" class="earn-pill"><strong>Racing 3D</strong><span>15–400 pts</span></a>
+          <a href="/snake" class="earn-pill"><strong>Snake 3D</strong><span>15–400 pts</span></a>
+          <a href="/bowling" class="earn-pill"><strong>Bowling 3D</strong><span>25–450 pts</span></a>
+          <a href="/kayber/" class="earn-pill"><strong>Kayber 3D</strong><span>15–250 pts</span></a>
+        </div>
+      </div>
+
+      <aside class="wallet-card" aria-label="Vault balance and account status">
+        <div class="wallet-top">
+          <span class="wallet-label">SAVED POINTS</span>
+          <span class="wallet-mode" id="v-mode-badge">Loading…</span>
+        </div>
+        <div class="wallet-points-row">
+          <span class="wallet-hex" aria-hidden="true">⬡</span>
+          <strong class="wallet-points" id="v-points">0</strong>
+          <span class="wallet-unit">pts</span>
+        </div>
+        <div class="wallet-stats">
+          <div><span>Lifetime</span><strong id="v-lifetime">0</strong></div>
+          <div><span>Chests</span><strong id="v-chests-opened">0</strong></div>
+          <div><span>NFTs</span><strong id="v-nft-count">0</strong></div>
+        </div>
+        <div class="wallet-equipped">
+          <span>Active 3D Skin:</span>
+          <strong id="v-equipped-name">Classic Graphite</strong>
+          <button type="button" class="v-btn-ghost" id="v-unequip-btn" hidden>Reset</button>
+        </div>
+        <div class="wallet-account-note" id="v-account-note">
+          Play any game to earn points. <a href="/kayber/#account">Sign in with Kayber account →</a> to sync across devices &amp; mint permanent PQ-signed global serial NFTs.
+        </div>
+      </aside>
+    </header>
+
+    <!-- Section 1: Open Chests -->
+    <section class="vault-section" aria-labelledby="chests-heading">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">CRYPTOGRAPHIC CSPRNG DROPS</span>
+          <h2 id="chests-heading">Open a Mega Skin Chest</h2>
+        </div>
+        <p class="sec-sub">Every pull mints a unique serial edition. Pulling a skin you already own also grants a <strong>+25% Collector Bonus</strong> in points.</p>
+      </div>
+
+      <div class="chest-grid" id="chest-grid">
+        <article class="chest-card chest-card--bronze" data-chest="bronze">
+          <div class="chest-art" aria-hidden="true">
+            <svg viewBox="0 0 120 100" fill="none">
+              <rect x="14" y="34" width="92" height="54" rx="10" fill="#1c1917" stroke="#d97706" stroke-width="2.5"/>
+              <path d="M14 48h92" stroke="#f59e0b" stroke-width="2.5"/>
+              <path d="M20 34l8-16h64l8 16" fill="#292524" stroke="#d97706" stroke-width="2.5"/>
+              <rect x="50" y="40" width="20" height="18" rx="4" fill="#f59e0b"/>
+              <circle cx="60" cy="49" r="3" fill="#1c1917"/>
+            </svg>
+          </div>
+          <div class="chest-head">
+            <h3>Bronze Crate</h3>
+            <span class="chest-cost">⬡ 150 pts</span>
+          </div>
+          <p class="chest-desc">Fast starter drop — 1 to 2 games to unlock your first live 3D Mega Skin.</p>
+          <div class="odds-bar" aria-label="Drop rates">
+            <span class="odd-rare">Rare 70%</span>
+            <span class="odd-epic">Epic 25%</span>
+            <span class="odd-leg">Leg 4.5%</span>
+            <span class="odd-myth">Mythic 0.5%</span>
+          </div>
+          <button type="button" class="open-chest-btn" data-open-chest="bronze">Open Bronze Crate</button>
+        </article>
+
+        <article class="chest-card chest-card--quantum" data-chest="quantum">
+          <div class="chest-art" aria-hidden="true">
+            <svg viewBox="0 0 120 100" fill="none">
+              <rect x="14" y="34" width="92" height="54" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+              <path d="M14 48h92" stroke="#818cf8" stroke-width="2.5"/>
+              <path d="M20 34l8-16h64l8 16" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.5"/>
+              <polygon points="60,36 72,49 60,62 48,49" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="chest-head">
+            <h3>Quantum Vault</h3>
+            <span class="chest-cost">⬡ 500 pts</span>
+          </div>
+          <p class="chest-desc">Heavy Epic &amp; Legendary odds with 8× higher Mythic lattice drop rate.</p>
+          <div class="odds-bar" aria-label="Drop rates">
+            <span class="odd-rare">Rare 25%</span>
+            <span class="odd-epic">Epic 50%</span>
+            <span class="odd-leg">Leg 21%</span>
+            <span class="odd-myth">Mythic 4%</span>
+          </div>
+          <button type="button" class="open-chest-btn open-chest-btn--quantum" data-open-chest="quantum">Open Quantum Vault</button>
+        </article>
+
+        <article class="chest-card chest-card--singularity" data-chest="singularity">
+          <div class="chest-art" aria-hidden="true">
+            <svg viewBox="0 0 120 100" fill="none">
+              <ellipse cx="60" cy="52" rx="50" ry="22" stroke="#ffaa5c" stroke-opacity="0.45" stroke-width="2" transform="rotate(-14 60 52)"/>
+              <rect x="14" y="34" width="92" height="54" rx="10" fill="#090a0f" stroke="#e879f9" stroke-width="2.5"/>
+              <path d="M14 48h92" stroke="#ffaa5c" stroke-width="2.5"/>
+              <path d="M20 34l8-16h64l8 16" fill="#181226" stroke="#e879f9" stroke-width="2.5"/>
+              <circle cx="60" cy="49" r="10" fill="#05060a" stroke="#ffaa5c" stroke-width="2.5"/>
+              <circle cx="60" cy="49" r="14" stroke="#72bec0" stroke-opacity="0.65" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <div class="chest-head">
+            <h3>Singularity Chest</h3>
+            <span class="chest-cost">⬡ 1,500 pts</span>
+          </div>
+          <p class="chest-desc">Zero Rares — guaranteed Epic+ and massive 20% Mythic (capped at 100 editions).</p>
+          <div class="odds-bar" aria-label="Drop rates">
+            <span class="odd-epic">Epic 25%</span>
+            <span class="odd-leg">Leg 55%</span>
+            <span class="odd-myth">Mythic 20%</span>
+          </div>
+          <button type="button" class="open-chest-btn open-chest-btn--mythic" data-open-chest="singularity">Open Singularity Chest</button>
+        </article>
+      </div>
+      <p class="chest-status" id="chest-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Section 2: Live WebGL2 Mega Skin Showcase & Armory -->
+    <section class="vault-section" aria-labelledby="armory-heading">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">LIVE WEBGL2 PBR SHADERS · ALL 5 GAMES</span>
+          <h2 id="armory-heading">Mega Skin Armory</h2>
+        </div>
+        <p class="sec-sub">Click any Mega Skin to inspect its real-time WebGL2 shader. Equip unlocked skins to transform Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, and Kayber 3D simultaneously.</p>
+      </div>
+
+      <div class="armory-layout">
+        <div class="shader-stage">
+          <canvas id="skin-preview-gl" width="520" height="420" aria-label="Live WebGL2 Mega Skin 3D shader preview"></canvas>
+          <div class="stage-overlay">
+            <span class="stage-rarity" id="stage-rarity">DEFAULT</span>
+            <h3 id="stage-name">Classic Graphite</h3>
+            <p id="stage-desc">Kayber anodized studio graphite baseline shader.</p>
+            <div class="stage-actions">
+              <button type="button" class="v-btn-primary" id="stage-equip-btn" disabled>Active</button>
+              <span class="stage-supply" id="stage-supply">Baseline</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="skin-grid" id="skin-grid" role="list"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: My Minted NFT Vault -->
+    <section class="vault-section" aria-labelledby="mynfts-heading">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">ERC-721 COMPATIBLE · HYBRID PQ SIGNATURES</span>
+          <h2 id="mynfts-heading">My Minted Mega Skin NFTs</h2>
+        </div>
+        <p class="sec-sub">Each chest pull produces a verifiable ERC-721 metadata certificate signed with both <strong>NIST FIPS 204 ML-DSA-65</strong> and <strong>RFC 8032 Ed25519</strong>.</p>
+      </div>
+
+      <div class="nft-grid" id="nft-grid">
+        <div class="nft-empty">Open your first chest above to mint a Post-Quantum Mega Skin NFT.</div>
+      </div>
+    </section>
+
+    <!-- Section 4: Independent Post-Quantum Certificate Verifier -->
+    <section class="vault-section verify-section" id="verifier" aria-labelledby="verify-heading">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">ZERO-TRUST BROWSER VERIFICATION</span>
+          <h2 id="verify-heading">Verify Any Post-Quantum NFT Certificate</h2>
+        </div>
+        <p class="sec-sub">Runs genuine <strong>NIST FIPS 204 ML-DSA-65</strong> (1,952 B pubkey / 3,309 B signature) + <strong>Ed25519</strong> + <strong>SHA-256</strong> locally in your browser against our public root key.</p>
+      </div>
+
+      <form class="verify-bar" id="verify-form">
+        <input
+          type="text"
+          id="verify-token-input"
+          placeholder="Paste Token ID (e.g. KBR-000001-a1b2)"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="submit" class="v-btn-primary">Verify PQ Signature</button>
+        <a href="/kayber/api/nft/public-key" target="_blank" rel="noopener" class="v-btn-ghost">View Issuer PQ Public Key ↗</a>
+      </form>
+
+      <div class="verify-result" id="verify-result" hidden></div>
+
+      <div class="issuer-key-box" id="issuer-key-box">
+        <span class="ik-label">ISSUER ROOT KEY (LIVE FROM CLOUDFLARE DO)</span>
+        <code id="issuer-key-text">Loading NIST FIPS 204 ML-DSA-65 + Ed25519 public key…</code>
+      </div>
+    </section>
+  </div>
+
+  <!-- Dramatic Chest Opening Reveal Modal -->
+  <dialog id="reveal-modal" class="reveal-modal" aria-labelledby="reveal-title">
+    <div class="reveal-inner" id="reveal-inner">
+      <div class="reveal-beam" aria-hidden="true"></div>
+      <span class="reveal-rarity" id="reveal-rarity">MYTHIC</span>
+      <h2 id="reveal-title">Event Horizon Singularity</h2>
+      <p class="reveal-edition" id="reveal-edition">#1 / 100 · KBR-000001</p>
+      <div class="reveal-orb-wrap">
+        <canvas id="reveal-gl" width="320" height="320" aria-hidden="true"></canvas>
+      </div>
+      <p class="reveal-tagline" id="reveal-tagline"></p>
+      <div class="reveal-crypto" id="reveal-crypto"></div>
+      <div class="reveal-bonus" id="reveal-bonus" hidden></div>
+      <div class="reveal-actions">
+        <button type="button" class="v-btn-primary" id="reveal-equip-btn">Equip Across All 5 Games</button>
+        <button type="button" class="v-btn-ghost" id="reveal-close-btn">Keep in Vault</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script is:inline type="module">
+    import {
+      MEGA_SKINS,
+      SKIN_BY_SLUG,
+      initVault,
+      onVaultChange,
+      openChest,
+      equipSkin,
+      claimWallet,
+      fetchIssuerPublicKey,
+      verifyNftCertificate,
+    } from '/brick/vault-client.js';
+
+    // --- Procedural WebAudio Chest Open Fanfare ---
+    let audioCtx = null;
+    function playChestSound(rarity) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const chords = {
+          Rare: [392, 493.88, 587.33],
+          Epic: [440, 554.37, 659.25, 880],
+          Legendary: [523.25, 659.25, 783.99, 1046.5],
+          Mythic: [440, 554.37, 659.25, 880, 1108.73, 1318.5],
+        };
+        const notes = chords[rarity] || chords.Rare;
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = rarity === 'Mythic' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
+          gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.065 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.65);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.68);
+        });
+      } catch {}
+    }
+
+    // --- Live WebGL2 PBR Mega Skin Preview Renderer (exact same 8 shader materials as the 5 games!) ---
+    function createSkinStageRenderer(canvas) {
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
+      if (!gl) return { setSkin: () => {}, destroy: () => {} };
+
+      const vsSrc = `#version 300 es
+      precision highp float;
+      const vec2 P[3] = vec2[3](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
+      out vec2 vUv;
+      void main() {
+        vec2 p = P[gl_VertexID];
+        vUv = p * 0.5 + 0.5;
+        gl_Position = vec4(p, 0., 1.);
+      }`;
+
+      const fsSrc = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform float uSkin;
+
+      mat3 rotY(float a) { float c=cos(a), s=sin(a); return mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
+      mat3 rotX(float a) { float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,-s, 0.,s,c); }
+
+      // Rounded beveled totem polyhedron SDF (keycap + brick cube hybrid!)
+      float sdRoundBox(vec3 p, vec3 b, float r) {
+        vec3 q = abs(p) - b;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+      }
+      float mapScene(vec3 p) {
+        vec3 q = rotX(0.38) * rotY(uTime * 0.62) * p;
+        float box = sdRoundBox(q, vec3(0.68), 0.14);
+        // Sculpted spherical top dish like Kayber keycap + Brick bevel
+        float dish = length(q - vec3(0.0, 1.38, 0.0)) - 0.72;
+        return max(box, -dish * 0.65);
+      }
+      vec3 calcNormal(vec3 p) {
+        vec2 e = vec2(0.0025, -0.0025);
+        return normalize(
+          e.xyy * mapScene(p + e.xyy) +
+          e.yyx * mapScene(p + e.yyx) +
+          e.yxy * mapScene(p + e.yxy) +
+          e.xxx * mapScene(p + e.xxx)
+        );
+      }
+      float ggx(vec3 N, vec3 V, vec3 L, float rough) {
+        vec3 H = normalize(L + V);
+        float NoH = max(dot(N, H), 0.0);
+        float a = rough * rough;
+        float a2 = a * a;
+        float d = NoH * NoH * (a2 - 1.0) + 1.0;
+        return a2 / max(3.14159 * d * d, 0.001);
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+        int sk = int(floor(uSkin + 0.5));
+
+        vec3 bgA = vec3(0.05, 0.055, 0.075);
+        vec3 bgB = vec3(0.14, 0.12, 0.10);
+        if (sk == 1) { bgA = vec3(0.03, 0.07, 0.11); bgB = vec3(0.10, 0.28, 0.38); }
+        else if (sk == 2) { bgA = vec3(0.02, 0.07, 0.05); bgB = vec3(0.06, 0.25, 0.16); }
+        else if (sk == 3) { bgA = vec3(0.07, 0.03, 0.12); bgB = vec3(0.28, 0.08, 0.30); }
+        else if (sk == 4) { bgA = vec3(0.05, 0.06, 0.12); bgB = vec3(0.18, 0.18, 0.34); }
+        else if (sk == 5) { bgA = vec3(0.08, 0.03, 0.02); bgB = vec3(0.32, 0.09, 0.04); }
+        else if (sk == 6) { bgA = vec3(0.08, 0.06, 0.02); bgB = vec3(0.30, 0.22, 0.07); }
+        else if (sk == 7) { bgA = vec3(0.06, 0.05, 0.11); bgB = vec3(0.24, 0.16, 0.34); }
+        else if (sk == 8) { bgA = vec3(0.02, 0.022, 0.032); bgB = vec3(0.20, 0.13, 0.10); }
+
+        vec3 col = mix(bgA, bgB, exp(-dot(uv, uv) * 2.8));
+
+        vec3 ro = vec3(0.0, 0.14, 4.15);
+        vec3 rd = normalize(vec3(uv, -1.65));
+        float t = 0.0;
+        bool hit = false;
+        for (int i = 0; i < 64; i++) {
+          float d = mapScene(ro + rd * t);
+          if (d < 0.002) { hit = true; break; }
+          t += d;
+          if (t > 6.5) break;
+        }
+
+        if (hit) {
+          vec3 p = ro + rd * t;
+          vec3 N = calcNormal(p);
+          vec3 V = -rd;
+          float NoV = max(dot(N, V), 0.0);
+          float rim = pow(1.0 - NoV, 2.6);
+          vec3 wp = rotX(0.38) * rotY(uTime * 0.62) * p;
+
+          vec3 albedo = vec3(0.18, 0.20, 0.24);
+          vec3 emissive = vec3(0.0);
+          float metallic = 0.45;
+          float rough = 0.34;
+
+          if (sk == 0) {
+            emissive = vec3(0.976, 0.451, 0.086) * rim * 0.22;
+          } else if (sk == 1) {
+            float facet = 0.5 + 0.5 * sin(wp.x * 7.0 + wp.y * 6.0 - wp.z * 7.5);
+            albedo = mix(vec3(0.16, 0.58, 0.80), vec3(0.76, 0.97, 1.0), facet * 0.65);
+            metallic = 0.62; rough = 0.16;
+            emissive = vec3(0.22, 0.82, 1.0) * rim * 0.65;
+          } else if (sk == 2) {
+            vec2 cg = abs(fract(wp.xy * 3.2 + wp.z * 1.4) - 0.5);
+            float bus = smoothstep(0.41, 0.48, max(cg.x, cg.y));
+            float scan = 0.55 + 0.45 * sin(wp.y * 5.0 - uTime * 3.4 + wp.z * 4.0);
+            albedo = vec3(0.05, 0.17, 0.11);
+            metallic = 0.48; rough = 0.24;
+            emissive = vec3(0.08, 0.96, 0.56) * (bus * 0.85 * scan + rim * 0.55);
+          } else if (sk == 3) {
+            vec3 R = reflect(-V, N);
+            float h = smoothstep(-0.35, 0.45, R.y + 0.14 * sin(uTime + wp.x));
+            vec3 ch = mix(vec3(0.98, 0.20, 0.58), vec3(0.14, 0.88, 0.98), h);
+            albedo = ch; metallic = 0.95; rough = 0.10;
+            emissive = ch * rim * 0.55;
+          } else if (sk == 4) {
+            float wv = sin(wp.x * 11.0 + wp.z * 8.0 + sin(wp.y * 8.0 - wp.x * 5.0) * 2.4);
+            float b = smoothstep(-0.2, 0.65, wv);
+            albedo = mix(vec3(0.14, 0.16, 0.36), vec3(0.90, 0.66, 0.28), b * 0.78);
+            metallic = 0.88; rough = mix(0.28, 0.13, b);
+            emissive = vec3(0.52, 0.56, 0.98) * rim * 0.42;
+          } else if (sk == 5) {
+            float n1 = sin(wp.x * 5.5 + sin(wp.y * 4.8 + wp.z * 4.2) * 1.8);
+            float n2 = cos(wp.y * 6.2 - sin(wp.z * 5.2 - wp.x * 3.8) * 1.6);
+            float crack = 1.0 - smoothstep(0.0, 0.25, abs(n1 + n2 * 0.7));
+            float pm = 0.74 + 0.26 * sin(uTime * 2.5 + wp.y * 3.0);
+            albedo = vec3(0.07, 0.06, 0.07);
+            metallic = 0.30; rough = 0.42;
+            emissive = mix(vec3(1.2, 0.24, 0.04), vec3(1.4, 0.82, 0.14), crack) * (crack * 1.3 * pm + rim * 0.45);
+          } else if (sk == 6) {
+            float br = 0.91 + 0.09 * sin(wp.x * 68.0 + wp.z * 24.0);
+            albedo = vec3(1.0, 0.78, 0.24) * br;
+            metallic = 0.96; rough = 0.13;
+            emissive = vec3(1.0, 0.78, 0.22) * rim * 0.42;
+          } else if (sk == 7) {
+            float ph = NoV * 1.3 + dot(wp, vec3(0.35, 0.42, 0.30)) - uTime * 0.24;
+            vec3 ir = 0.55 + 0.45 * cos(6.28318 * (ph + vec3(0.0, 0.33, 0.67)));
+            albedo = ir; metallic = 0.92; rough = 0.10;
+            emissive = ir * (0.20 + rim * 0.82);
+          } else if (sk == 8) {
+            float dp = smoothstep(-0.7, 0.7, N.x + 0.25 * sin(uTime * 1.3));
+            vec3 ph = mix(vec3(1.22, 0.65, 0.22), vec3(0.28, 0.88, 0.92), dp);
+            albedo = vec3(0.02, 0.024, 0.032);
+            metallic = 0.86; rough = 0.11;
+            emissive = ph * (pow(1.0 - NoV, 2.0) * 1.45 + 0.06);
+          }
+
+          vec3 L1 = normalize(vec3(-0.45, 0.85, 0.65));
+          vec3 L2 = normalize(vec3(0.65, -0.25, -0.60));
+          float d1 = max(dot(N, L1), 0.0);
+          float d2 = max(dot(N, L2), 0.0);
+          vec3 F0 = mix(vec3(0.04), albedo, metallic);
+          vec3 F = F0 + (1.0 - F0) * pow(1.0 - NoV, 5.0);
+          vec3 spec = F * (ggx(N, V, L1, rough) * 0.32 * d1 + ggx(N, V, L2, max(rough, 0.2)) * 0.22 * d2);
+          col = albedo * (0.22 + (1.0 - metallic * 0.5) * (d1 * 0.95 + d2 * 0.35)) + spec + emissive;
+        }
+
+        col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+        fragColor = vec4(clamp(pow(max(col, 0.0), vec3(1.0 / 2.2)), 0.0, 1.0), 1.0);
+      }`;
+
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      const vao = gl.createVertexArray();
+      const locRes = gl.getUniformLocation(prog, 'uRes');
+      const locTime = gl.getUniformLocation(prog, 'uTime');
+      const locSkin = gl.getUniformLocation(prog, 'uSkin');
+
+      let skinId = 8; // Start showcasing Event Horizon Singularity!
+      let raf = 0;
+      const startTs = performance.now();
+      const draw = (ts) => {
+        raf = requestAnimationFrame(draw);
+        const w = canvas.clientWidth || 320;
+        const h = canvas.clientHeight || 320;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+        gl.viewport(0, 0, pw, ph);
+        gl.useProgram(prog);
+        gl.bindVertexArray(vao);
+        gl.uniform2f(locRes, pw, ph);
+        gl.uniform1f(locTime, (ts - startTs) / 1000);
+        gl.uniform1f(locSkin, skinId);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+      raf = requestAnimationFrame(draw);
+      return {
+        setSkin(id) { skinId = Number(id) || 0; },
+        destroy() { cancelAnimationFrame(raf); },
+      };
+    }
+
+    const stageRenderer = createSkinStageRenderer(document.getElementById('skin-preview-gl'));
+    const revealRenderer = createSkinStageRenderer(document.getElementById('reveal-gl'));
+
+    let state = null;
+    let selectedSlug = 'event-horizon';
+    let lastRevealSlug = '';
+
+    const elPoints = document.getElementById('v-points');
+    const elLifetime = document.getElementById('v-lifetime');
+    const elChestsOpened = document.getElementById('v-chests-opened');
+    const elNftCount = document.getElementById('v-nft-count');
+    const elModeBadge = document.getElementById('v-mode-badge');
+    const elEquippedName = document.getElementById('v-equipped-name');
+    const elUnequipBtn = document.getElementById('v-unequip-btn');
+    const elAccountNote = document.getElementById('v-account-note');
+    const elSkinGrid = document.getElementById('skin-grid');
+    const elNftGrid = document.getElementById('nft-grid');
+    const elChestStatus = document.getElementById('chest-status');
+
+    const elStageRarity = document.getElementById('stage-rarity');
+    const elStageName = document.getElementById('stage-name');
+    const elStageDesc = document.getElementById('stage-desc');
+    const elStageEquip = document.getElementById('stage-equip-btn');
+    const elStageSupply = document.getElementById('stage-supply');
+
+    const revealModal = document.getElementById('reveal-modal');
+    const revealInner = document.getElementById('reveal-inner');
+    const revealRarity = document.getElementById('reveal-rarity');
+    const revealTitle = document.getElementById('reveal-title');
+    const revealEdition = document.getElementById('reveal-edition');
+    const revealTagline = document.getElementById('reveal-tagline');
+    const revealCrypto = document.getElementById('reveal-crypto');
+    const revealBonus = document.getElementById('reveal-bonus');
+    const revealEquipBtn = document.getElementById('reveal-equip-btn');
+    const revealCloseBtn = document.getElementById('reveal-close-btn');
+
+    function esc(s) {
+      return String(s ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    function ownedSlugsSet() {
+      const set = new Set();
+      for (const n of state?.nfts || []) set.add(n.skin_slug);
+      return set;
+    }
+
+    function updateStage() {
+      const owned = ownedSlugsSet();
+      const skin = (state?.skins || MEGA_SKINS).find((s) => s.slug === selectedSlug) || MEGA_SKINS[7];
+      stageRenderer.setSkin(skin.id);
+      elStageRarity.textContent = skin.rarity.toUpperCase();
+      elStageRarity.className = `stage-rarity rarity-${skin.rarity.toLowerCase()}`;
+      elStageName.textContent = skin.name;
+      elStageDesc.textContent = skin.tagline;
+      const minted = Number(skin.minted || 0);
+      elStageSupply.textContent =
+        skin.maxSupply > 0 ? `${minted} / ${skin.maxSupply} minted globally` : `${minted} minted · Open Edition`;
+
+      const isEquipped = state?.equippedSkin === skin.slug;
+      const isOwned = owned.has(skin.slug);
+      elStageEquip.disabled = !isOwned && !isEquipped;
+      if (isEquipped) {
+        elStageEquip.textContent = '✓ Equipped on All 5 Games';
+        elStageEquip.disabled = false;
+      } else if (isOwned) {
+        elStageEquip.textContent = 'Equip Mega Skin';
+      } else {
+        elStageEquip.textContent = 'Locked — Open Chest to Unlock';
+      }
+    }
+
+    function renderAll() {
+      if (!state) return;
+      const owned = ownedSlugsSet();
+      elPoints.textContent = Number(state.points || 0).toLocaleString('en-US');
+      elLifetime.textContent = Number(state.lifetimePoints || 0).toLocaleString('en-US');
+      elChestsOpened.textContent = String(state.chestsOpened || 0);
+      elNftCount.textContent = String((state.nfts || []).length);
+
+      if (state.account) {
+        elModeBadge.textContent = '✓ Kayber Account · PQ Minting Live';
+        elModeBadge.className = 'wallet-mode wallet-mode--acct';
+        elAccountNote.innerHTML = `Signed in as <strong>${esc(state.account.handle || state.account.provider)}</strong>. Chest pulls permanently mint global serial NFTs signed with NIST FIPS 204 ML-DSA-65 + Ed25519.`;
+      } else {
+        elModeBadge.textContent = 'Guest Vault (Local)';
+        elModeBadge.className = 'wallet-mode wallet-mode--guest';
+        elAccountNote.innerHTML = `Playing as guest (points &amp; preview skins saved in this browser). <a href="/kayber/#account">Sign in with Kayber account →</a> to merge points &amp; mint Post-Quantum FIPS 204 ML-DSA-65 global serial NFTs.`;
+      }
+
+      const eqSkin = SKIN_BY_SLUG.get(state.equippedSkin);
+      elEquippedName.textContent = eqSkin ? eqSkin.name : 'Classic Graphite';
+      elEquippedName.style.color = eqSkin ? eqSkin.accent : '';
+      elUnequipBtn.hidden = !eqSkin;
+
+      // Update chest buttons
+      document.querySelectorAll('[data-open-chest]').forEach((btn) => {
+        const cid = btn.getAttribute('data-open-chest');
+        const cost = cid === 'bronze' ? 150 : cid === 'quantum' ? 500 : 1500;
+        const canAfford = (state.points || 0) >= cost;
+        btn.disabled = !canAfford;
+        btn.title = canAfford ? `Spend ${cost} pts to open` : `Need ${cost - (state.points || 0)} more pts — play any game!`;
+      });
+
+      // Render Armory grid
+      const skins = state.skins || MEGA_SKINS;
+      elSkinGrid.innerHTML = skins
+        .map((s) => {
+          const isOwned = owned.has(s.slug);
+          const isEq = state.equippedSkin === s.slug;
+          const isSel = selectedSlug === s.slug;
+          const sup = s.maxSupply > 0 ? `${s.minted || 0}/${s.maxSupply}` : 'Open';
+          return `
+            <button
+              type="button"
+              class="skin-tile rarity-border-${s.rarity.toLowerCase()}${isSel ? ' is-selected' : ''}${isOwned ? ' is-owned' : ''}${isEq ? ' is-equipped' : ''}"
+              data-select-skin="${esc(s.slug)}"
+            >
+              <span class="skin-swatch" style="background:linear-gradient(135deg, ${s.palette[1]}, ${s.accent} 55%, ${s.secondary})"></span>
+              <span class="skin-meta">
+                <span class="skin-top-row">
+                  <span class="skin-rar rarity-${s.rarity.toLowerCase()}">${esc(s.rarity)}</span>
+                  <span class="skin-sup">${esc(sup)}</span>
+                </span>
+                <strong>${esc(s.name)}</strong>
+                <span class="skin-state">${isEq ? '✓ Equipped' : isOwned ? 'Owned · Click to Equip' : 'Locked'}</span>
+              </span>
+            </button>
+          `;
+        })
+        .join('');
+
+      updateStage();
+
+      // Render Minted NFTs
+      const nfts = state.nfts || [];
+      if (!nfts.length) {
+        elNftGrid.innerHTML = `<div class="nft-empty">No Mega Skin NFTs minted yet. Play Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, or Kayber 3D to earn 150+ pts and open a chest above!</div>`;
+      } else {
+        elNftGrid.innerHTML = nfts
+          .map((n) => {
+            const skin = SKIN_BY_SLUG.get(n.skin_slug) || MEGA_SKINS[0];
+            const ed = n.max_supply > 0 ? `#${n.edition} / ${n.max_supply}` : `#${n.edition}`;
+            const isEq = state.equippedSkin === n.skin_slug;
+            const dateStr = new Date(n.minted_at || Date.now()).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            });
+            const cryptoTag = n.localGuest
+              ? `<span class="nft-crypto-tag nft-crypto-tag--guest">Local Guest Preview · Sign in for PQ Mint</span>`
+              : `<span class="nft-crypto-tag">✓ FIPS 204 ML-DSA-65 (3,309B) + Ed25519</span>`;
+
+            return `
+              <article class="nft-card rarity-border-${skin.rarity.toLowerCase()}" data-token="${esc(n.token_id)}">
+                <div class="nft-card-head" style="background:linear-gradient(135deg, ${skin.palette[0]}, ${skin.palette[1]} 55%, ${skin.accent}33)">
+                  <span class="skin-rar rarity-${skin.rarity.toLowerCase()}">${esc(skin.rarity)}</span>
+                  <span class="nft-ed">${esc(ed)}</span>
+                </div>
+                <div class="nft-card-body">
+                  <h3>${esc(skin.name)}</h3>
+                  <div class="nft-id-row">
+                    <code>${esc(n.token_id)}</code>
+                    <span>${esc(dateStr)}</span>
+                  </div>
+                  ${cryptoTag}
+                  ${n.claimed_wallet ? `<div class="nft-wallet-bound">Wallet bound: <code>${esc(n.claimed_wallet.slice(0, 10))}…${esc(n.claimed_wallet.slice(-6))}</code></div>` : ''}
+                  <div class="nft-actions">
+                    <button type="button" class="v-btn-sm ${isEq ? 'v-btn-sm--active' : ''}" data-equip-slug="${esc(n.skin_slug)}">${isEq ? '✓ Equipped' : 'Equip'}</button>
+                    ${!n.localGuest ? `<button type="button" class="v-btn-sm" data-verify-token="${esc(n.token_id)}">Verify PQ</button>` : ''}
+                    ${!n.localGuest ? `<a class="v-btn-sm" href="/kayber/api/nft/${encodeURIComponent(n.token_id)}/image.svg" target="_blank" rel="noopener">SVG ↗</a>` : ''}
+                    ${!n.localGuest ? `<a class="v-btn-sm" href="/kayber/api/nft/${encodeURIComponent(n.token_id)}" target="_blank" rel="noopener">JSON ↗</a>` : ''}
+                  </div>
+                  ${!n.localGuest ? `
+                    <form class="wallet-bind-form" data-bind-token="${esc(n.token_id)}">
+                      <input type="text" placeholder="Bind 0x… or Solana wallet (optional)" value="${esc(n.claimed_wallet || '')}" maxlength="64" />
+                      <button type="submit">Bind</button>
+                    </form>
+                  ` : ''}
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // Event delegation for skin tiles & NFT buttons
+    elSkinGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-select-skin]');
+      if (!btn) return;
+      selectedSlug = btn.getAttribute('data-select-skin');
+      renderAll();
+    });
+
+    elStageEquip.addEventListener('click', async () => {
+      const res = await equipSkin(selectedSlug);
+      if (!res.ok) elChestStatus.textContent = res.error || 'Could not equip';
+    });
+
+    elUnequipBtn.addEventListener('click', async () => {
+      await equipSkin('default');
+    });
+
+    elNftGrid.addEventListener('click', async (e) => {
+      const eqBtn = e.target.closest('[data-equip-slug]');
+      if (eqBtn) {
+        await equipSkin(eqBtn.getAttribute('data-equip-slug'));
+        return;
+      }
+      const verBtn = e.target.closest('[data-verify-token]');
+      if (verBtn) {
+        const tid = verBtn.getAttribute('data-verify-token');
+        document.getElementById('verify-token-input').value = tid;
+        document.getElementById('verifier').scrollIntoView({ behavior: 'smooth' });
+        runVerification(tid);
+      }
+    });
+
+    elNftGrid.addEventListener('submit', async (e) => {
+      const form = e.target.closest('[data-bind-token]');
+      if (!form) return;
+      e.preventDefault();
+      const tid = form.getAttribute('data-bind-token');
+      const addr = form.querySelector('input').value.trim();
+      const res = await claimWallet(tid, addr);
+      elChestStatus.textContent = res.ok
+        ? `Wallet bound to ${tid} for future on-chain claim.`
+        : res.error || 'Invalid wallet address';
+    });
+
+    // Chest opening flow
+    let opening = false;
+    document.querySelectorAll('[data-open-chest]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (opening) return;
+        const chestId = btn.getAttribute('data-open-chest');
+        const card = btn.closest('.chest-card');
+        opening = true;
+        card.classList.add('is-shaking');
+        elChestStatus.textContent = 'Generating CSPRNG drop & signing Post-Quantum FIPS 204 ML-DSA-65 certificate…';
+        try {
+          await new Promise((r) => setTimeout(r, 520));
+          const res = await openChest(chestId);
+          card.classList.remove('is-shaking');
+          if (!res.ok) {
+            elChestStatus.textContent = res.error || 'Could not open chest';
+            return;
+          }
+          elChestStatus.textContent = '';
+          const nft = res.nft;
+          const skin = SKIN_BY_SLUG.get(nft.skin_slug) || MEGA_SKINS[0];
+          lastRevealSlug = skin.slug;
+          selectedSlug = skin.slug;
+          revealRenderer.setSkin(skin.id);
+          playChestSound(skin.rarity);
+
+          revealInner.className = `reveal-inner rarity-glow-${skin.rarity.toLowerCase()}`;
+          revealRarity.textContent = skin.rarity.toUpperCase();
+          revealRarity.className = `reveal-rarity rarity-${skin.rarity.toLowerCase()}`;
+          revealTitle.textContent = skin.name;
+          const ed = nft.max_supply > 0 ? `#${nft.edition} / ${nft.max_supply}` : `#${nft.edition}`;
+          revealEdition.textContent = `${ed} · ${nft.token_id}`;
+          revealTagline.textContent = skin.tagline;
+          revealCrypto.innerHTML = nft.localGuest
+            ? `<span>Guest Local Preview · <a href="/kayber/#account">Sign in</a> to mint PQ FIPS 204 ML-DSA-65 NFT</span>`
+            : `<span>✓ Signed with NIST FIPS 204 ML-DSA-65 (3,309 B) + Ed25519 · SHA-256 <code>${esc(nft.payload_sha256.slice(0, 14))}…</code></span>`;
+          if (res.duplicate && res.bonusPoints > 0) {
+            revealBonus.hidden = false;
+            revealBonus.textContent = `Duplicate Collector Bonus: +${res.bonusPoints} pts refunded!`;
+          } else {
+            revealBonus.hidden = true;
+          }
+          revealModal.showModal();
+          renderAll();
+        } finally {
+          opening = false;
+        }
+      });
+    });
+
+    revealEquipBtn.addEventListener('click', async () => {
+      if (lastRevealSlug) await equipSkin(lastRevealSlug);
+      revealModal.close();
+    });
+    revealCloseBtn.addEventListener('click', () => revealModal.close());
+
+    // Live Post-Quantum Verifier
+    const verifyForm = document.getElementById('verify-form');
+    const verifyInput = document.getElementById('verify-token-input');
+    const verifyResult = document.getElementById('verify-result');
+
+    async function runVerification(tokenId) {
+      const tid = (tokenId || '').trim();
+      if (!tid) return;
+      verifyResult.hidden = false;
+      verifyResult.className = 'verify-result';
+      verifyResult.textContent = 'Running real NIST FIPS 204 ML-DSA-65 + Ed25519 verification in browser…';
+      try {
+        const v = await verifyNftCertificate(tid);
+        const cert = v.certificate || {};
+        verifyResult.className = `verify-result ${v.valid ? 'verify-ok' : 'verify-fail'}`;
+        verifyResult.innerHTML = `
+          <div class="vr-head">
+            <strong>${v.valid ? '✓ CRYPTOGRAPHICALLY VERIFIED (POST-QUANTUM HYBRID)' : '✗ VERIFICATION FAILED'}</strong>
+            <span>${v.ms} ms in browser</span>
+          </div>
+          <div class="vr-checks">
+            <span>${v.pqOk ? '✓' : '✗'} NIST FIPS 204 ML-DSA-65 (${v.pqSigBytes} B sig / ${v.pubkeyBytes} B key)</span>
+            <span>${v.edOk ? '✓' : '✗'} RFC 8032 Ed25519 (64 B sig / 32 B key)</span>
+            <span>${v.shaOk ? '✓' : '✗'} SHA-256 Canonical ERC-721 Payload</span>
+          </div>
+          <div class="vr-meta">
+            <span>Token: <code>${esc(cert.token_id || tid)}</code></span>
+            <span>Name: <strong>${esc(cert.name || '')}</strong></span>
+            <span>Owner: <strong>${esc(cert.minted_by || '')}</strong></span>
+            ${cert.vault?.claimed_wallet ? `<span>Wallet: <code>${esc(cert.vault.claimed_wallet)}</code></span>` : ''}
+          </div>
+        `;
+      } catch (err) {
+        verifyResult.className = 'verify-result verify-fail';
+        verifyResult.textContent = 'Verification error: ' + (err?.message || err);
+      }
+    }
+
+    verifyForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      runVerification(verifyInput.value);
+    });
+
+    // Boot Vault + Issuer PQ Public Key + URL ?token=... auto-verify
+    onVaultChange((st) => {
+      state = st;
+      renderAll();
+    });
+    state = await initVault();
+    if (state?.equippedSkin && state.equippedSkin !== 'default') {
+      selectedSlug = state.equippedSkin;
+    }
+    renderAll();
+
+    fetchIssuerPublicKey()
+      .then((pk) => {
+        document.getElementById('issuer-key-text').textContent =
+          `Scheme: ${pk.scheme} | ML-DSA-65 (${pk.ml_dsa65.pubkey_bytes}B) SHA-256: ${pk.ml_dsa65.sha256_fingerprint} | Ed25519: ${pk.ed25519.raw_hex}`;
+      })
+      .catch(() => {
+        document.getElementById('issuer-key-text').textContent =
+          'Issuer PQ public key served at https://www.alexpruteanu.cloud/kayber/api/nft/public-key';
+      });
+
+    const urlToken = new URLSearchParams(location.search).get('token');
+    if (urlToken) {
+      verifyInput.value = urlToken;
+      runVerification(urlToken);
+    }
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .vault-page [hidden],
+  .reveal-modal [hidden] {
+    display: none !important;
+  }
+
+  .vault-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 0 4rem;
+  }
+
+  .arcade-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.75rem 0 1.4rem;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 2rem;
+  }
+
+  .strip-tab {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    padding: 0.34rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .strip-tab:hover {
+    color: var(--color-text);
+    border-color: var(--color-border-strong);
+  }
+
+  .strip-tab--active {
+    color: #0c0d10;
+    background: #fbbf24;
+    border-color: #fbbf24;
+    font-weight: 700;
+  }
+
+  .vault-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    gap: 2rem;
+    align-items: start;
+    margin-bottom: 3rem;
+  }
+
+  .pq-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    color: #72bec0;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(114, 190, 192, 0.10);
+    border: 1px solid rgba(114, 190, 192, 0.34);
+    margin-bottom: 1rem;
+  }
+
+  .pq-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+  }
+
+  .vault-hero h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(2rem, 3.6vw, 2.9rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin: 0 0 1rem;
+  }
+
+  .vault-lead {
+    color: var(--color-text-secondary);
+    font-size: 1.02rem;
+    line-height: 1.65;
+    margin: 0 0 1.4rem;
+    max-width: 600px;
+  }
+
+  .earn-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .earn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.44rem 0.78rem;
+    border-radius: 10px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    text-decoration: none;
+    font-size: 0.8rem;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .earn-pill strong { color: var(--color-text); }
+  .earn-pill span { font-family: var(--font-mono); font-size: 0.74rem; color: #fbbf24; }
+  .earn-pill:hover { border-color: #fbbf24; transform: translateY(-1px); }
+
+  .wallet-card {
+    background: linear-gradient(155deg, #171a22, #111319);
+    border: 1px solid rgba(251, 191, 36, 0.34);
+    border-radius: 16px;
+    padding: 1.4rem;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  }
+
+  .wallet-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .wallet-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--color-text-dim);
+  }
+
+  .wallet-mode {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-text-secondary);
+  }
+
+  .wallet-mode--acct {
+    background: rgba(52, 211, 153, 0.14);
+    color: #6ee7b7;
+    border: 1px solid rgba(52, 211, 153, 0.36);
+  }
+
+  .wallet-mode--guest {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.30);
+  }
+
+  .wallet-points-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+
+  .wallet-hex { font-size: 1.9rem; color: #fbbf24; }
+  .wallet-points {
+    font-family: var(--font-mono);
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #fffbeb;
+  }
+  .wallet-unit { font-family: var(--font-mono); font-size: 0.9rem; color: #fbbf24; }
+
+  .wallet-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.55rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 0.9rem;
+  }
+
+  .wallet-stats div { display: flex; flex-direction: column; gap: 0.15rem; }
+  .wallet-stats span { font-size: 0.72rem; color: var(--color-text-dim); font-family: var(--font-mono); }
+  .wallet-stats strong { font-family: var(--font-mono); font-size: 0.98rem; color: var(--color-text); }
+
+  .wallet-equipped {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.84rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .wallet-equipped span { color: var(--color-text-dim); }
+  .wallet-account-note {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+  .wallet-account-note a { color: #72bec0; text-decoration: underline; text-underline-offset: 2px; }
+
+  .vault-section { margin-bottom: 3.2rem; }
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+  }
+  .sec-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--color-primary);
+    margin-bottom: 0.28rem;
+  }
+  .sec-head h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.45rem, 2.4vw, 1.95rem);
+    font-weight: 800;
+    margin: 0;
+  }
+  .sec-sub {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    max-width: 520px;
+    margin: 0;
+    line-height: 1.55;
+  }
+
+  .chest-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  .chest-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .chest-card--bronze { border-color: rgba(217, 119, 6, 0.35); }
+  .chest-card--quantum { border-color: rgba(56, 189, 248, 0.38); }
+  .chest-card--singularity {
+    border-color: rgba(232, 121, 249, 0.45);
+    background: linear-gradient(160deg, rgba(24, 18, 38, 0.95), rgba(14, 15, 22, 0.98));
+  }
+
+  .chest-card:hover { transform: translateY(-3px); box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45); }
+
+  @keyframes chestShake {
+    0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+    20% { transform: translateX(-6px) rotate(-3deg) scale(1.03); }
+    40% { transform: translateX(6px) rotate(3deg) scale(1.05); }
+    60% { transform: translateX(-5px) rotate(-2deg) scale(1.07); }
+    80% { transform: translateX(5px) rotate(2deg) scale(1.08); }
+  }
+  .chest-card.is-shaking { animation: chestShake 0.48s ease-in-out; }
+
+  .chest-art { height: 92px; display: flex; align-items: center; justify-content: center; }
+  .chest-art svg { height: 88px; width: auto; }
+
+  .chest-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .chest-head h3 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  .chest-cost { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 700; color: #fbbf24; }
+  .chest-desc { margin: 0; font-size: 0.86rem; color: var(--color-text-secondary); line-height: 1.5; flex: 1; }
+
+  .odds-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.7rem; }
+  .odds-bar span { padding: 0.16rem 0.44rem; border-radius: 5px; background: rgba(255, 255, 255, 0.05); }
+  .odd-rare { color: #38bdf8; }
+  .odd-epic { color: #c084fc; }
+  .odd-leg { color: #fbbf24; }
+  .odd-myth { color: #f472b6; font-weight: 700; }
+
+  .open-chest-btn {
+    width: 100%;
+    padding: 0.72rem 1rem;
+    border: 0;
+    border-radius: 10px;
+    background: #d97706;
+    color: #0c0d10;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .open-chest-btn--quantum { background: #38bdf8; }
+  .open-chest-btn--mythic { background: linear-gradient(90deg, #e879f9, #ffaa5c); }
+  .open-chest-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .open-chest-btn:not(:disabled):hover { transform: translateY(-1px); opacity: 0.95; }
+
+  .chest-status {
+    margin: 0.9rem 0 0;
+    min-height: 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: #fbbf24;
+  }
+
+  /* Live WebGL2 Armory */
+  .armory-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+    gap: 1.4rem;
+    align-items: stretch;
+  }
+
+  .shader-stage {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+    background: #0b0d12;
+    min-height: 390px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #skin-preview-gl {
+    width: 100%;
+    height: 270px;
+    display: block;
+  }
+
+  .stage-overlay {
+    padding: 1.1rem 1.25rem 1.25rem;
+    background: linear-gradient(180deg, rgba(11, 13, 18, 0.4), #0e1017 30%);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .stage-rarity, .skin-rar, .reveal-rarity {
+    display: inline-block;
+    width: fit-content;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 0.15rem 0.48rem;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .rarity-rare { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+  .rarity-epic { color: #c084fc; background: rgba(192, 132, 252, 0.15); }
+  .rarity-legendary { color: #fbbf24; background: rgba(251, 191, 36, 0.16); }
+  .rarity-mythic { color: #f472b6; background: rgba(244, 114, 182, 0.18); }
+
+  .stage-overlay h3 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+  .stage-overlay p { margin: 0; font-size: 0.85rem; color: var(--color-text-secondary); line-height: 1.5; flex: 1; }
+  .stage-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; flex-wrap: wrap; }
+  .stage-supply { font-family: var(--font-mono); font-size: 0.74rem; color: var(--color-text-dim); }
+
+  .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+
+  .skin-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-align: left;
+    padding: 0.85rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: inherit;
+    cursor: pointer;
+    transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+  }
+  .skin-tile:hover { transform: translateY(-1px); background: var(--color-surface-elevated); }
+  .skin-tile.is-selected { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+  .skin-tile.is-equipped { box-shadow: 0 0 0 2px #34d399; }
+  .rarity-border-rare { border-color: rgba(56, 189, 248, 0.28); }
+  .rarity-border-epic { border-color: rgba(192, 132, 252, 0.32); }
+  .rarity-border-legendary { border-color: rgba(251, 191, 36, 0.38); }
+  .rarity-border-mythic { border-color: rgba(244, 114, 182, 0.48); }
+
+  .skin-swatch {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .skin-meta { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
+  .skin-top-row { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
+  .skin-sup { font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-text-dim); }
+  .skin-meta strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skin-state { font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-text-dim); }
+  .skin-tile.is-owned .skin-state { color: #72bec0; }
+  .skin-tile.is-equipped .skin-state { color: #34d399; font-weight: 700; }
+
+  /* Minted NFT Grid */
+  .nft-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.15rem;
+  }
+
+  .nft-empty {
+    grid-column: 1 / -1;
+    padding: 2.2rem;
+    text-align: center;
+    border-radius: 14px;
+    border: 1px dashed var(--color-border-strong);
+    color: var(--color-text-secondary);
+    font-size: 0.94rem;
+  }
+
+  .nft-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nft-card-head {
+    padding: 0.85rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .nft-ed { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--color-text); }
+
+  .nft-card-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.55rem; flex: 1; }
+  .nft-card-body h3 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+  .nft-id-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-text-dim); }
+  .nft-crypto-tag {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    color: #6ee7b7;
+    background: rgba(52, 211, 153, 0.10);
+    border: 1px solid rgba(52, 211, 153, 0.26);
+    border-radius: 6px;
+    padding: 0.26rem 0.5rem;
+  }
+  .nft-crypto-tag--guest { color: #fde68a; background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.26); }
+  .nft-wallet-bound { font-family: var(--font-mono); font-size: 0.7rem; color: #72bec0; }
+
+  .nft-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem; }
+  .v-btn-sm {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.3rem 0.56rem;
+    border-radius: 7px;
+    border: 1px solid var(--color-border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--color-text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .v-btn-sm:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .v-btn-sm--active { background: #34d399; border-color: #34d399; color: #0c0d10; font-weight: 700; }
+
+  .wallet-bind-form { display: flex; gap: 0.35rem; margin-top: auto; padding-top: 0.35rem; }
+  .wallet-bind-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.34rem 0.5rem;
+    border-radius: 7px;
+    border: 1px solid var(--color-border);
+    background: #0d0f14;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  .wallet-bind-form button {
+    padding: 0.34rem 0.6rem;
+    border-radius: 7px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  /* Verifier */
+  .verify-section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 16px;
+    padding: 1.5rem;
+  }
+  .verify-bar { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1rem; }
+  .verify-bar input {
+    flex: 1;
+    min-width: 240px;
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-border-strong);
+    background: #0c0e13;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+  }
+  .v-btn-primary {
+    padding: 0.62rem 1.05rem;
+    border-radius: 10px;
+    border: 0;
+    background: #f97316;
+    color: #0c0d10;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .v-btn-primary:disabled { opacity: 0.42; cursor: not-allowed; }
+  .v-btn-ghost {
+    padding: 0.56rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+  .verify-result {
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    background: #0c0e13;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+  }
+  .verify-ok { border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.08); }
+  .verify-fail { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.08); }
+  .vr-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.55rem; color: #6ee7b7; flex-wrap: wrap; }
+  .verify-fail .vr-head { color: #fca5a5; }
+  .vr-checks, .vr-meta { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; color: var(--color-text-secondary); font-size: 0.76rem; }
+  .vr-meta { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+  .issuer-key-box {
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    background: #0c0e13;
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .ik-label { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; color: var(--color-text-dim); }
+  .issuer-key-box code { font-family: var(--font-mono); font-size: 0.72rem; color: #72bec0; word-break: break-all; }
+
+  /* Reveal Modal */
+  .reveal-modal {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: 460px;
+    width: 92vw;
+    margin: auto;
+    overflow: visible;
+  }
+  .reveal-modal::backdrop { background: rgba(6, 7, 11, 0.84); backdrop-filter: blur(8px); }
+  .reveal-inner {
+    position: relative;
+    overflow: hidden;
+    background: #12151d;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 1.75rem 1.5rem;
+    text-align: center;
+    color: var(--color-text);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+  }
+  .rarity-glow-rare { border-color: #38bdf8; box-shadow: 0 0 60px rgba(56, 189, 248, 0.25); }
+  .rarity-glow-epic { border-color: #c084fc; box-shadow: 0 0 65px rgba(192, 132, 252, 0.32); }
+  .rarity-glow-legendary { border-color: #fbbf24; box-shadow: 0 0 75px rgba(251, 191, 36, 0.38); }
+  .rarity-glow-mythic { border-color: #f472b6; box-shadow: 0 0 90px rgba(244, 114, 182, 0.46); }
+
+  .reveal-inner h2 { margin: 0.55rem 0 0.2rem; font-size: 1.65rem; font-weight: 800; }
+  .reveal-edition { margin: 0 0 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: #72bec0; }
+  .reveal-orb-wrap { display: flex; justify-content: center; margin: 0 auto 0.9rem; }
+  #reveal-gl { width: 230px; height: 230px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.14); }
+  .reveal-tagline { margin: 0 0 0.75rem; font-size: 0.88rem; color: var(--color-text-secondary); }
+  .reveal-crypto {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.10);
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    border-radius: 8px;
+    padding: 0.45rem 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+  .reveal-crypto a { color: #fbbf24; }
+  .reveal-bonus {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: #fde68a;
+    background: rgba(251, 191, 36, 0.12);
+    border-radius: 8px;
+    padding: 0.4rem 0.65rem;
+    margin-bottom: 0.85rem;
+  }
+  .reveal-actions { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
+
+  @media (max-width: 960px) {
+    .vault-hero, .armory-layout { grid-template-columns: 1fr; }
+    .chest-grid, .nft-grid { grid-template-columns: 1fr; }
+    .skin-grid { grid-template-columns: 1fr; }
+  }
+</style>

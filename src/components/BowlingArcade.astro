@@ -71,6 +71,7 @@ const pinRows = [
               {r.label}
             </a>
           ))}
+          <a href="/vault" class="brick-tab brick-tab--vault" id="vault-pill" title="Open Mega Skin NFT Chests &amp; Vault">⬡ Vault</a>
         </nav>
       </div>
       <div class="brick-actions" role="toolbar" aria-label="Bowling controls">
@@ -752,6 +753,19 @@ const pinRows = [
         window.bowlingConsole = bowl;
         bootEl.remove();
 
+        import('/brick/vault-client.js').then(async (vault) => {
+          const cached = vault.getCachedEquippedSkin();
+          if (cached.id && typeof bowl.set_skin === 'function') bowl.set_skin(cached.id);
+          const pill = document.getElementById('vault-pill');
+          const syncVault = (st) => {
+            if (bowl && typeof bowl.set_skin === 'function') bowl.set_skin(st?.equippedSkinId || 0);
+            vault.updateVaultPill(pill, st);
+          };
+          const initSt = await vault.initVault();
+          syncVault(initSt);
+          vault.onVaultChange(syncVault);
+        }).catch(() => {});
+
         const lbMod = await import('/brick/leaderboard.js');
         lb = lbMod.createLeaderboardController({
           game: 'bowling',
@@ -1072,6 +1086,19 @@ const pinRows = [
     background: #f97316;
     border-color: #f97316;
     font-weight: 600;
+  }
+
+  .brick-tab--vault {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.42);
+    background: rgba(251, 191, 36, 0.08);
+    font-weight: 600;
+  }
+
+  .brick-tab--vault:hover {
+    color: #fef08a;
+    border-color: rgba(251, 191, 36, 0.78);
+    background: rgba(251, 191, 36, 0.16);
   }
 
   .brick-actions {

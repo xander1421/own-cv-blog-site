@@ -68,6 +68,12 @@ export class BowlingConsole {
         wasm.bowlingconsole_set_camera(this.__wbg_ptr, ptr0, len0);
     }
     /**
+     * @param {number} skin_id
+     */
+    set_skin(skin_id) {
+        wasm.bowlingconsole_set_skin(this.__wbg_ptr, skin_id);
+    }
+    /**
      * @param {number} dt_ms
      * @param {number} width
      * @param {number} height
@@ -220,6 +226,12 @@ export class BrickConsole {
         const ptr0 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         wasm.brickconsole_select_game(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {number} skin_id
+     */
+    set_skin(skin_id) {
+        wasm.brickconsole_set_skin(this.__wbg_ptr, skin_id);
     }
     /**
      * @param {string} name

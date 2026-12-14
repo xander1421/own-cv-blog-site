@@ -113,7 +113,13 @@ export function createLeaderboardController(opts) {
   let autoPostTimer = null;
   let lastAutoPostedScore = 0;
   let lastAutoPostedGame = '';
+  let runEpoch = 0;
   let timer = null;
+  let vaultModPromise = null;
+  const getVault = () => {
+    if (!vaultModPromise) vaultModPromise = import('/brick/vault-client.js').catch(() => null);
+    return vaultModPromise;
+  };
 
   const isOfficialOrigin =
     typeof location !== 'undefined' &&
@@ -419,6 +425,21 @@ export function createLeaderboardController(opts) {
 
     if (justFinished && lastScore > 0) {
       scheduleAutoPost(true);
+      runEpoch += 1;
+      const runId = `${activeGame}-${Date.now()}-${runEpoch}`;
+      const fScore = Math.floor(lastScore);
+      const fMetric = Math.floor(lastMetric);
+      const suffix = METRIC_SUFFIX[activeGame] || '';
+      getVault().then((v) => {
+        if (!v) return;
+        v.awardPoints({
+          game: activeGame,
+          runId,
+          score: fScore,
+          metric: fMetric,
+          label: `${activeGame.toUpperCase()} ${fmtNum(fScore)}${fMetric > 0 ? ` (${fMetric}${suffix})` : ''}`,
+        });
+      });
     } else if (lastScore > prevScore) {
       scheduleAutoPost(false);
     }
