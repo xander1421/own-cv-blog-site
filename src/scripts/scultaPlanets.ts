@@ -21,6 +21,15 @@ export interface PlanetRenderItem {
   hovered: boolean;
   opacity: number;
   isBehind: boolean;
+  hitFlash?: number; // [0..1] brief luminous rim flash on collision
+}
+
+export interface ImpactRing {
+  x: number;
+  y: number;
+  progress: number; // [0..1]
+  maxRadiusPx: number;
+  color: [number, number, number];
 }
 
 export interface BackdropInfo {
@@ -142,6 +151,8 @@ uniform float uShadowR;
 uniform float uIsBehind;
 uniform float uOpacity;
 uniform float uHover;
+uniform float uHitFlash;
+uniform vec3 uRingTint;
 
 out vec4 fragColor;
 
@@ -331,6 +342,22 @@ vec3 perturbNormal(vec3 p, vec3 N, int pType, float strength) {
 }
 
 void main() {
+  // Type 99: expanding luminous cosmic impact shockwave ring + central collision spark
+  if (uType == 99) {
+    float r = length(vLocal);
+    float prog = clamp(uHover, 0.0, 1.0); // progress [0..1]
+    float ringR = mix(0.14, 0.96, 1.0 - pow(1.0 - prog, 2.2));
+    float ringW = mix(0.14, 0.045, prog);
+    float ring = exp(-pow((r - ringR) / ringW, 2.0));
+    float coreSpark = exp(-r * r * 14.0) * (1.0 - prog) * (1.0 - prog);
+    float fade = (1.0 - prog) * (1.0 - prog * 0.45);
+    float a = clamp((ring * 0.85 + coreSpark * 1.1) * fade * uOpacity, 0.0, 0.96);
+    if (a < 0.004) discard;
+    vec3 col = mix(uRingTint, vec3(1.0, 0.98, 0.92), coreSpark * 0.8 + ring * 0.35);
+    fragColor = vec4(col * a, a);
+    return;
+  }
+
   // Solar photosphere eclipse masking when planet orbits behind the Sun
   float eclipse = 1.0;
   if (uIsBehind > 0.5) {
@@ -556,6 +583,7 @@ void main() {
     planetRGB += vec3(1.0, 0.97, 0.90) * spec;
     planetRGB += atmoColor * fresnel * atmoStrength * (0.22 + 0.95 * sunlitLimb);
     planetRGB += atmoColor * (uHover * 0.16 + fresnel * uHover * 0.35);
+    planetRGB += mix(atmoColor, vec3(1.0, 0.97, 0.88), 0.55) * uHitFlash * (0.45 + 1.15 * fresnel);
 
     // Crisp anti-aliased limb alpha
     planetA = smoothstep(0.0, 0.035, pHit.y);
@@ -698,6 +726,8 @@ export class ScultaPlanetRenderer {
       'uIsBehind',
       'uOpacity',
       'uHover',
+      'uHitFlash',
+      'uRingTint',
     ]) {
       this.uniforms[name] = gl.getUniformLocation(prog, name);
     }
@@ -726,6 +756,7 @@ export class ScultaPlanetRenderer {
     shadowR: number,
     isMobile: boolean,
     _backdrop?: BackdropInfo,
+    impacts?: ImpactRing[],
   ) {
     const gl = this.gl;
     if (!gl || !this.prog || !this.ready) return;
@@ -733,6 +764,8 @@ export class ScultaPlanetRenderer {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+
+    if (!items.length && (!impacts || !impacts.length)) return;
 
     gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
@@ -755,7 +788,7 @@ export class ScultaPlanetRenderer {
       const radiusPx = baseRadiusPx * cfg.radiusScale * it.scale * (it.hovered ? 1.13 : 1.0);
       const invTilt = makeInvTiltMat3(cfg.tiltX, cfg.tiltZ);
 
-      // Primary light originates from the glowing Black Hole accretion ring + slight front elevation
+      // Primary light originates from the blazing Sun + subtle front elevation
       const lx = holeCx - it.px;
       const ly = -(holeCy - it.py) + 28.0;
       const lz = 115.0 - it.z1 * 0.42;
@@ -771,8 +804,25 @@ export class ScultaPlanetRenderer {
       gl.uniform1f(this.uniforms.uIsBehind, it.isBehind ? 1.0 : 0.0);
       gl.uniform1f(this.uniforms.uOpacity, it.opacity);
       gl.uniform1f(this.uniforms.uHover, it.hovered ? 1.0 : 0.0);
+      gl.uniform1f(this.uniforms.uHitFlash, it.hitFlash ?? 0.0);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    // Render expanding cosmic impact shockwave rings on top of collisions
+    if (impacts && impacts.length > 0) {
+      gl.uniform1i(this.uniforms.uType, 99);
+      gl.uniform1f(this.uniforms.uQuadScale, 1.05);
+      gl.uniform1f(this.uniforms.uIsBehind, 0.0);
+      gl.uniform1f(this.uniforms.uOpacity, 1.0);
+      for (let i = 0; i < impacts.length; i++) {
+        const imp = impacts[i];
+        gl.uniform2f(this.uniforms.uCenter, imp.x, imp.y);
+        gl.uniform1f(this.uniforms.uRadiusPx, imp.maxRadiusPx);
+        gl.uniform1f(this.uniforms.uHover, imp.progress);
+        gl.uniform3f(this.uniforms.uRingTint, imp.color[0], imp.color[1], imp.color[2]);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
     }
 
     gl.bindVertexArray(null);

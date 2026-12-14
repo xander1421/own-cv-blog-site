@@ -98,6 +98,20 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
   <button
     type="button"
+    class="reset-orbits"
+    id="reset-orbits"
+    aria-label="Reset planets back to solar orbit"
+    title="Reset orbits (R)"
+  >
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+    <span>Reset orbits</span>
+  </button>
+
+  <button
+    type="button"
     class="motion"
     aria-label={pause}
     title={pause}
@@ -207,7 +221,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 </section>
 
 <script>
-  import { ScultaPlanetRenderer, type PlanetRenderItem } from '../scripts/scultaPlanets';
+  import { ScultaPlanetRenderer, type PlanetRenderItem, type ImpactRing } from '../scripts/scultaPlanets';
 
   (() => {
     const hero = document.getElementById('hero') as (HTMLElement & {
@@ -223,7 +237,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     const sky = orbit.querySelector<HTMLElement>('.sky')!;
     const bhCanvas = document.getElementById('bh-canvas') as HTMLCanvasElement | null;
     const planetsCanvas = orbit.querySelector<HTMLCanvasElement>('.planets-gl')!;
-    const CANVAS_BLEED = 84;
+    const resetBtn = document.getElementById('reset-orbits') as HTMLButtonElement | null;
     const tracksSvg = orbit.querySelector<SVGSVGElement>('.tracks')!;
     const tracksGroup = orbit.querySelector<SVGGElement>('.tracks-group')!;
     const trackMaskHole = orbit.querySelector<SVGCircleElement>('.track-mask-hole')!;
@@ -237,33 +251,194 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     const views = Array.from(card.querySelectorAll<HTMLElement>('section'));
     const motionBtn = orbit.querySelector<HTMLButtonElement>('.motion')!;
 
+    // Portal full-viewport WebGL2 planet overlay + planet icon layer + preview card + reset button to body
+    // so icons always sit cleanly above the photoreal WebGL planets AND dragged/smashed planets can fly
+    // and collide freely across the ENTIRE web page.
+    document.body.appendChild(planetsCanvas);
+    const planetLayer = document.createElement('div');
+    planetLayer.className = 'planets-free-layer';
+    document.body.appendChild(planetLayer);
+    planets.forEach((p) => {
+      p.classList.add('is-viewport');
+      planetLayer.appendChild(p);
+    });
+    card.classList.add('card-fixed');
+    document.body.appendChild(card);
+    if (resetBtn) document.body.appendChild(resetBtn);
+
     const sync = (hero.__bhSync ??= {});
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = reducedMotionQuery.matches;
 
-    // Keplerian ring speeds (inner ring orbits slightly faster than outer ring)
     const RING_FACTORS_DESKTOP = [0.69, 0.85, 1.0];
     const RING_FACTORS_MOBILE  = [0.73, 0.87, 1.02];
     const RING_SPEEDS = [0.205, 0.162, 0.132];
-    const BASE_ROLL_RAD = -0.245; // -14.0 deg, locked identically to BlackHoleCanvas shader
+    const BASE_ROLL_RAD = -0.245;
+
+    interface PlanetPhysSpec {
+      mass: number;
+      colMult: number;
+      tint: [number, number, number];
+    }
+
+    const PLANET_PHYS: Record<string, PlanetPhysSpec> = {
+      blackhole: { mass: 1.70, colMult: 0.94, tint: [0.32, 0.92, 0.86] },
+      keyboard:  { mass: 1.35, colMult: 0.96, tint: [0.18, 0.84, 1.00] },
+      spotify:   { mass: 1.15, colMult: 0.95, tint: [0.24, 0.96, 0.66] },
+      youtube:   { mass: 1.00, colMult: 0.96, tint: [1.00, 0.44, 0.30] },
+      memory:    { mass: 0.90, colMult: 0.92, tint: [0.62, 0.95, 1.00] },
+      brick:     { mass: 0.85, colMult: 0.94, tint: [1.00, 0.82, 0.46] },
+    };
+
+    type PlanetMode = 'orbit' | 'grabbed' | 'free' | 'returning';
 
     interface PlanetState {
       el: HTMLButtonElement;
+      icon: string;
       ring: number;
       angle: number;
       basePhase: number;
+      mode: PlanetMode;
+      // Viewport coordinates (used directly when free/grabbed/returning, synced from orbit otherwise)
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      // Orbit-computed target viewport position (used for collisions & magnetic return)
+      orbitX: number;
+      orbitY: number;
+      orbitScale: number;
+      orbitZ1: number;
+      orbitZNorm: number;
+      scale: number;
+      spinOffset: number;
+      extraSpinVel: number;
+      hitFlash: number;
+      returnT: number;
+      returnStartTs: number;
+      returnStartX: number;
+      returnStartY: number;
+      mass: number;
+      colMult: number;
+      tint: [number, number, number];
     }
 
     const planetStates: PlanetState[] = planets.map((el) => {
+      const icon = el.dataset.icon || 'blackhole';
+      const phys = PLANET_PHYS[icon] || PLANET_PHYS.blackhole;
       const phaseDeg = parseFloat(el.dataset.phase || '0');
       const phaseRad = (phaseDeg * Math.PI) / 180;
       return {
         el,
+        icon,
         ring: parseInt(el.dataset.ring || '1', 10),
         angle: phaseRad,
         basePhase: phaseRad,
+        mode: 'orbit',
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        orbitX: 0,
+        orbitY: 0,
+        orbitScale: 1,
+        orbitZ1: 0,
+        orbitZNorm: 0,
+        scale: 1,
+        spinOffset: 0,
+        extraSpinVel: 0,
+        hitFlash: 0,
+        returnT: 0,
+        returnStartTs: 0,
+        returnStartX: 0,
+        returnStartY: 0,
+        mass: phys.mass,
+        colMult: phys.colMult,
+        tint: phys.tint,
       };
     });
+
+    interface ActiveImpact {
+      x: number;
+      y: number;
+      age: number;
+      duration: number;
+      maxRadiusPx: number;
+      color: [number, number, number];
+    }
+    const impacts: ActiveImpact[] = [];
+
+    function spawnImpact(x: number, y: number, strength: number, color: [number, number, number]) {
+      const clamped = Math.max(0.35, Math.min(1.6, strength));
+      impacts.push({
+        x,
+        y,
+        age: 0,
+        duration: 0.34 + clamped * 0.14,
+        maxRadiusPx: 34 + clamped * 52,
+        color,
+      });
+      if (impacts.length > 14) impacts.shift();
+    }
+
+    function detachPlanet(st: PlanetState, mode: 'grabbed' | 'free') {
+      if (st.mode === 'orbit') {
+        st.x = st.orbitX;
+        st.y = st.orbitY;
+        st.scale = Math.max(1.0, st.orbitScale);
+      }
+      st.mode = mode;
+      st.el.classList.add('is-free');
+      st.el.classList.toggle('is-grabbed', mode === 'grabbed');
+      st.el.style.maskImage = 'none';
+      st.el.style.webkitMaskImage = 'none';
+      st.el.style.opacity = '1';
+      st.el.style.filter = 'none';
+      st.el.style.pointerEvents = 'auto';
+      st.el.style.visibility = 'visible';
+      syncResetVisibility();
+    }
+
+    function reattachToOrbit(st: PlanetState) {
+      st.mode = 'orbit';
+      st.vx = 0;
+      st.vy = 0;
+      st.el.classList.remove('is-free', 'is-grabbed');
+      syncResetVisibility();
+    }
+
+    function hasLoosePlanets(): boolean {
+      for (let i = 0; i < planetStates.length; i++) {
+        if (planetStates[i].mode !== 'orbit') return true;
+      }
+      return false;
+    }
+
+    function syncResetVisibility() {
+      if (!resetBtn) return;
+      resetBtn.classList.toggle('visible', hasLoosePlanets());
+    }
+
+    function recallAllPlanets() {
+      closePreview();
+      const now = performance.now();
+      for (let i = 0; i < planetStates.length; i++) {
+        const st = planetStates[i];
+        if (st.mode !== 'orbit') {
+          st.mode = 'returning';
+          st.el.classList.remove('is-grabbed');
+          st.returnT = 0;
+          st.returnStartTs = now;
+          st.returnStartX = st.x;
+          st.returnStartY = st.y;
+          st.vx = 0;
+          st.vy = 0;
+        }
+      }
+      ensureLoop();
+    }
+
+    resetBtn?.addEventListener('click', recallAllPlanets);
 
     let active = -1;
     let hoveredIdx = -1;
@@ -272,6 +447,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     let offscreen = false;
     let rafId = 0;
     let lastTs = 0;
+
     const planetRenderer = new ScultaPlanetRenderer(planetsCanvas, () => {
       measure();
       updateScene(0);
@@ -279,15 +455,15 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     });
 
     // Smooth animation scalars
-    let bhTime = 3.2; // start with rich already-sheared spiral filaments
+    let bhTime = 3.2;
     let orbitSpeedMult = reducedMotion ? 0 : 1;
-    let pauseLift = reducedMotion ? 1 : 0; // 0 = tilted 3D orbit, 1 = lifted constellation when paused
+    let pauseLift = reducedMotion ? 1 : 0;
     let targetTiltX = 0;
     let targetTiltY = 0;
     let tiltX = 0;
     let tiltY = 0;
 
-    // Interactive grab-and-spin state (pointer drag + inertial momentum)
+    // Sky drag-to-spin state (empty hero space)
     let pointerDown = false;
     let dragging = false;
     let dragPointerId = -1;
@@ -296,16 +472,28 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     let dragLastX = 0;
     let dragLastY = 0;
     let dragLastTs = 0;
-    let spinVelocity = 0; // rad/s inertial carry after release
+    let spinVelocity = 0;
     let suppressClickUntil = 0;
 
+    // Individual planet drag-and-smash state (anywhere on the whole page)
+    let planetPtrDownIdx = -1;
+    let grabbedIdx = -1;
+    let planetPtrId = -1;
+    let pDownX = 0;
+    let pDownY = 0;
+    let pOffsetX = 0;
+    let pOffsetY = 0;
+    let pLastX = 0;
+    let pLastY = 0;
+    let pLastTs = 0;
+    let grabVx = 0;
+    let grabVy = 0;
+
     // Measured geometry (CSS px)
+    let vpW = window.innerWidth || 1200;
+    let vpH = window.innerHeight || 800;
     let skyW = 500;
     let skyH = 500;
-    let heroW = 1200;
-    let heroH = 680;
-    let skyOffsetX = 0;
-    let skyOffsetY = 0;
     let cxSky = 250;
     let cySky = 250;
     let cxHero = 960;
@@ -315,19 +503,16 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     let isMobile = false;
 
     function measure() {
+      vpW = Math.max(1, window.innerWidth);
+      vpH = Math.max(1, window.innerHeight);
+      planetRenderer.resize(vpW, vpH);
+
       const heroRect = hero!.getBoundingClientRect();
       const skyRect = sky.getBoundingClientRect();
       skyW = Math.max(1, skyRect.width);
       skyH = Math.max(1, skyRect.height);
-      heroW = Math.max(1, heroRect.width);
-      heroH = Math.max(1, heroRect.height);
-      skyOffsetX = skyRect.left - heroRect.left - CANVAS_BLEED;
-      skyOffsetY = skyRect.top - heroRect.top - CANVAS_BLEED;
-      planetRenderer.resize(skyW + CANVAS_BLEED * 2, skyH + CANVAS_BLEED * 2);
       isMobile = heroRect.width <= 900;
 
-      // Keep the black hole commanding & centered in the right stage on desktop,
-      // and dead-center in the orbital showcase on mobile.
       cxSky = skyW * 0.5;
       cySky = skyH * 0.5;
       cxHero = skyRect.left - heroRect.left + cxSky;
@@ -352,50 +537,253 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     function positionCard() {
       if (active < 0) return;
-      const target = planets[active].getBoundingClientRect();
-      const orbitRect = orbit!.getBoundingClientRect();
+      const st = planetStates[active];
+      const target = st.el.getBoundingClientRect();
       const cardW = card.offsetWidth || 320;
       const cardH = card.offsetHeight || 110;
 
-      const anchorX = target.left + target.width / 2 - orbitRect.left;
-      const minLeft = Math.max(-orbitRect.left + 12, -24);
-      const maxLeft = Math.min(window.innerWidth - orbitRect.left - cardW - 12, orbitRect.width - cardW + 24);
-      const left = Math.max(minLeft, Math.min(anchorX - cardW / 2, maxLeft));
-
-      const spaceBelow = window.innerHeight - target.bottom;
+      const anchorX = target.left + target.width / 2;
+      const left = Math.max(12, Math.min(vpW - cardW - 12, anchorX - cardW / 2));
+      const spaceBelow = vpH - target.bottom;
       const above = spaceBelow < cardH + 22 && target.top > cardH + 24;
-      const top = (above ? target.top - cardH - 12 : target.bottom + 12) - orbitRect.top;
-
+      const top = above ? Math.max(12, target.top - cardH - 12) : Math.min(vpH - cardH - 12, target.bottom + 12);
       card.style.left = `${left}px`;
       card.style.top = `${top}px`;
       card.style.setProperty('--tip', `${Math.max(18, Math.min(cardW - 18, anchorX - left))}px`);
       card.classList.toggle('above', above);
     }
 
+    function stepPhysics(dt: number, sunVpX: number, sunVpY: number, baseRadiusPx: number) {
+      if (dt <= 0) return;
+
+      // Advance impact shockwaves
+      for (let i = impacts.length - 1; i >= 0; i--) {
+        impacts[i].age += dt;
+        if (impacts[i].age >= impacts[i].duration) impacts.splice(i, 1);
+      }
+
+      const sunVisible = sunVpY > -shadowR * 1.2 && sunVpY < vpH + shadowR * 1.2;
+      const sunColR = shadowR * 0.88;
+
+      // Integrate free & returning planets + wall bounces + solar bounce
+      for (let i = 0; i < planetStates.length; i++) {
+        const st = planetStates[i];
+        st.hitFlash = Math.max(0, st.hitFlash - dt * 2.8);
+        st.spinOffset += st.extraSpinVel * dt;
+        st.extraSpinVel *= Math.exp(-dt * 1.15);
+        if (Math.abs(st.extraSpinVel) < 0.01) st.extraSpinVel = 0;
+
+        const r = baseRadiusPx * st.colMult * st.scale;
+
+        if (st.mode === 'free') {
+          st.x += st.vx * dt;
+          st.y += st.vy * dt;
+          // Gentle cosmic inertia damping so planets glide smoothly across the entire page
+          const drag = Math.exp(-dt * 0.22);
+          st.vx *= drag;
+          st.vy *= drag;
+          if (Math.hypot(st.vx, st.vy) < 4) {
+            st.vx *= 0.9;
+            st.vy *= 0.9;
+          }
+
+          // Elastic bounces off all 4 viewport edges (whole visible page arena!)
+          let hitWall = false;
+          let wx = st.x;
+          let wy = st.y;
+          let wallSpeed = 0;
+          if (st.x < r) {
+            wallSpeed = Math.abs(st.vx);
+            st.x = r;
+            st.vx = Math.abs(st.vx) * 0.84;
+            wx = 6;
+            hitWall = true;
+          } else if (st.x > vpW - r) {
+            wallSpeed = Math.abs(st.vx);
+            st.x = vpW - r;
+            st.vx = -Math.abs(st.vx) * 0.84;
+            wx = vpW - 6;
+            hitWall = true;
+          }
+          if (st.y < r) {
+            wallSpeed = Math.max(wallSpeed, Math.abs(st.vy));
+            st.y = r;
+            st.vy = Math.abs(st.vy) * 0.84;
+            wy = 6;
+            hitWall = true;
+          } else if (st.y > vpH - r) {
+            wallSpeed = Math.max(wallSpeed, Math.abs(st.vy));
+            st.y = vpH - r;
+            st.vy = -Math.abs(st.vy) * 0.84;
+            wy = vpH - 6;
+            hitWall = true;
+          }
+          if (hitWall && wallSpeed > 220) {
+            st.hitFlash = Math.min(1, wallSpeed / 750);
+            st.extraSpinVel += (Math.random() > 0.5 ? 1 : -1) * Math.min(6, wallSpeed / 140);
+            spawnImpact(wx, wy, wallSpeed / 650, st.tint);
+          }
+
+          // Fiery solar-corona bounce if flung directly into the Sun
+          if (sunVisible) {
+            const dx = st.x - sunVpX;
+            const dy = st.y - sunVpY;
+            const dist = Math.hypot(dx, dy);
+            const minDist = sunColR + r * 0.86;
+            if (dist < minDist && dist > 0.01) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              st.x = sunVpX + nx * minDist;
+              st.y = sunVpY + ny * minDist;
+              const vn = st.vx * nx + st.vy * ny;
+              if (vn < 0) {
+                const kick = Math.max(220, -vn * 1.06);
+                st.vx += nx * (kick - vn);
+                st.vy += ny * (kick - vn);
+                st.hitFlash = 1.0;
+                st.extraSpinVel += (nx * st.vy - ny * st.vx) * 0.012;
+                spawnImpact(sunVpX + nx * sunColR, sunVpY + ny * sunColR, Math.min(1.5, kick / 420), [1.0, 0.72, 0.24]);
+              }
+            }
+          }
+        } else if (st.mode === 'returning') {
+          st.returnT = Math.min(1, (performance.now() - st.returnStartTs) / 550);
+          const ease = 1 - Math.pow(1 - st.returnT, 3);
+          st.x = st.returnStartX + (st.orbitX - st.returnStartX) * ease;
+          st.y = st.returnStartY + (st.orbitY - st.returnStartY) * ease;
+          st.scale = st.scale + (st.orbitScale - st.scale) * Math.min(1, ease * 1.4);
+          if (st.returnT >= 1) {
+            reattachToOrbit(st);
+          }
+        }
+      }
+
+      // Mass-weighted 2D elastic planet-to-planet billiard collisions (2 solver iterations)
+      for (let iter = 0; iter < 2; iter++) {
+        for (let i = 0; i < planetStates.length; i++) {
+          const a = planetStates[i];
+          if (a.mode === 'returning') continue;
+          const ax = a.mode === 'orbit' ? a.orbitX : a.x;
+          const ay = a.mode === 'orbit' ? a.orbitY : a.y;
+          const ar = baseRadiusPx * a.colMult * (a.mode === 'orbit' ? a.orbitScale : a.scale);
+
+          for (let j = i + 1; j < planetStates.length; j++) {
+            const b = planetStates[j];
+            if (b.mode === 'returning') continue;
+            // Two peaceful orbiting planets stay on their own 3D rings and never knock each other
+            if (a.mode === 'orbit' && b.mode === 'orbit') continue;
+
+            const bx = b.mode === 'orbit' ? b.orbitX : b.x;
+            const by = b.mode === 'orbit' ? b.orbitY : b.y;
+            const br = baseRadiusPx * b.colMult * (b.mode === 'orbit' ? b.orbitScale : b.scale);
+
+            const dx = bx - ax;
+            const dy = by - ay;
+            const dist = Math.hypot(dx, dy);
+            const minDist = (ar + br) * 0.94;
+            if (dist >= minDist || dist < 0.001) continue;
+
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = minDist - dist;
+
+            // Knock still-orbiting targets loose into free-flight physics on impact!
+            if (a.mode === 'orbit') detachPlanet(a, 'free');
+            if (b.mode === 'orbit') detachPlanet(b, 'free');
+
+            const aHeld = a.mode === 'grabbed';
+            const bHeld = b.mode === 'grabbed';
+            const invMa = aHeld ? 0 : 1 / a.mass;
+            const invMb = bHeld ? 0 : 1 / b.mass;
+            const invSum = invMa + invMb;
+            if (invSum <= 0) continue;
+
+            // Positional separation
+            if (!aHeld) {
+              a.x -= nx * overlap * (invMa / invSum);
+              a.y -= ny * overlap * (invMa / invSum);
+            }
+            if (!bHeld) {
+              b.x += nx * overlap * (invMb / invSum);
+              b.y += ny * overlap * (invMb / invSum);
+            }
+
+            const avx = aHeld ? grabVx : a.vx;
+            const avy = aHeld ? grabVy : a.vy;
+            const bvx = bHeld ? grabVx : b.vx;
+            const bvy = bHeld ? grabVy : b.vy;
+
+            const rvx = bvx - avx;
+            const rvy = bvy - avy;
+            const vn = rvx * nx + rvy * ny;
+
+            if (vn < 0) {
+              const restitution = aHeld || bHeld ? 1.05 : 0.90;
+              const jImp = (-(1 + restitution) * vn) / invSum;
+              // Minimum lively pop when gently bumping a stationary planet with a grabbed planet
+              const pop = (aHeld || bHeld) && Math.abs(vn) < 160 ? 180 / invSum : 0;
+              const totalImp = jImp + pop;
+
+              if (!aHeld) {
+                a.vx -= nx * totalImp * invMa;
+                a.vy -= ny * totalImp * invMa;
+              }
+              if (!bHeld) {
+                b.vx += nx * totalImp * invMb;
+                b.vy += ny * totalImp * invMb;
+              }
+
+              // Clamp max launch speed for controllable fun
+              for (const s of [a, b]) {
+                if (s.mode === 'free') {
+                  const sp = Math.hypot(s.vx, s.vy);
+                  if (sp > 2400) {
+                    s.vx = (s.vx / sp) * 2400;
+                    s.vy = (s.vy / sp) * 2400;
+                  }
+                }
+              }
+
+              const hitSpeed = Math.abs(vn) + (pop > 0 ? 140 : 0);
+              if (iter === 0 && hitSpeed > 55) {
+                const strength = Math.min(1.5, hitSpeed / 480);
+                a.hitFlash = Math.min(1, a.hitFlash + strength * 0.85);
+                b.hitFlash = Math.min(1, b.hitFlash + strength * 0.85);
+                const spinKick = (rvx * -ny + rvy * nx) * 0.015;
+                a.extraSpinVel -= spinKick * 1.4;
+                b.extraSpinVel += spinKick * 1.4;
+                const midTint: [number, number, number] = [
+                  (a.tint[0] + b.tint[0]) * 0.5,
+                  (a.tint[1] + b.tint[1]) * 0.5,
+                  (a.tint[2] + b.tint[2]) * 0.5,
+                ];
+                spawnImpact(ax + nx * ar, ay + ny * ar, strength, midTint);
+              }
+            }
+          }
+        }
+      }
+    }
+
     function updateScene(dt: number) {
       const effectivePaused = userPaused || reducedMotion;
       const previewing = active >= 0;
 
-      // Orbit speed eases smoothly to 0 when hovering/previewing or paused
       const targetOrbitSpeed = effectivePaused || previewing ? 0 : 1;
       orbitSpeedMult += (targetOrbitSpeed - orbitSpeedMult) * Math.min(1, dt * 7.5);
 
-      // Pause lifts inclination so all 6 planets stay cleanly reachable
       const targetLift = effectivePaused ? 1 : 0;
       pauseLift += (targetLift - pauseLift) * Math.min(1, dt * 5.2);
 
-      // Smooth damped pointer parallax
       const pTargetX = effectivePaused ? 0 : targetTiltX;
       const pTargetY = effectivePaused ? 0 : targetTiltY;
       tiltX += (pTargetX - tiltX) * Math.min(1, dt * 4.2);
       tiltY += (pTargetY - tiltY) * Math.min(1, dt * 4.2);
 
-      // Black hole keeps smoothly swirling during hover preview, and responds to manual spin
       if (!effectivePaused) {
         bhTime += dt * (previewing ? 0.65 : 1.0);
       }
 
-      // Inertial spin carry after releasing a drag (also works while paused!)
       let spinStep = 0;
       if (!dragging && Math.abs(spinVelocity) > 0.002) {
         spinStep = spinVelocity * dt;
@@ -404,20 +792,23 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         bhTime += spinStep * 0.55;
       }
 
-      // Render WebGL2 black hole with exact synchronized center, shadow radius & camera tilt
-      const bhRendered = Boolean(sync.render);
-      sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY);
+      // Render Hero Sun + distant background Black Hole only when hero is onscreen
+      if (!offscreen) {
+        sync.render?.(bhTime, cxHero, cyHero, shadowR, tiltX, tiltY);
+      }
 
-      // Shared 3D orbital projection matching the black hole's pitch & roll
+      const skyRect = sky.getBoundingClientRect();
+      const sunVpX = skyRect.left + cxSky;
+      const sunVpY = skyRect.top + cySky;
+
       const roll = BASE_ROLL_RAD + tiltX * 0.03;
       const cosRoll = Math.cos(roll);
       const sinRoll = Math.sin(roll);
-      const baseInc = 0.34 + tiltY * 0.08 + pauseLift * 0.40; // ~19.5 deg normal -> ~42 deg paused
+      const baseInc = 0.34 + tiltY * 0.08 + pauseLift * 0.40;
       const sinInc = Math.sin(baseInc);
       const cosInc = Math.cos(baseInc);
       const camD = shadowR * 12.2;
 
-      // Update SVG guide ellipses cleanly in sync
       const ringFactors = isMobile ? RING_FACTORS_MOBILE : RING_FACTORS_DESKTOP;
       const rollDeg = (roll * 180) / Math.PI;
       tracksGroup.setAttribute('transform', `translate(${cxSky.toFixed(1)}, ${cySky.toFixed(1)}) rotate(${rollDeg.toFixed(2)})`);
@@ -429,8 +820,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
       const btnSize = isMobile ? 54 : 66;
       const halfBtn = btnSize * 0.5;
-      const renderItems: PlanetRenderItem[] = [];
+      const baseRadiusPx = isMobile ? 28 : 37;
 
+      // 1. Update orbital positions for every planet (also used as return targets)
       for (let i = 0; i < planetStates.length; i++) {
         const st = planetStates[i];
         st.angle += dt * RING_SPEEDS[st.ring] * orbitSpeedMult;
@@ -440,112 +832,155 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
         const ringR = maxRingR * ringFactors[st.ring];
         const xr = ringR * Math.cos(st.angle);
-        const zr = ringR * Math.sin(st.angle); // +zr = front (near viewer), -zr = back (far)
+        const zr = ringR * Math.sin(st.angle);
 
-        // Pitch around X-axis
         const y1 = zr * sinInc;
         const z1 = zr * cosInc;
 
-        // Roll around Z-axis (identical to accretion disk roll)
         const sx = xr * cosRoll - y1 * sinRoll;
         const sy = xr * sinRoll + y1 * cosRoll;
 
-        // Perspective projection
         const persp = camD / Math.max(camD - z1, shadowR * 4);
         const px = cxSky + sx * persp;
         const py = cySky + sy * persp;
-        const zNorm = z1 / Math.max(ringR, 1); // [-1 .. +1]
+        const zNorm = z1 / Math.max(ringR, 1);
 
         const isExpanded = active === i;
-        const scale = isExpanded ? Math.max(1.12, persp * 1.08) : persp;
-
-        st.el.style.transform = `translate3d(${(px - halfBtn).toFixed(2)}px, ${(py - halfBtn).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-
-        let itemOpacity = 1;
-        let isBehind = false;
-        if (isExpanded) {
-          st.el.style.zIndex = '14';
-          st.el.style.opacity = '1';
-          st.el.style.filter = 'none';
-          st.el.style.maskImage = 'none';
-          st.el.style.webkitMaskImage = 'none';
-          st.el.style.pointerEvents = 'auto';
-        } else if (z1 >= 0 || pauseLift > 0.65) {
-          // Near front sweep — luminous, crisp, unoccluded
-          st.el.style.zIndex = String(8 + Math.round(Math.max(0, zNorm) * 4));
-          st.el.style.opacity = '1';
-          const bright = 0.96 + 0.1 * Math.max(0, zNorm);
-          st.el.style.filter = `brightness(${bright.toFixed(3)})`;
-          st.el.style.maskImage = 'none';
-          st.el.style.webkitMaskImage = 'none';
-          st.el.style.pointerEvents = 'auto';
-        } else {
-          // Far arc behind the black hole — dimmed with true curved event-horizon eclipse masking
-          isBehind = true;
-          const farFactor = Math.max(0, 1 + zNorm); // 1 at limb -> 0 at farthest back
-          st.el.style.zIndex = String(6);
-          const op = 0.62 + 0.36 * farFactor;
-          itemOpacity = op;
-          const bright = 0.72 + 0.24 * farFactor;
-          st.el.style.opacity = op.toFixed(3);
-          st.el.style.filter = `brightness(${bright.toFixed(3)})`;
-
-          // Local coordinate of black hole center inside this button's box for pixel-exact circular occlusion
-          const localCx = cxSky - px + halfBtn;
-          const localCy = cySky - py + halfBtn;
-          const rInner = shadowR * 0.86;
-          const rOuter = shadowR * 0.99;
-          const mask = `radial-gradient(circle at ${localCx.toFixed(1)}px ${localCy.toFixed(1)}px, transparent 0px, transparent ${rInner.toFixed(1)}px, rgba(0,0,0,0.65) ${((rInner + rOuter) * 0.5).toFixed(1)}px, black ${rOuter.toFixed(1)}px)`;
-          st.el.style.maskImage = mask;
-          st.el.style.webkitMaskImage = mask;
-
-          const distFromHole = Math.hypot(px - cxSky, py - cySky);
-          st.el.style.pointerEvents = distFromHole < shadowR * 0.9 ? 'none' : 'auto';
-        }
-
-        renderItems.push({
-          icon: st.el.dataset.icon || 'blackhole',
-          px: px + CANVAS_BLEED,
-          py: py + CANVAS_BLEED,
-          z1,
-          zNorm,
-          scale,
-          spinAngle: bhTime * 1.25 + st.angle * 0.55,
-          hovered: isExpanded || hoveredIdx === i,
-          opacity: itemOpacity,
-          isBehind,
-        });
+        st.orbitX = skyRect.left + px;
+        st.orbitY = skyRect.top + py;
+        st.orbitScale = isExpanded ? Math.max(1.12, persp * 1.08) : persp;
+        st.orbitZ1 = z1;
+        st.orbitZNorm = zNorm;
       }
 
-      planetRenderer.render(
-        renderItems,
-        cxSky + CANVAS_BLEED,
-        cySky + CANVAS_BLEED,
-        shadowR,
-        isMobile,
-        bhCanvas
-          ? {
-              canvas: bhCanvas,
-              heroW,
-              heroH,
-              skyOffsetX,
-              skyOffsetY,
-              dirty: bhRendered,
-            }
-          : undefined,
-      );
+      // 2. Step full-page billiard physics & collisions
+      stepPhysics(dt, sunVpX, sunVpY, baseRadiusPx);
 
-      if (active >= 0 && Math.abs(orbitSpeedMult) > 0.004) {
+      // 3. Apply DOM transforms & build WebGL2 render list in viewport coordinates
+      const renderItems: PlanetRenderItem[] = [];
+
+      for (let i = 0; i < planetStates.length; i++) {
+        const st = planetStates[i];
+        const isExpanded = active === i;
+
+        if (st.mode === 'orbit') {
+          const px = st.orbitX - skyRect.left;
+          const py = st.orbitY - skyRect.top;
+          const scale = st.orbitScale;
+          const z1 = st.orbitZ1;
+          const zNorm = st.orbitZNorm;
+
+          st.el.style.transform = `translate3d(${(st.orbitX - halfBtn).toFixed(2)}px, ${(st.orbitY - halfBtn).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+
+          if (offscreen) {
+            st.el.style.visibility = 'hidden';
+            st.el.style.pointerEvents = 'none';
+            continue;
+          }
+          st.el.style.visibility = 'visible';
+
+          let itemOpacity = 1;
+          let isBehind = false;
+          if (isExpanded) {
+            st.el.style.zIndex = '14';
+            st.el.style.opacity = '1';
+            st.el.style.filter = 'none';
+            st.el.style.maskImage = 'none';
+            st.el.style.webkitMaskImage = 'none';
+            st.el.style.pointerEvents = 'auto';
+          } else if (z1 >= 0 || pauseLift > 0.65) {
+            st.el.style.zIndex = String(8 + Math.round(Math.max(0, zNorm) * 4));
+            st.el.style.opacity = '1';
+            const bright = 0.96 + 0.1 * Math.max(0, zNorm);
+            st.el.style.filter = `brightness(${bright.toFixed(3)})`;
+            st.el.style.maskImage = 'none';
+            st.el.style.webkitMaskImage = 'none';
+            st.el.style.pointerEvents = 'auto';
+          } else {
+            isBehind = true;
+            const farFactor = Math.max(0, 1 + zNorm);
+            st.el.style.zIndex = '6';
+            const op = 0.62 + 0.36 * farFactor;
+            itemOpacity = op;
+            const bright = 0.72 + 0.24 * farFactor;
+            st.el.style.opacity = op.toFixed(3);
+            st.el.style.filter = `brightness(${bright.toFixed(3)})`;
+
+            const localCx = cxSky - px + halfBtn;
+            const localCy = cySky - py + halfBtn;
+            const rInner = shadowR * 0.86;
+            const rOuter = shadowR * 0.99;
+            const mask = `radial-gradient(circle at ${localCx.toFixed(1)}px ${localCy.toFixed(1)}px, transparent 0px, transparent ${rInner.toFixed(1)}px, rgba(0,0,0,0.65) ${((rInner + rOuter) * 0.5).toFixed(1)}px, black ${rOuter.toFixed(1)}px)`;
+            st.el.style.maskImage = mask;
+            st.el.style.webkitMaskImage = mask;
+
+            const distFromHole = Math.hypot(px - cxSky, py - cySky);
+            st.el.style.pointerEvents = distFromHole < shadowR * 0.85 ? 'none' : 'auto';
+          }
+
+          // Only draw orbiting planets when hero is visible on screen
+          if (!offscreen) {
+            renderItems.push({
+              icon: st.icon,
+              px: st.orbitX,
+              py: st.orbitY,
+              z1,
+              zNorm,
+              scale,
+              spinAngle: bhTime * 1.25 + st.angle * 0.55 + st.spinOffset,
+              hovered: isExpanded || hoveredIdx === i,
+              opacity: itemOpacity,
+              isBehind,
+              hitFlash: st.hitFlash,
+            });
+          }
+        } else {
+          // Free, grabbed, or returning planet roaming anywhere across the whole webpage!
+          const scale = st.mode === 'grabbed' ? 1.16 : isExpanded ? 1.12 : st.scale;
+          st.el.style.visibility = 'visible';
+          st.el.style.pointerEvents = 'auto';
+          st.el.style.transform = `translate3d(${(st.x - halfBtn).toFixed(2)}px, ${(st.y - halfBtn).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+          st.el.style.zIndex = st.mode === 'grabbed' ? '120' : '111';
+          st.el.style.opacity = '1';
+          st.el.style.filter = 'none';
+
+          renderItems.push({
+            icon: st.icon,
+            px: st.x,
+            py: st.y,
+            z1: st.mode === 'grabbed' ? 600 : 300 + i,
+            zNorm: 1,
+            scale,
+            spinAngle: bhTime * 1.25 + st.angle * 0.55 + st.spinOffset,
+            hovered: isExpanded || hoveredIdx === i || st.mode === 'grabbed',
+            opacity: 1,
+            isBehind: false,
+            hitFlash: st.hitFlash,
+          });
+        }
+      }
+
+      const impactPayload: ImpactRing[] = impacts.map((imp) => ({
+        x: imp.x,
+        y: imp.y,
+        progress: Math.min(1, imp.age / imp.duration),
+        maxRadiusPx: imp.maxRadiusPx,
+        color: imp.color,
+      }));
+
+      planetRenderer.render(renderItems, sunVpX, sunVpY, shadowR, isMobile, undefined, impactPayload);
+
+      if (active >= 0) {
         positionCard();
       }
     }
 
     function needsTick(): boolean {
+      if (hasLoosePlanets() || impacts.length > 0 || grabbedIdx >= 0) return true;
       if (offscreen) return false;
       if (dragging || Math.abs(spinVelocity) > 0.002) return true;
       const effectivePaused = userPaused || reducedMotion;
       if (!effectivePaused) return true;
-      // Keep easing smoothly until pauseLift & orbitSpeedMult settle, then stop rAF completely (0% GPU)
       return (
         Math.abs(orbitSpeedMult) > 0.003 ||
         Math.abs(pauseLift - 1) > 0.003 ||
@@ -619,6 +1054,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       ensureLoop();
     });
 
+    // Individual planet pointer handlers: click opens card, drag detaches & flings across whole page!
     planets.forEach((node, i) => {
       node.addEventListener('keydown', (e) => {
         const delta = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -628,7 +1064,9 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       });
       node.addEventListener('pointerenter', (e) => {
         hoveredIdx = i;
-        if (!dragging && e.pointerType === 'mouse' && !card.contains(document.activeElement)) preview(i);
+        if (grabbedIdx < 0 && !dragging && planetStates[i].mode === 'orbit' && e.pointerType === 'mouse' && !card.contains(document.activeElement)) {
+          preview(i);
+        }
         ensureLoop();
       });
       node.addEventListener('pointerleave', (e) => {
@@ -637,7 +1075,24 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         ensureLoop();
       });
       node.addEventListener('focus', () => {
-        if (!dragging) preview(i);
+        if (grabbedIdx < 0 && !dragging) preview(i);
+      });
+      node.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.stopPropagation(); // Planet drag takes precedence over sky orbit spin
+        const st = planetStates[i];
+        planetPtrDownIdx = i;
+        grabbedIdx = -1;
+        planetPtrId = e.pointerId;
+        pDownX = pLastX = e.clientX;
+        pDownY = pLastY = e.clientY;
+        const curX = st.mode === 'orbit' ? st.orbitX : st.x;
+        const curY = st.mode === 'orbit' ? st.orbitY : st.y;
+        pOffsetX = curX - e.clientX;
+        pOffsetY = curY - e.clientY;
+        pLastTs = performance.now();
+        grabVx = 0;
+        grabVy = 0;
       });
       node.addEventListener('click', (e) => {
         if (performance.now() < suppressClickUntil) {
@@ -649,7 +1104,66 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       });
     });
 
-    // Grab black hole / orbital field to spin all planets interactively with momentum
+    // Global pointermove / pointerup for dragging & throwing planets ANYWHERE on the page
+    window.addEventListener('pointermove', (e) => {
+      if (planetPtrDownIdx < 0 || e.pointerId !== planetPtrId) return;
+      const st = planetStates[planetPtrDownIdx];
+
+      if (grabbedIdx < 0) {
+        if (Math.hypot(e.clientX - pDownX, e.clientY - pDownY) < 6) return;
+        grabbedIdx = planetPtrDownIdx;
+        closePreview();
+        detachPlanet(st, 'grabbed');
+        document.body.classList.add('planet-grabbing');
+      }
+
+      const now = performance.now();
+      const stepDt = Math.max(0.004, Math.min(0.05, (now - pLastTs) / 1000));
+      const dx = e.clientX - pLastX;
+      const dy = e.clientY - pLastY;
+      pLastX = e.clientX;
+      pLastY = e.clientY;
+      pLastTs = now;
+
+      const r = (isMobile ? 28 : 37) * st.colMult * 1.1;
+      st.x = Math.max(r * 0.5, Math.min(vpW - r * 0.5, e.clientX + pOffsetX));
+      st.y = Math.max(r * 0.5, Math.min(vpH - r * 0.5, e.clientY + pOffsetY));
+
+      const instVx = Math.max(-2400, Math.min(2400, dx / stepDt));
+      const instVy = Math.max(-2400, Math.min(2400, dy / stepDt));
+      grabVx = grabVx * 0.45 + instVx * 0.55;
+      grabVy = grabVy * 0.45 + instVy * 0.55;
+      st.vx = grabVx;
+      st.vy = grabVy;
+      ensureLoop();
+    });
+
+    function endPlanetDrag(e: PointerEvent) {
+      if (planetPtrDownIdx < 0 || e.pointerId !== planetPtrId) return;
+      const wasGrabbed = grabbedIdx >= 0;
+      const idx = planetPtrDownIdx;
+      planetPtrDownIdx = -1;
+      grabbedIdx = -1;
+      planetPtrId = -1;
+      document.body.classList.remove('planet-grabbing');
+
+      if (wasGrabbed) {
+        const st = planetStates[idx];
+        st.mode = 'free';
+        st.el.classList.remove('is-grabbed');
+        const stale = performance.now() - pLastTs > 90;
+        st.vx = stale ? 0 : grabVx;
+        st.vy = stale ? 0 : grabVy;
+        st.extraSpinVel += (st.vx * 0.006);
+        suppressClickUntil = performance.now() + 200;
+        ensureLoop();
+      }
+    }
+
+    window.addEventListener('pointerup', endPlanetDrag);
+    window.addEventListener('pointercancel', endPlanetDrag);
+
+    // Grab empty solar-system sky to spin all orbiting planets interactively with momentum
     function applyManualSpin(dAngle: number) {
       for (let i = 0; i < planetStates.length; i++) {
         const st = planetStates[i];
@@ -661,7 +1175,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     sky.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target instanceof Element && (card.contains(e.target) || e.target.closest('.motion'))) return;
+      if (e.target instanceof Element && (card.contains(e.target) || e.target.closest('.motion') || e.target.closest('.planet'))) return;
       pointerDown = true;
       dragging = false;
       dragPointerId = e.pointerId;
@@ -692,7 +1206,6 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       dragLastY = e.clientY;
       dragLastTs = now;
 
-      // Dragging right spins front planets right (-angle); vertical drag subtly tilts pitch
       const radiusScale = Math.max(95, maxRingR * 0.58);
       const dAngle = -dx / radiusScale;
       applyManualSpin(dAngle);
@@ -746,7 +1259,7 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
 
     orbit.addEventListener('focusout', (e) => {
       const next = e.relatedTarget as Node | null;
-      if (!orbit.contains(next) || next === motionBtn) closePreview();
+      if ((!orbit.contains(next) && !planetLayer.contains(next) && !card.contains(next)) || next === motionBtn) closePreview();
     });
 
     document.addEventListener('pointerdown', (e) => {
@@ -764,10 +1277,15 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
       if (e.key === 'Escape' && active >= 0) {
         if (card.contains(document.activeElement)) planets[active].focus({ preventScroll: true });
         closePreview();
+      } else if (
+        (e.key === 'r' || e.key === 'R') &&
+        hasLoosePlanets() &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+      ) {
+        recallAllPlanets();
       }
     });
 
-    // Subtle pointer parallax across the hero
     hero.addEventListener(
       'pointermove',
       (e) => {
@@ -782,6 +1300,24 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     hero.addEventListener('pointerleave', () => {
       targetTiltX = 0;
       targetTiltY = 0;
+    });
+
+    // Keep orbiting planets & viewport canvas locked smoothly during scroll
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!offscreen || hasLoosePlanets()) {
+          updateScene(0);
+          ensureLoop();
+        }
+      },
+      { passive: true },
+    );
+
+    window.addEventListener('resize', () => {
+      measure();
+      updateScene(0);
+      if (active >= 0) positionCard();
     });
 
     reducedMotionQuery.addEventListener('change', (e) => {
@@ -809,15 +1345,17 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
         offscreen = !entry.isIntersecting;
         if (!offscreen) {
           ensureLoop();
-        } else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
+        } else if (!hasLoosePlanets() && !impacts.length) {
+          updateScene(0); // clear fixed canvas cleanly when scrolled below hero with no free planets
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
         }
       },
       { threshold: 0.01 },
     ).observe(hero);
 
-    // Boot & sync with BlackHoleCanvas regardless of script execution order
     const start = () => {
       measure();
       updateScene(0);
@@ -874,15 +1412,29 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
   }
 
   .planets-gl {
-    position: absolute;
-    inset: -84px;
-    width: calc(100% + 168px);
-    height: calc(100% + 168px);
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
     pointer-events: none;
-    z-index: 3;
+    z-index: 108;
   }
 
-  /* Accessible floating icon anchor sitting cleanly over each live 3D Sculta WebGL2 glass planet */
+  :global(.planets-free-layer) {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 109;
+    overflow: visible;
+  }
+
+  :global(body.planet-grabbing) {
+    cursor: grabbing !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Accessible floating icon anchor sitting cleanly over each live photoreal WebGL2 planet */
   .planet {
     --glass-glow: rgba(114, 190, 192, 0.42);
     position: absolute;
@@ -893,7 +1445,60 @@ const orbitConfig: Record<string, { ring: number; phase: number; accent: 'teal' 
     padding: 0;
     border-radius: 50%;
     overflow: visible;
+    cursor: grab;
+    touch-action: none;
     will-change: transform, opacity;
+  }
+
+  .planet.is-viewport,
+  .planet.is-free {
+    position: fixed;
+    pointer-events: auto;
+  }
+
+  .planet.is-grabbed {
+    cursor: grabbing;
+  }
+
+  .reset-orbits {
+    position: fixed;
+    left: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 112;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--color-text);
+    background: rgba(16, 18, 24, 0.86);
+    border: 1px solid rgba(114, 190, 192, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .reset-orbits.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .reset-orbits:hover {
+    border-color: var(--color-primary);
+    background: rgba(24, 28, 36, 0.94);
+    color: var(--color-primary);
+  }
+
+  .views.card-fixed {
+    position: fixed;
+    z-index: 114;
   }
 
   .planet[data-icon="blackhole"] { --glass-glow: rgba(45, 212, 191, 0.52); }
