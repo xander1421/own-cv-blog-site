@@ -1,0 +1,260 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+
+const title = 'Sponsor & Partner Opportunities';
+const description =
+  'Sponsor alexpruteanu.cloud: reach DevOps engineers, Kubernetes & AWS architects, Rust systems developers, and AI agent benchmark builders.';
+---
+
+<BaseLayout title={title} description={description} ads={false}>
+  <article class="sponsor-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Sponsor' }]} />
+
+    <header class="sponsor-hero">
+      <p class="sponsor-kicker">Direct Sponsorships · Zero Trackers</p>
+      <h1>Sponsor Engineering &amp; AI Benchmark Content</h1>
+      <p class="sponsor-lead">
+        Reach hands-on DevOps engineers, SREs, Rust/Go systems builders, and AI agent developers across technical deep-dives,
+        the live <a href="/benchmarks">AI Agent Arcade Benchmark</a>, and pure-Rust WebGL2/QUIC multiplayer demos.
+      </p>
+      <div class="sponsor-actions">
+        <a class="btn-primary" href="mailto:alexpruteanu@hotmail.com?subject=Sponsorship%20Inquiry%20-%20alexpruteanu.cloud">
+          Email to Sponsor ↗
+        </a>
+        <a class="btn-secondary" href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener noreferrer">
+          Book 15-min Intro Call ↗
+        </a>
+      </div>
+    </header>
+
+    <section class="sponsor-grid" aria-label="Sponsorship placements">
+      <div class="slot-card">
+        <span class="slot-tag">Placement 01</span>
+        <h2>AI Agent Benchmark Sponsor</h2>
+        <p>
+          Exclusive top/bottom native sponsor card on <a href="/benchmarks">/benchmarks</a> and benchmark articles — ideal for
+          AI inference APIs, GPU clouds, model labs, agent eval tools, and developer tooling.
+        </p>
+        <ul>
+          <li>Native dark-UI card (never blocked by ad blockers)</li>
+          <li>Zero third-party tracking scripts</li>
+          <li>Direct link + 1-line technical pitch</li>
+        </ul>
+      </div>
+
+      <div class="slot-card">
+        <span class="slot-tag">Placement 02</span>
+        <h2>DevOps &amp; Rust Blog Sponsor</h2>
+        <p>
+          Contextual native placement across 23+ deep-dive engineering articles covering AWS/EKS cost reduction, Kubernetes,
+          Terraform, Signal Protocol cryptography, and 100k-player Rust QUIC servers.
+        </p>
+        <ul>
+          <li>Targeted by article tags (Cloud, K8s, Rust, Security)</li>
+          <li>Clean post-article card with <code>rel="sponsored"</code></li>
+          <li>Monthly or quarterly flat-rate booking</li>
+        </ul>
+      </div>
+
+      <div class="slot-card">
+        <span class="slot-tag">Placement 03</span>
+        <h2>100k Multiplayer &amp; Hardware Partner</h2>
+        <p>
+          Partner on <a href="/classic">Classic 3D Arcade</a>, <a href="/tetris">Tetris 100k</a>, and Kayber typing events —
+          ideal for mechanical keyboard brands, bare-metal cloud hosts, and low-latency networking products.
+        </p>
+        <ul>
+          <li>Custom event branding or hardware gear link</li>
+          <li>Transparent partner disclosure</li>
+          <li>Honest hands-on technical benchmark write-ups</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sponsor-fit">
+      <h2>Good Fit Categories</h2>
+      <div class="fit-pills">
+        <span>Cloud &amp; Bare-Metal Hosting</span>
+        <span>Kubernetes &amp; FinOps Tools</span>
+        <span>AI Model &amp; Eval Platforms</span>
+        <span>Observability &amp; Security</span>
+        <span>Rust / Systems DevTools</span>
+        <span>Mechanical Keyboards &amp; Desk Gear</span>
+      </div>
+      <p class="sponsor-note">
+        Every sponsorship is clearly labeled. Editorial integrity and benchmark scores are strictly independent and non-negotiable.
+        See <a href="/privacy">Privacy &amp; Disclosures</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .sponsor-page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0.5rem 0 3.5rem;
+  }
+
+  .sponsor-hero {
+    margin: 1.25rem 0 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sponsor-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    margin-bottom: 0.6rem;
+  }
+
+  .sponsor-hero h1 {
+    font-size: clamp(1.95rem, 4vw, 2.75rem);
+    line-height: 1.12;
+    margin-bottom: 0.85rem;
+  }
+
+  .sponsor-lead {
+    font-size: 1.04rem;
+    color: var(--color-text-secondary);
+    max-width: 66ch;
+    line-height: 1.65;
+    margin-bottom: 1.5rem;
+  }
+
+  .sponsor-lead a,
+  .slot-card a,
+  .sponsor-note a {
+    color: var(--color-primary);
+    text-underline-offset: 3px;
+  }
+
+  .sponsor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.72rem 1.25rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-coral);
+    color: var(--color-primary-ink);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+
+  .btn-secondary {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .sponsor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+    gap: 1.2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .slot-card {
+    padding: 1.4rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .slot-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffb68b;
+  }
+
+  .slot-card h2 {
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+
+  .slot-card p {
+    font-size: 0.92rem;
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+  }
+
+  .slot-card ul {
+    margin-top: 0.25rem;
+    padding-left: 1.15rem;
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+    line-height: 1.65;
+  }
+
+  .slot-card code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--color-text);
+  }
+
+  .sponsor-fit {
+    padding: 1.5rem;
+    border-radius: 12px;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+  }
+
+  .sponsor-fit h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .fit-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+  }
+
+  .fit-pills span {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    padding: 0.34rem 0.65rem;
+    border-radius: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+  }
+
+  .sponsor-note {
+    font-size: 0.85rem;
+    color: var(--color-text-dim);
+    line-height: 1.6;
+  }
+</style>

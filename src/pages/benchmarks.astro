@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import MonetizeSlot from '../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../data/monetization';
 import baselines from '../data/benchmark-baselines.json';
 import llmResults from '../data/llm-benchmark-results.json';
 
@@ -525,6 +527,12 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
         </div>
       </div>
     </section>
+
+    <MonetizeSlot
+      adSlot={ADSENSE_SLOTS.benchmarksBottom}
+      offers={[ACTIVE_PARTNERS[2], ACTIVE_PARTNERS[0]]}
+      label="Benchmark sponsorship and partner gear"
+    />
   </article>
 
   <script type="module" is:inline>

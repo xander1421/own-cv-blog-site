@@ -3,6 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Comments from '../../components/Comments.astro';
 import ChatterThemePreview from '../../components/ChatterThemePreview.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ADSENSE_SLOTS, pickBlogPartners } from '../../data/monetization';
 import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 
@@ -161,6 +163,12 @@ const faqSchema = faqs && faqs.length > 0 ? {
     <div class="post-content">
       <Content />
     </div>
+
+    <MonetizeSlot
+      adSlot={ADSENSE_SLOTS.blogBottom}
+      offers={pickBlogPartners(tags || [])}
+      label="Partner tools and support"
+    />
 
     <!-- Comments Section -->
     <Comments />

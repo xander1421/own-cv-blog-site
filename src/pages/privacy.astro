@@ -1,0 +1,179 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+
+const title = 'Privacy Policy & Ad Disclosures';
+const description =
+  'Privacy policy, Google AdSense cookie disclosures, GDPR opt-out controls, local storage usage, and affiliate partner disclosures for alexpruteanu.cloud.';
+---
+
+<BaseLayout title={title} description={description} ads={false}>
+  <article class="legal-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Privacy Policy' }]} />
+
+    <header class="legal-header">
+      <p class="legal-kicker">Legal · GDPR · AdSense Disclosure</p>
+      <h1>Privacy Policy &amp; Disclosures</h1>
+      <p class="legal-updated">Effective date: December 2026 · Publisher ID: <code>ca-pub-9277515697591580</code></p>
+    </header>
+
+    <section>
+      <h2>1. Who Operates This Site</h2>
+      <p>
+        <strong>alexpruteanu.cloud</strong> is operated by Alexandru Pruteanu (DevOps &amp; Cloud Consultant / Systems Engineer).
+        For privacy inquiries, data access, or deletion requests under GDPR, contact
+        <a href="mailto:alexpruteanu@hotmail.com">alexpruteanu@hotmail.com</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Advertising &amp; Google AdSense Cookies</h2>
+      <p>
+        This site uses <strong>Google AdSense</strong> (publisher <code>pub-9277515697591580</code>) to help fund technical writing,
+        open-source tools, and the pure-Rust WebGL2 arcade &amp; AI benchmark infrastructure.
+      </p>
+      <ul>
+        <li>
+          Third-party vendors, including Google, use cookies to serve ads based on a user&rsquo;s prior visits to this website or other websites.
+        </li>
+        <li>
+          Google&rsquo;s use of advertising cookies enables it and its partners to serve ads based on your visit to this site and/or other sites on the Internet.
+        </li>
+        <li>
+          You may opt out of personalized advertising at any time via
+          <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>.
+        </li>
+        <li>
+          You can also opt out of third-party vendor cookies for personalized advertising at
+          <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>
+          (US) or
+          <a href="https://www.youronlinechoices.eu/" target="_blank" rel="noopener noreferrer">youronlinechoices.eu</a>
+          (EU/EEA).
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. EEA, UK &amp; Swiss Visitors (GDPR Consent)</h2>
+      <p>
+        Visitors in the European Economic Area (EEA), the United Kingdom, and Switzerland can manage or withdraw consent for
+        advertising cookies through the consent banner provided by our Google-certified Consent Management Platform (CMP) when ads are active.
+        Declining personalized cookies falls back to non-personalized or limited ad serving.
+      </p>
+    </section>
+
+    <section>
+      <h2>4. Affiliate &amp; Partner Disclosures</h2>
+      <p>
+        Some outbound links to hardware, developer tools, or cloud providers (such as Keychron mechanical keyboards on Kayber and project cards)
+        are marked with <code>rel="sponsored"</code>. If you purchase through a partner link, I may earn a commission at no extra cost to you.
+        Editorial opinions, benchmark scores, and technical recommendations are never sold or altered by sponsors.
+      </p>
+    </section>
+
+    <section>
+      <h2>5. Browser Storage, Games &amp; Infrastructure Logs</h2>
+      <ul>
+        <li>
+          <strong>Local Storage:</strong> Used strictly on your device for your language preference (<code>pref-lang</code>),
+          arcade settings, and local vault/score state. This data is not sold to third parties.
+        </li>
+        <li>
+          <strong>Arcade Leaderboards &amp; Benchmarks:</strong> Submitted player handles, game scores, and benchmark run metadata are stored
+          to display public leaderboards on <a href="/benchmarks">/benchmarks</a> and arcade routes.
+        </li>
+        <li>
+          <strong>Edge Hosting:</strong> Static pages and API routes are served via Cloudflare. Standard transient network logs
+          (IP address, user-agent, request path) may be processed for DDoS protection, caching, and abuse prevention.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>6. External Links &amp; Bookings</h2>
+      <p>
+        Booking links redirect to <a href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener noreferrer">Cal.eu</a>
+        (EU-hosted scheduling). Any information submitted there is governed by Cal.eu&rsquo;s privacy policy.
+      </p>
+    </section>
+
+    <section>
+      <h2>7. Your Rights</h2>
+      <p>
+        Under GDPR and applicable privacy laws, you may request access to, correction of, or deletion of any personal data
+        associated with leaderboard accounts or correspondence by emailing
+        <a href="mailto:alexpruteanu@hotmail.com">alexpruteanu@hotmail.com</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .legal-page {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0.5rem 0 3rem;
+  }
+
+  .legal-header {
+    margin: 1.25rem 0 2.25rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .legal-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    margin-bottom: 0.6rem;
+  }
+
+  .legal-header h1 {
+    font-size: clamp(1.9rem, 3.6vw, 2.5rem);
+    line-height: 1.15;
+    margin-bottom: 0.65rem;
+  }
+
+  .legal-updated {
+    font-size: 0.88rem;
+    color: var(--color-text-dim);
+  }
+
+  .legal-page section {
+    margin-bottom: 2rem;
+  }
+
+  .legal-page h2 {
+    font-size: 1.22rem;
+    color: var(--color-text);
+    margin-bottom: 0.65rem;
+  }
+
+  .legal-page p,
+  .legal-page li {
+    color: var(--color-text-secondary);
+    line-height: 1.72;
+    margin-bottom: 0.65rem;
+  }
+
+  .legal-page ul {
+    padding-left: 1.35rem;
+  }
+
+  .legal-page a {
+    color: var(--color-primary);
+    text-underline-offset: 3px;
+  }
+
+  .legal-page code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 0.12rem 0.35rem;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+</style>

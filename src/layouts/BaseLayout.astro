@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import { SERVICES } from '../data/services';
+import { ADSENSE_CLIENT } from '../data/monetization';
 import Analytics from '@vercel/analytics/astro';
 import '../styles/chatter-editorial.css';
 import { getLangFromUrl, useTranslations, getAlternates, getLocalizedPath, ogLocale, languages, stripLangPrefix } from '../i18n/ui';
@@ -22,6 +23,7 @@ export interface Props {
   localized?: boolean;
   quiet?: boolean;
   appMode?: boolean;
+  ads?: boolean;
 }
 
 const {
@@ -35,7 +37,8 @@ const {
   author = "Alexandru Pruteanu",
   localized = false,
   quiet = false,
-  appMode = false
+  appMode = false,
+  ads = true
 } = Astro.props;
 
 // hreflang alternates for localized pages; the switcher targets the current page
@@ -119,7 +122,14 @@ const keywords = [
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="google-adsense-account" content="ca-pub-9277515697591580" />
+    <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+    {ads && (
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+        crossorigin="anonymous"
+      ></script>
+    )}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary Meta Tags -->
@@ -335,7 +345,13 @@ const keywords = [
           </svg>
         </a>
       </div>
-      <p>&copy; {currentYear} Alexandru Pruteanu | {t('footer.role')}</p>
+      <p class="footer-meta">
+        &copy; {currentYear} Alexandru Pruteanu | {t('footer.role')}
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/sponsor">Sponsor</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/privacy">Privacy</a>
+      </p>
     </footer>
 
     <!-- Back to Top (site-wide) -->
@@ -1042,6 +1058,23 @@ const keywords = [
     font-family: var(--font-mono);
     font-size: 0.72rem;
     letter-spacing: 0.06em;
+  }
+
+  .footer-meta a {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color 0.18s ease;
+  }
+
+  .footer-meta a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .footer-sep {
+    margin: 0 0.45rem;
+    opacity: 0.45;
   }
 
   /* Back to Top — tactile charcoal keycap */
