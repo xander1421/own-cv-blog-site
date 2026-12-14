@@ -89,12 +89,100 @@ export const MEGA_SKINS = [
     name: 'Event Horizon Singularity',
     rarity: 'Mythic',
     maxSupply: 100,
+    source: 'chest',
     tagline: 'Absorptive void core haloed by gold-to-teal relativistic photon fire.',
     palette: ['#06070a', '#10131a', '#ffaa5c', '#72bec0', '#fff4de'],
     accent: '#ffaa5c',
     secondary: '#72bec0',
   },
+  {
+    id: 9,
+    slug: 'crystal-glass',
+    name: 'Crystal Glass',
+    rarity: 'Exclusive',
+    maxSupply: 0,
+    source: 'achievements',
+    unlockHint: 'Unlock your first 3 achievements to earn for free across all 5 games.',
+    tagline: 'True refractive clear crystal glass with chromatic dispersion & icy Fresnel edges.',
+    palette: ['#0b131b', '#182838', '#e0f2fe', '#7dd3fc', '#ffffff'],
+    accent: '#bae6fd',
+    secondary: '#f0f9ff',
+  },
+  {
+    id: 10,
+    slug: 'genesis-patron',
+    name: 'Genesis Patron',
+    rarity: 'One-of-One',
+    maxSupply: 1,
+    source: 'first_subscription',
+    unlockHint: 'Exclusive 1-of-1 minted only to the first person ever to buy a Kayber Pro subscription.',
+    tagline: 'One-of-one liquid imperial platinum crowned with living solar-gold filigree.',
+    palette: ['#101116', '#232530', '#fde047', '#f8fafc', '#ffffff'],
+    accent: '#fde047',
+    secondary: '#f8fafc',
+  },
+  {
+    id: 11,
+    slug: 'eternal-founder',
+    name: 'Eternal Founder',
+    rarity: 'Founder',
+    maxSupply: 0,
+    source: 'lifetime_license',
+    unlockHint: 'Minted exclusively for every Lifetime Supporter license holder.',
+    tagline: 'Forged astral titanium enclosing a deep-space sapphire-gold starlight core.',
+    palette: ['#090b16', '#151a33', '#60a5fa', '#fbbf24', '#f8fafc'],
+    accent: '#60a5fa',
+    secondary: '#fbbf24',
+  },
 ];
+
+export const ACHIEVEMENTS = [
+  {
+    id: 'first_run',
+    name: 'First Blood',
+    description: 'Complete your first game in Tetris 3D, Racing 3D, Snake 3D, Bowling 3D, or Kayber 3D.',
+    rewardPoints: 50,
+    icon: '⚡',
+  },
+  {
+    id: 'arcade_10k',
+    name: '10K High Roller',
+    description: 'Score 10,000+ in a single Tetris 3D, Racing 3D, or Snake 3D run.',
+    rewardPoints: 100,
+    icon: '🏆',
+  },
+  {
+    id: 'bowling_pro',
+    name: 'Alley Striker',
+    description: 'Score 150+ or bowl 3+ strikes in a full 10-frame Bowling 3D game.',
+    rewardPoints: 100,
+    icon: '🎳',
+  },
+  {
+    id: 'kayber_60',
+    name: 'Velocity Typist',
+    description: 'Finish a Kayber 3D typing lesson at 60+ WPM with 92%+ accuracy.',
+    rewardPoints: 100,
+    icon: '⌨',
+  },
+  {
+    id: 'multi_3',
+    name: 'Triple Threat',
+    description: 'Finish runs across 3 different games on the site.',
+    rewardPoints: 120,
+    icon: '🎮',
+  },
+  {
+    id: 'chest_3',
+    name: 'Vault Breaker',
+    description: 'Open 3 Mega Skin chests in the Vault.',
+    rewardPoints: 150,
+    icon: '⬡',
+  },
+];
+
+export const GLASS_UNLOCK_THRESHOLD = 3;
+const ACHIEVEMENT_BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 
 export const SKIN_BY_SLUG = new Map(MEGA_SKINS.map((s) => [s.slug, s]));
 export const SKIN_BY_ID = new Map(MEGA_SKINS.map((s) => [s.id, s]));
@@ -162,6 +250,11 @@ function loadGuestStore() {
         equippedSkin: typeof parsed.equippedSkin === 'string' ? parsed.equippedSkin : 'default',
         chestsOpened: Math.max(0, Math.floor(Number(parsed.chestsOpened) || 0)),
         awardedIds: Array.isArray(parsed.awardedIds) ? parsed.awardedIds.slice(-120) : [],
+        gamesPlayed: Array.isArray(parsed.gamesPlayed) ? parsed.gamesPlayed : [],
+        unlockedAchievements:
+          parsed.unlockedAchievements && typeof parsed.unlockedAchievements === 'object'
+            ? parsed.unlockedAchievements
+            : {},
         nfts: Array.isArray(parsed.nfts) ? parsed.nfts : [],
       };
     }
@@ -172,6 +265,8 @@ function loadGuestStore() {
     equippedSkin: 'default',
     chestsOpened: 0,
     awardedIds: [],
+    gamesPlayed: [],
+    unlockedAchievements: {},
     nfts: [],
   };
 }
@@ -254,7 +349,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
-function buildGuestState(serverSkins) {
+function buildGuestState(serverSkins, extra = {}) {
   const g = loadGuestStore();
   const skins = Array.isArray(serverSkins) && serverSkins.length
     ? serverSkins
@@ -267,6 +362,10 @@ function buildGuestState(serverSkins) {
     equippedSkin: g.equippedSkin || 'default',
     equippedSkinId: SKIN_BY_SLUG.get(g.equippedSkin)?.id || 0,
     chestsOpened: g.chestsOpened,
+    unlockedAchievements: g.unlockedAchievements || {},
+    achievementsCatalog: ACHIEVEMENTS,
+    glassThreshold: GLASS_UNLOCK_THRESHOLD,
+    genesisPatronHolder: extra.genesisPatronHolder ?? currentState?.genesisPatronHolder ?? null,
     nfts: g.nfts,
     skins,
     chests: CHEST_TIERS,
@@ -288,19 +387,31 @@ export async function initVault() {
     try {
       const { ok, data } = await apiPost('vault/state', {});
       if (ok && data?.account?.uid) {
-        // Merge any saved guest points seamlessly on first sign-in!
+        // Merge any saved guest points & achievements seamlessly on first sign-in!
         const g = loadGuestStore();
-        if (g.points > 0 && !data.guestMerged) {
-          const merged = await apiPost('vault/merge-guest', { guestPoints: g.points });
-          if (merged.ok && merged.data?.merged > 0) {
+        const guestAchIds = Object.keys(g.unlockedAchievements || {});
+        if ((g.points > 0 || guestAchIds.length > 0) && !data.guestMerged) {
+          const merged = await apiPost('vault/merge-guest', {
+            guestPoints: g.points,
+            guestAchievements: guestAchIds,
+          });
+          if (merged.ok && (merged.data?.merged > 0 || merged.data?.rewardNft)) {
             data.points = merged.data.points;
             data.lifetimePoints = merged.data.lifetimePoints;
             data.guestMerged = true;
+            if (merged.data.rewardNft) {
+              data.nfts = [merged.data.rewardNft, ...(data.nfts || [])];
+            }
+            for (const a of merged.data.unlockedNow || []) {
+              data.unlockedAchievements = { ...(data.unlockedAchievements || {}), [a.id]: a.unlocked_at };
+            }
             g.points = 0;
             saveGuestStore(g);
             showVaultToast({
-              title: `+${merged.data.merged.toLocaleString()} guest pts synced to account!`,
-              sub: 'Ready to mint Post-Quantum ML-DSA-65 NFTs',
+              title: merged.data.rewardNft
+                ? '✦ Crystal Glass PQ NFT Minted!'
+                : `+${merged.data.merged.toLocaleString()} guest pts synced to account!`,
+              sub: 'Synced to your Kayber account',
               points: data.points,
             });
           }
@@ -314,6 +425,10 @@ export async function initVault() {
           equippedSkinId: data.equippedSkinId || 0,
           chestsOpened: data.chestsOpened || 0,
           guestMerged: Boolean(data.guestMerged),
+          unlockedAchievements: data.unlockedAchievements || {},
+          achievementsCatalog: Array.isArray(data.achievementsCatalog) ? data.achievementsCatalog : ACHIEVEMENTS,
+          glassThreshold: data.glassThreshold || GLASS_UNLOCK_THRESHOLD,
+          genesisPatronHolder: data.genesisPatronHolder || null,
           nfts: Array.isArray(data.nfts) ? data.nfts : [],
           skins: Array.isArray(data.skins) ? data.skins : MEGA_SKINS.map((s) => ({ ...s, minted: 0 })),
           chests: Array.isArray(data.chests) ? data.chests : CHEST_TIERS,
@@ -323,16 +438,63 @@ export async function initVault() {
         return currentState;
       }
       // Signed out on official origin — use live global minted counts + guest local vault
-      currentState = buildGuestState(data?.skins);
+      currentState = buildGuestState(data?.skins, { genesisPatronHolder: data?.genesisPatronHolder });
       emit();
       return currentState;
     } catch {}
   }
 
-  // Local dev / preview fallback
-  currentState = buildGuestState(null);
+  // Local dev / preview fallback — still try fetching live public catalog for genesis holder status
+  try {
+    const cat = await fetch('https://www.alexpruteanu.cloud/kayber/api/vault/catalog').then((r) =>
+      r.ok ? r.json() : null,
+    );
+    currentState = buildGuestState(cat?.skins, { genesisPatronHolder: cat?.genesisPatronHolder });
+  } catch {
+    currentState = buildGuestState(null);
+  }
   emit();
   return currentState;
+}
+
+function grantGuestAchievements(g, candidates) {
+  const unlockedNow = [];
+  let bonus = 0;
+  for (const id of candidates) {
+    const spec = ACHIEVEMENT_BY_ID.get(id);
+    if (!spec || g.unlockedAchievements[id]) continue;
+    g.unlockedAchievements[id] = Date.now();
+    g.points += spec.rewardPoints;
+    g.lifetimePoints += spec.rewardPoints;
+    bonus += spec.rewardPoints;
+    unlockedNow.push(spec);
+  }
+  let rewardNft = null;
+  if (
+    Object.keys(g.unlockedAchievements).length >= GLASS_UNLOCK_THRESHOLD &&
+    !g.nfts.some((n) => n.skin_slug === 'crystal-glass')
+  ) {
+    const skin = SKIN_BY_SLUG.get('crystal-glass');
+    rewardNft = {
+      token_id: `LOCAL-GLASS-${Date.now().toString(16).slice(-4)}`,
+      skin_slug: 'crystal-glass',
+      skin_id: skin.id,
+      edition: 1,
+      max_supply: 0,
+      rarity: skin.rarity,
+      chest_tier: 'First 3 Achievements Reward',
+      owner_handle: 'Guest (Local Browser)',
+      minted_at: Date.now(),
+      localGuest: true,
+      payload_sha256: '',
+      signature_b64: '',
+      pq_sig_b64: '',
+      claimed_wallet: '',
+      metadata: { name: 'Crystal Glass (First 3 Achievements)', description: skin.tagline },
+    };
+    g.nfts.unshift(rewardNft);
+  }
+  return { unlockedNow, bonus, rewardNft };
 }
 
 export async function awardPoints({ game, runId, score, metric, label = '' }) {
@@ -344,15 +506,28 @@ export async function awardPoints({ game, runId, score, metric, label = '' }) {
     try {
       const { ok, data } = await apiPost('vault/award', { game, runId, score, metric });
       if (ok && data?.ok) {
+        const nextAch = { ...(currentState.unlockedAchievements || {}) };
+        for (const a of data.unlockedNow || []) nextAch[a.id] = a.unlocked_at;
+        const nextNfts = data.rewardNft ? [data.rewardNft, ...(currentState.nfts || [])] : currentState.nfts;
         currentState = {
           ...currentState,
           points: data.points ?? currentState.points,
           lifetimePoints: data.lifetimePoints ?? currentState.lifetimePoints,
+          unlockedAchievements: nextAch,
+          nfts: nextNfts,
         };
         emit();
-        if (data.awarded > 0) {
+        if (data.rewardNft) {
           showVaultToast({
-            title: `+${data.awarded} pts saved`,
+            title: '✦ Crystal Glass Mega Skin Unlocked!',
+            sub: `3 achievements hit! PQ NFT minted · ${currentState.points.toLocaleString()} pts`,
+            points: currentState.points,
+          });
+        } else if (data.awarded > 0 || (data.achievementBonus || 0) > 0) {
+          const totalGain = (data.awarded || 0) + (data.achievementBonus || 0);
+          const achNote = data.unlockedNow?.length ? ` · 🏆 ${data.unlockedNow[0].name}` : '';
+          showVaultToast({
+            title: `+${totalGain} pts saved${achNote}`,
             sub: label ? `${label} · ${currentState.points.toLocaleString()} pts in Vault` : `${currentState.points.toLocaleString()} pts in Vault`,
             points: currentState.points,
           });
@@ -362,7 +537,7 @@ export async function awardPoints({ game, runId, score, metric, label = '' }) {
     } catch {}
   }
 
-  // Guest vault save in localStorage
+  // Guest vault save in localStorage + local achievement evaluation
   const g = loadGuestStore();
   const key = `${game}:${runId}`;
   if (g.awardedIds.includes(key)) {
@@ -370,17 +545,37 @@ export async function awardPoints({ game, runId, score, metric, label = '' }) {
   }
   g.awardedIds.push(key);
   if (g.awardedIds.length > 120) g.awardedIds = g.awardedIds.slice(-120);
+  if (!g.gamesPlayed.includes(game)) g.gamesPlayed.push(game);
   g.points += est;
   g.lifetimePoints += est;
+
+  const candidates = ['first_run'];
+  const s = Math.floor(Number(score) || 0);
+  const m = Math.floor(Number(metric) || 0);
+  if ((game === 'tetris' || game === 'racing' || game === 'snake') && s >= 10000) candidates.push('arcade_10k');
+  if (game === 'bowling' && (s >= 150 || m >= 3)) candidates.push('bowling_pro');
+  if (game === 'kayber' && s >= 60 && m >= 92) candidates.push('kayber_60');
+  if (g.gamesPlayed.length >= 3) candidates.push('multi_3');
+
+  const { unlockedNow, bonus, rewardNft } = grantGuestAchievements(g, candidates);
   saveGuestStore(g);
   currentState = buildGuestState(currentState?.skins);
   emit();
-  showVaultToast({
-    title: `+${est} pts saved`,
-    sub: label ? `${label} · ${g.points.toLocaleString()} pts total` : `${g.points.toLocaleString()} pts total`,
-    points: g.points,
-  });
-  return { ok: true, awarded: est, points: g.points, lifetimePoints: g.lifetimePoints };
+  if (rewardNft) {
+    showVaultToast({
+      title: '✦ Crystal Glass Mega Skin Unlocked!',
+      sub: `First 3 achievements complete! Equip live across all 5 games`,
+      points: g.points,
+    });
+  } else {
+    const achNote = unlockedNow.length ? ` · 🏆 ${unlockedNow[0].name}` : '';
+    showVaultToast({
+      title: `+${est + bonus} pts saved${achNote}`,
+      sub: label ? `${label} · ${g.points.toLocaleString()} pts total` : `${g.points.toLocaleString()} pts total`,
+      points: g.points,
+    });
+  }
+  return { ok: true, awarded: est, achievementBonus: bonus, unlockedNow, rewardNft, points: g.points, lifetimePoints: g.lifetimePoints };
 }
 
 function rollGuestSkin(chestId) {
@@ -397,7 +592,8 @@ function rollGuestSkin(chestId) {
     }
     pick -= w;
   }
-  const pool = MEGA_SKINS.filter((s) => s.rarity === rarity);
+  // Only chest-pool skins (ids 1..8) roll from chests
+  const pool = MEGA_SKINS.filter((s) => (!s.source || s.source === 'chest') && s.rarity === rarity);
   return pool[buf[1] % pool.length];
 }
 
@@ -414,6 +610,10 @@ export async function openChest(chestId) {
     const nextSkins = (currentState.skins || []).map((s) =>
       s.slug === data.nft.skin_slug ? { ...s, minted: Math.max(s.minted || 0, data.nft.edition) } : s,
     );
+    const nextNfts = [data.nft, ...(currentState.nfts || [])];
+    if (data.rewardNft) nextNfts.unshift(data.rewardNft);
+    const nextAch = { ...(currentState.unlockedAchievements || {}) };
+    for (const a of data.unlockedNow || []) nextAch[a.id] = a.unlocked_at;
     currentState = {
       ...currentState,
       points: data.points,
@@ -421,7 +621,8 @@ export async function openChest(chestId) {
       chestsOpened: data.chestsOpened,
       equippedSkin: data.equippedSkin,
       equippedSkinId: SKIN_BY_SLUG.get(data.equippedSkin)?.id || 0,
-      nfts: [data.nft, ...(currentState.nfts || [])],
+      unlockedAchievements: nextAch,
+      nfts: nextNfts,
       skins: nextSkins,
     };
     emit();
@@ -462,6 +663,7 @@ export async function openChest(chestId) {
     },
   };
   g.nfts.unshift(localNft);
+  const achRes = g.chestsOpened >= 3 ? grantGuestAchievements(g, ['chest_3']) : { unlockedNow: [], bonus: 0, rewardNft: null };
   saveGuestStore(g);
   currentState = buildGuestState(currentState?.skins);
   emit();
@@ -470,12 +672,28 @@ export async function openChest(chestId) {
     localGuest: true,
     duplicate: ownedBefore,
     bonusPoints,
+    achievementBonus: achRes.bonus,
+    unlockedNow: achRes.unlockedNow,
+    rewardNft: achRes.rewardNft,
     points: g.points,
     lifetimePoints: g.lifetimePoints,
     chestsOpened: g.chestsOpened,
     equippedSkin: g.equippedSkin,
     nft: localNft,
   };
+}
+
+export async function syncPlanPerks() {
+  if (!currentState) await initVault();
+  if (currentState.mode !== 'account' || !isOfficialOrigin) {
+    return { ok: false, error: 'Sign in with your Kayber account first to verify Pro / Lifetime perks.' };
+  }
+  const { ok, data } = await apiPost('vault/sync-perks', {});
+  if (!ok || !data?.ok) return { ok: false, error: data?.error || 'Could not sync perks' };
+  if (data.minted?.length) {
+    await initVault();
+  }
+  return data;
 }
 
 export async function equipSkin(skinSlug) {

@@ -171,6 +171,61 @@ const pageSchema = {
       <p class="chest-status" id="chest-status" role="status" aria-live="polite"></p>
     </section>
 
+    <!-- Section 1B: Achievements -> Crystal Glass Mega Skin + Exclusive Patron / Founder NFTs -->
+    <section class="vault-section" id="achievements-section" aria-labelledby="ach-heading">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">FREE MEGA SKIN MILESTONE · FIRST 3 ACHIEVEMENTS</span>
+          <h2 id="ach-heading">Achievements &amp; Exclusive Mega Skins</h2>
+        </div>
+        <p class="sec-sub">Each achievement pays bonus points. Unlock any <strong>3 achievements</strong> to automatically mint the transparent <strong>Crystal Glass Mega Skin</strong> for all 5 games.</p>
+      </div>
+
+      <div class="glass-milestone-bar" id="glass-milestone-bar">
+        <div class="gm-left">
+          <span class="gm-badge">✦ CRYSTAL GLASS MEGA SKIN</span>
+          <strong id="gm-status-title">0 / 3 Achievements Unlocked</strong>
+          <div class="gm-track" aria-hidden="true"><div class="gm-fill" id="gm-fill" style="width:0%"></div></div>
+        </div>
+        <div class="gm-actions">
+          <button type="button" class="v-btn-ghost" id="gm-preview-btn">Preview 3D Glass</button>
+          <button type="button" class="v-btn-primary" id="gm-equip-btn" disabled>Unlock 3 Achievements</button>
+        </div>
+      </div>
+
+      <div class="ach-grid" id="ach-grid"></div>
+
+      <div class="perks-grid" aria-label="Exclusive Patron and Lifetime Founder Mega Skins">
+        <article class="perk-card perk-card--genesis">
+          <div class="perk-top">
+            <span class="skin-rar rarity-one-of-one">ONE-OF-ONE · #1 / 1</span>
+            <span class="perk-live-tag" id="genesis-live-status">UNCLAIMED · OPEN</span>
+          </div>
+          <h3>Genesis Patron</h3>
+          <p>Minted <strong>exactly once in history</strong> to the very first person ever to activate a Kayber Pro subscription ($2.99/mo or $24/yr). Liquid imperial platinum + solar-gold filigree across all 5 games.</p>
+          <div class="perk-actions">
+            <button type="button" class="v-btn-sm" data-preview-exclusive="genesis-patron">Preview 3D</button>
+            <a href="/kayber/#support" class="v-btn-sm v-btn-sm--gold">Claim via Kayber Pro ↗</a>
+          </div>
+        </article>
+
+        <article class="perk-card perk-card--founder">
+          <div class="perk-top">
+            <span class="skin-rar rarity-founder">FOUNDER · LIFETIME</span>
+            <span class="perk-live-tag perk-live-tag--founder" id="founder-live-status">LIFETIME PERK</span>
+          </div>
+          <h3>Eternal Founder</h3>
+          <p>Automatically minted as a Post-Quantum FIPS 204 ML-DSA-65 NFT for every holder of the <strong>Kayber Lifetime Supporter ($39 once)</strong> license. Forged astral titanium + sapphire-gold starlight core.</p>
+          <div class="perk-actions">
+            <button type="button" class="v-btn-sm" data-preview-exclusive="eternal-founder">Preview 3D</button>
+            <a href="/kayber/#support" class="v-btn-sm v-btn-sm--blue">Get Lifetime License ↗</a>
+            <button type="button" class="v-btn-sm" id="sync-perks-btn">Verify License &amp; Claim</button>
+          </div>
+        </article>
+      </div>
+      <p class="chest-status" id="perk-status" role="status" aria-live="polite"></p>
+    </section>
+
     <!-- Section 2: Live WebGL2 Mega Skin Showcase & Armory -->
     <section class="vault-section" aria-labelledby="armory-heading">
       <div class="sec-head">
@@ -269,11 +324,14 @@ const pageSchema = {
     import {
       MEGA_SKINS,
       SKIN_BY_SLUG,
+      ACHIEVEMENTS,
+      GLASS_UNLOCK_THRESHOLD,
       initVault,
       onVaultChange,
       openChest,
       equipSkin,
       claimWallet,
+      syncPlanPerks,
       fetchIssuerPublicKey,
       verifyNftCertificate,
     } from '/brick/vault-client.js';
@@ -379,6 +437,9 @@ const pageSchema = {
         else if (sk == 6) { bgA = vec3(0.08, 0.06, 0.02); bgB = vec3(0.30, 0.22, 0.07); }
         else if (sk == 7) { bgA = vec3(0.06, 0.05, 0.11); bgB = vec3(0.24, 0.16, 0.34); }
         else if (sk == 8) { bgA = vec3(0.02, 0.022, 0.032); bgB = vec3(0.20, 0.13, 0.10); }
+        else if (sk == 9) { bgA = vec3(0.04, 0.07, 0.10); bgB = vec3(0.18, 0.28, 0.36); }
+        else if (sk == 10) { bgA = vec3(0.06, 0.06, 0.08); bgB = vec3(0.28, 0.24, 0.14); }
+        else if (sk == 11) { bgA = vec3(0.03, 0.04, 0.10); bgB = vec3(0.14, 0.18, 0.36); }
 
         vec3 col = mix(bgA, bgB, exp(-dot(uv, uv) * 2.8));
 
@@ -456,6 +517,31 @@ const pageSchema = {
             albedo = vec3(0.02, 0.024, 0.032);
             metallic = 0.86; rough = 0.11;
             emissive = ph * (pow(1.0 - NoV, 2.0) * 1.45 + 0.06);
+          } else if (sk == 9) {
+            vec3 R = reflect(-V, N);
+            vec3 refr = refract(-V, N, 0.66);
+            float disp = dot(refr, vec3(0.7, 0.5, 0.5)) * 6.0 + dot(wp, vec3(1.2, 1.0, 1.1));
+            vec3 caust = vec3(
+              0.5 + 0.5 * sin(disp + 0.38 + uTime * 0.8),
+              0.5 + 0.5 * sin(disp + 0.00 + uTime * 0.8),
+              0.5 + 0.5 * sin(disp - 0.38 + uTime * 0.8)
+            );
+            float gf = pow(1.0 - NoV, 2.2);
+            float streak = pow(max(dot(R, normalize(vec3(-0.3, 0.85, 0.45))), 0.0), 14.0);
+            albedo = mix(vec3(0.11, 0.19, 0.27), vec3(0.82, 0.95, 1.0), gf * 0.75 + caust.b * 0.18);
+            metallic = 0.12; rough = 0.05;
+            emissive = vec3(0.82, 0.95, 1.0) * (gf * 0.85 + streak * 1.05) + caust * (0.16 + gf * 0.26);
+          } else if (sk == 10) {
+            float fil = smoothstep(0.66, 0.90, sin(wp.x * 9.5 + sin(wp.y * 7.2 + wp.z * 6.5) * 2.2 + uTime * 1.0));
+            albedo = mix(vec3(0.88, 0.91, 0.97), vec3(1.00, 0.85, 0.26), fil * 0.88);
+            metallic = 0.98; rough = 0.08;
+            emissive = mix(vec3(0.95, 0.98, 1.0), vec3(1.18, 0.90, 0.24), fil) * (rim * 0.62 + fil * 0.38);
+          } else if (sk == 11) {
+            float st1 = pow(max(0.0, sin(wp.x * 18.0 + wp.y * 22.0) * cos(wp.z * 19.0 - wp.x * 15.0)), 8.0);
+            float neb = 0.5 + 0.5 * sin(wp.x * 3.8 + wp.z * 3.2 - uTime * 0.9);
+            albedo = mix(vec3(0.07, 0.10, 0.25), vec3(0.24, 0.46, 0.88), neb * 0.72);
+            metallic = 0.86; rough = 0.13;
+            emissive = vec3(0.38, 0.68, 1.0) * rim * 0.60 + vec3(1.18, 0.86, 0.28) * (st1 * 1.65 + rim * 0.24);
           }
 
           vec3 L1 = normalize(vec3(-0.45, 0.85, 0.65));
@@ -534,6 +620,13 @@ const pageSchema = {
     const elSkinGrid = document.getElementById('skin-grid');
     const elNftGrid = document.getElementById('nft-grid');
     const elChestStatus = document.getElementById('chest-status');
+    const elAchGrid = document.getElementById('ach-grid');
+    const elGmTitle = document.getElementById('gm-status-title');
+    const elGmFill = document.getElementById('gm-fill');
+    const elGmEquip = document.getElementById('gm-equip-btn');
+    const elGenesisStatus = document.getElementById('genesis-live-status');
+    const elFounderStatus = document.getElementById('founder-live-status');
+    const elPerkStatus = document.getElementById('perk-status');
 
     const elStageRarity = document.getElementById('stage-rarity');
     const elStageName = document.getElementById('stage-name');
@@ -586,6 +679,8 @@ const pageSchema = {
         elStageEquip.disabled = false;
       } else if (isOwned) {
         elStageEquip.textContent = 'Equip Mega Skin';
+      } else if (skin.unlockHint) {
+        elStageEquip.textContent = 'Exclusive — See Unlock Rule';
       } else {
         elStageEquip.textContent = 'Locked — Open Chest to Unlock';
       }
@@ -623,6 +718,56 @@ const pageSchema = {
         btn.title = canAfford ? `Spend ${cost} pts to open` : `Need ${cost - (state.points || 0)} more pts — play any game!`;
       });
 
+      // Render Achievements + Crystal Glass Milestone + Patron/Founder live status
+      const unlockedMap = state.unlockedAchievements || {};
+      const achs = state.achievementsCatalog || ACHIEVEMENTS;
+      const unlockedCount = Object.keys(unlockedMap).length;
+      const threshold = state.glassThreshold || GLASS_UNLOCK_THRESHOLD;
+      const pct = Math.min(100, Math.round((unlockedCount / threshold) * 100));
+      elGmFill.style.width = `${pct}%`;
+      const ownsGlass = owned.has('crystal-glass');
+      const glassEquipped = state.equippedSkin === 'crystal-glass';
+      elGmTitle.textContent = ownsGlass
+        ? `✦ Crystal Glass Unlocked! (${unlockedCount} / ${achs.length} Achievements)`
+        : `${unlockedCount} / ${threshold} Achievements -> Unlocks Crystal Glass Mega Skin`;
+      elGmEquip.disabled = !ownsGlass;
+      elGmEquip.textContent = glassEquipped
+        ? '✓ Crystal Glass Equipped'
+        : ownsGlass
+          ? 'Equip Crystal Glass'
+          : `${Math.max(0, threshold - unlockedCount)} More to Unlock`;
+
+      elAchGrid.innerHTML = achs
+        .map((a) => {
+          const done = Boolean(unlockedMap[a.id]);
+          return `
+            <article class="ach-card${done ? ' is-done' : ''}">
+              <span class="ach-icon" aria-hidden="true">${esc(a.icon)}</span>
+              <div class="ach-body">
+                <div class="ach-top">
+                  <strong>${esc(a.name)}</strong>
+                  <span class="ach-pts">${done ? '✓ Unlocked' : `+${a.rewardPoints} pts`}</span>
+                </div>
+                <p>${esc(a.description)}</p>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      if (state.genesisPatronHolder) {
+        elGenesisStatus.textContent = `CLAIMED #1/1 BY ${state.genesisPatronHolder.handle.toUpperCase()}`;
+        elGenesisStatus.className = 'perk-live-tag perk-live-tag--claimed';
+      } else {
+        elGenesisStatus.textContent = 'UNCLAIMED · FIRST SUBSCRIBER WINS #1/1';
+        elGenesisStatus.className = 'perk-live-tag';
+      }
+      if (owned.has('eternal-founder')) {
+        elFounderStatus.textContent = '✓ UNLOCKED IN YOUR VAULT';
+      } else {
+        elFounderStatus.textContent = 'LIFETIME SUPPORTER PERK';
+      }
+
       // Render Armory grid
       const skins = state.skins || MEGA_SKINS;
       elSkinGrid.innerHTML = skins
@@ -630,21 +775,30 @@ const pageSchema = {
           const isOwned = owned.has(s.slug);
           const isEq = state.equippedSkin === s.slug;
           const isSel = selectedSlug === s.slug;
-          const sup = s.maxSupply > 0 ? `${s.minted || 0}/${s.maxSupply}` : 'Open';
+          const rarCls = s.rarity.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const sup = s.maxSupply > 0 ? `${s.minted || 0}/${s.maxSupply}` : s.source === 'achievements' ? '3 Ach' : s.source === 'lifetime_license' ? 'Lifetime' : 'Open';
+          const lockedText =
+            s.source === 'achievements'
+              ? '3 Achievements'
+              : s.source === 'first_subscription'
+                ? '1st Pro Sub (1/1)'
+                : s.source === 'lifetime_license'
+                  ? 'Lifetime License'
+                  : 'Chest Drop';
           return `
             <button
               type="button"
-              class="skin-tile rarity-border-${s.rarity.toLowerCase()}${isSel ? ' is-selected' : ''}${isOwned ? ' is-owned' : ''}${isEq ? ' is-equipped' : ''}"
+              class="skin-tile rarity-border-${rarCls}${isSel ? ' is-selected' : ''}${isOwned ? ' is-owned' : ''}${isEq ? ' is-equipped' : ''}"
               data-select-skin="${esc(s.slug)}"
             >
               <span class="skin-swatch" style="background:linear-gradient(135deg, ${s.palette[1]}, ${s.accent} 55%, ${s.secondary})"></span>
               <span class="skin-meta">
                 <span class="skin-top-row">
-                  <span class="skin-rar rarity-${s.rarity.toLowerCase()}">${esc(s.rarity)}</span>
+                  <span class="skin-rar rarity-${rarCls}">${esc(s.rarity)}</span>
                   <span class="skin-sup">${esc(sup)}</span>
                 </span>
                 <strong>${esc(s.name)}</strong>
-                <span class="skin-state">${isEq ? '✓ Equipped' : isOwned ? 'Owned · Click to Equip' : 'Locked'}</span>
+                <span class="skin-state">${isEq ? '✓ Equipped' : isOwned ? 'Owned · Click to Equip' : lockedText}</span>
               </span>
             </button>
           `;
@@ -721,6 +875,38 @@ const pageSchema = {
 
     elUnequipBtn.addEventListener('click', async () => {
       await equipSkin('default');
+    });
+
+    document.getElementById('gm-preview-btn').addEventListener('click', () => {
+      selectedSlug = 'crystal-glass';
+      renderAll();
+      document.getElementById('armory-heading').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    elGmEquip.addEventListener('click', async () => {
+      await equipSkin('crystal-glass');
+    });
+
+    document.querySelectorAll('[data-preview-exclusive]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedSlug = btn.getAttribute('data-preview-exclusive');
+        renderAll();
+        document.getElementById('armory-heading').scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    document.getElementById('sync-perks-btn').addEventListener('click', async () => {
+      elPerkStatus.textContent = 'Checking verified Dodo Payments Pro / Lifetime license on your account…';
+      const res = await syncPlanPerks();
+      if (!res.ok) {
+        elPerkStatus.textContent = res.error || 'Sign in with a Kayber account first.';
+      } else if (res.minted?.length) {
+        elPerkStatus.textContent = `✓ Minted Post-Quantum NFT: ${res.minted.map((n) => n.metadata?.name || n.skin_slug).join(', ')}!`;
+      } else if (res.plan) {
+        elPerkStatus.textContent = `Plan "${res.plan}" active — eligible perks are already in your vault.`;
+      } else {
+        elPerkStatus.textContent = 'No active Pro subscription or Lifetime license linked to this account yet.';
+      }
     });
 
     elNftGrid.addEventListener('click', async (e) => {
@@ -1243,6 +1429,109 @@ const pageSchema = {
   .rarity-epic { color: #c084fc; background: rgba(192, 132, 252, 0.15); }
   .rarity-legendary { color: #fbbf24; background: rgba(251, 191, 36, 0.16); }
   .rarity-mythic { color: #f472b6; background: rgba(244, 114, 182, 0.18); }
+  .rarity-exclusive { color: #e0f2fe; background: rgba(186, 230, 253, 0.18); }
+  .rarity-one-of-one { color: #fef08a; background: rgba(253, 224, 71, 0.22); }
+  .rarity-founder { color: #93c5fd; background: rgba(96, 165, 250, 0.20); }
+
+  /* Achievements + Crystal Glass Milestone + Patron/Founder Exclusive Cards */
+  .glass-milestone-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    padding: 1.15rem 1.35rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(16, 30, 44, 0.92), rgba(14, 18, 28, 0.96));
+    border: 1px solid rgba(186, 230, 253, 0.42);
+    margin-bottom: 1.1rem;
+  }
+  .gm-left { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 0.42rem; }
+  .gm-badge { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; color: #bae6fd; font-weight: 700; }
+  .gm-left strong { font-size: 1.05rem; color: #f0f9ff; }
+  .gm-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .gm-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #e0f2fe); transition: width 0.35s ease; }
+  .gm-actions { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+
+  .ach-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+  .ach-card {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.95rem 1rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+  .ach-card.is-done {
+    border-color: rgba(52, 211, 153, 0.52);
+    background: rgba(16, 185, 129, 0.07);
+  }
+  .ach-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+  .ach-body { flex: 1; min-width: 0; }
+  .ach-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
+  .ach-top strong { font-size: 0.9rem; color: var(--color-text); }
+  .ach-pts { font-family: var(--font-mono); font-size: 0.72rem; color: #fbbf24; white-space: nowrap; }
+  .ach-card.is-done .ach-pts { color: #34d399; font-weight: 700; }
+  .ach-body p { margin: 0; font-size: 0.78rem; color: var(--color-text-secondary); line-height: 1.45; }
+
+  .perks-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.1rem;
+  }
+  .perk-card {
+    border-radius: 14px;
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+  }
+  .perk-card--genesis {
+    border-color: rgba(253, 224, 71, 0.48);
+    background: linear-gradient(155deg, rgba(35, 32, 20, 0.92), rgba(14, 15, 21, 0.96));
+  }
+  .perk-card--founder {
+    border-color: rgba(96, 165, 250, 0.46);
+    background: linear-gradient(155deg, rgba(16, 22, 44, 0.92), rgba(13, 15, 22, 0.96));
+  }
+  .perk-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .perk-live-tag {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #fde047;
+    padding: 0.16rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(253, 224, 71, 0.12);
+    border: 1px solid rgba(253, 224, 71, 0.34);
+  }
+  .perk-live-tag--claimed { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); }
+  .perk-live-tag--founder { color: #93c5fd; background: rgba(96, 165, 250, 0.14); border-color: rgba(96, 165, 250, 0.34); }
+  .perk-card h3 { margin: 0; font-size: 1.22rem; font-weight: 800; }
+  .perk-card p { margin: 0; font-size: 0.84rem; color: var(--color-text-secondary); line-height: 1.55; flex: 1; }
+  .perk-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.25rem; }
+  .v-btn-sm--gold { border-color: rgba(253, 224, 71, 0.55); color: #fef08a; background: rgba(253, 224, 71, 0.12); }
+  .v-btn-sm--blue { border-color: rgba(96, 165, 250, 0.55); color: #bfdbfe; background: rgba(96, 165, 250, 0.14); }
+  .rarity-border-exclusive { border-color: rgba(186, 230, 253, 0.48); }
+  .rarity-border-one-of-one { border-color: rgba(253, 224, 71, 0.58); }
+  .rarity-border-founder { border-color: rgba(96, 165, 250, 0.54); }
 
   .stage-overlay h3 { margin: 0; font-size: 1.25rem; font-weight: 800; }
   .stage-overlay p { margin: 0; font-size: 0.85rem; color: var(--color-text-secondary); line-height: 1.5; flex: 1; }
@@ -1507,7 +1796,7 @@ const pageSchema = {
 
   @media (max-width: 960px) {
     .vault-hero, .armory-layout { grid-template-columns: 1fr; }
-    .chest-grid, .nft-grid { grid-template-columns: 1fr; }
+    .chest-grid, .nft-grid, .ach-grid, .perks-grid { grid-template-columns: 1fr; }
     .skin-grid { grid-template-columns: 1fr; }
   }
 </style>
