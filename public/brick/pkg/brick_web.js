@@ -1,3 +1,118 @@
+export class BowlingConsole {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BowlingConsoleFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_bowlingconsole_free(ptr, 0);
+    }
+    /**
+     * @param {string} code
+     */
+    key_down(code) {
+        const ptr0 = passStringToWasm0(code, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.bowlingconsole_key_down(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {string} code
+     */
+    key_up(code) {
+        const ptr0 = passStringToWasm0(code, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.bowlingconsole_key_up(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {HTMLCanvasElement} canvas
+     * @param {number} seed
+     */
+    constructor(canvas, seed) {
+        const ret = wasm.bowlingconsole_new(canvas, seed);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        BowlingConsoleFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * @param {number} dx_rad
+     * @param {number} dy_rad
+     */
+    pointer_orbit(dx_rad, dy_rad) {
+        wasm.bowlingconsole_pointer_orbit(this.__wbg_ptr, dx_rad, dy_rad);
+    }
+    reset() {
+        wasm.bowlingconsole_reset(this.__wbg_ptr);
+    }
+    reset_orbit() {
+        wasm.bowlingconsole_reset_orbit(this.__wbg_ptr);
+    }
+    /**
+     * @param {number} aim_x
+     * @param {number} aim_angle_deg
+     * @param {number} aim_spin
+     */
+    set_aim(aim_x, aim_angle_deg, aim_spin) {
+        wasm.bowlingconsole_set_aim(this.__wbg_ptr, aim_x, aim_angle_deg, aim_spin);
+    }
+    /**
+     * @param {string} name
+     */
+    set_camera(name) {
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.bowlingconsole_set_camera(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {number} dt_ms
+     * @param {number} width
+     * @param {number} height
+     * @returns {string}
+     */
+    step_and_render(dt_ms, width, height) {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.bowlingconsole_step_and_render(this.__wbg_ptr, dt_ms, width, height);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @param {number} speed_norm
+     * @param {number} angle_deg
+     * @param {number} spin
+     * @returns {boolean}
+     */
+    throw_flick(speed_norm, angle_deg, spin) {
+        const ret = wasm.bowlingconsole_throw_flick(this.__wbg_ptr, speed_norm, angle_deg, spin);
+        return ret !== 0;
+    }
+    toggle_bumpers() {
+        wasm.bowlingconsole_toggle_bumpers(this.__wbg_ptr);
+    }
+    toggle_camera() {
+        wasm.bowlingconsole_toggle_camera(this.__wbg_ptr);
+    }
+    toggle_lane_mode() {
+        wasm.bowlingconsole_toggle_lane_mode(this.__wbg_ptr);
+    }
+    toggle_mute() {
+        wasm.bowlingconsole_toggle_mute(this.__wbg_ptr);
+    }
+    toggle_pause() {
+        wasm.bowlingconsole_toggle_pause(this.__wbg_ptr);
+    }
+}
+if (Symbol.dispose) BowlingConsole.prototype[Symbol.dispose] = BowlingConsole.prototype.free;
+
 export class BrickConsole {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
@@ -556,6 +671,9 @@ function __wbg_get_imports() {
 
 const lAudioContext = (typeof AudioContext !== 'undefined' ? AudioContext : (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : undefined));
 const __wbindgen_enum_OscillatorType = ["sine", "square", "sawtooth", "triangle", "custom"];
+const BowlingConsoleFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_bowlingconsole_free(ptr, 1));
 const BrickConsoleFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_brickconsole_free(ptr, 1));

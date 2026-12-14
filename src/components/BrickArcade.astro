@@ -22,10 +22,35 @@ const routes = [
   { href: '/tetris', id: 'tetris', label: 'Tetris 100k' },
   { href: '/racing', id: 'racing', label: 'Racing' },
   { href: '/snake', id: 'snake', label: 'Snake' },
+  { href: '/bowling', id: 'bowling', label: 'Bowling' },
+  { href: '/benchmarks', id: 'benchmarks', label: 'AI Bench' },
 ] as const;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoGame',
+  name: heading,
+  description,
+  url: `https://www.alexpruteanu.cloud/${mode}`,
+  applicationCategory: 'Game',
+  operatingSystem: 'Web Browser (WebGL2 + WebAssembly)',
+  genre: ['Arcade', 'AI Agent Benchmark'],
+  playMode: enableMultiplayer ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
+  author: {
+    '@type': 'Person',
+    name: 'Alexandru Pruteanu',
+    url: 'https://www.alexpruteanu.cloud',
+  },
+  isPartOf: {
+    '@type': 'Dataset',
+    name: 'Kayber & Brick 3D Arcade AI Agent Benchmark',
+    url: 'https://www.alexpruteanu.cloud/benchmarks',
+  },
+};
 ---
 
 <BaseLayout title={title} description={description} quiet={true} appMode={true}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <section
     class="brick-shell"
     id="brick-root"
@@ -62,8 +87,8 @@ const routes = [
         <button type="button" id="btn-fullscreen" class="b-btn" title="Toggle fullscreen (F)">Fullscreen</button>
         <button type="button" id="btn-theme" class="b-btn" title="Toggle colorway (T)">Yellow</button>
         <button type="button" id="btn-sound" class="b-btn" title="Toggle piezo audio (M)">Sound</button>
-        <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause</button>
-        <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="Restart game (R)">Reset</button>
+        <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause <kbd class="btn-k">P</kbd></button>
+        <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="Restart game anytime (R)">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
       </div>
     </header>
 
@@ -88,64 +113,66 @@ const routes = [
           </div>
         </div>
 
-        {mode === 'classic' && (
-          <div class="brick-panel">
-            <h2>Cartridges</h2>
-            <div class="cart-list">
-              <button type="button" class="b-btn cart-btn" data-launch="tetris">01 · Brick Tetris</button>
-              <button type="button" class="b-btn cart-btn" data-launch="racing">02 · Brick Racing</button>
-              <button type="button" class="b-btn cart-btn" data-launch="snake">03 · Brick Snake</button>
-              <button type="button" class="b-btn cart-btn" data-launch="menu">Return to E-9999 Menu</button>
-            </div>
-            <p class="panel-note">
-              Or pick via keyboard: <kbd>←</kbd>/<kbd>→</kbd> game, <kbd>↑</kbd>/<kbd>↓</kbd> speed, <kbd>Enter</kbd> start.
-            </p>
-          </div>
-        )}
+        <div class="dock-quick-actions" role="group" aria-label="In-game quick actions">
+          <button type="button" id="dock-pause" class="b-btn">Pause <kbd class="btn-k">P</kbd></button>
+          <button type="button" id="dock-restart" class="b-btn b-btn--accent">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
+        </div>
 
         {mode === 'snake' && (
-          <div class="brick-panel">
-            <h2>Wall mode</h2>
-            <div class="row-inline">
-              <button type="button" id="btn-wrap" class="b-btn">Walls: Solid</button>
-            </div>
-            <p class="panel-note">
-              Toggle solid walls vs. wrap-around anytime or press <kbd>C</kbd>. Eat golden bonus apples for +500.
-            </p>
+          <div class="dock-inline-bar">
+            <button type="button" id="btn-wrap" class="b-btn b-btn--full">Walls: Solid</button>
           </div>
         )}
 
-        {mode === 'racing' && (
-          <div class="brick-panel">
-            <h2>Highway rules</h2>
-            <p class="panel-note">
-              Weave through 3 lanes of rival F1 traffic. Hold <kbd>↑</kbd> or <kbd>Space</kbd> for Turbo speed. Levels climb every 10 overtakes.
-            </p>
+        <div class="brick-panel lb-panel" aria-label="Top 100 human players leaderboard">
+          <div class="lb-head">
+            <h2>Top 100 Players</h2>
+            <span class="lb-count" id="lb-human-count">0/100</span>
           </div>
-        )}
-
-        {mode === 'tetris' && (
-          <div class="brick-panel">
-            <h2>Tetris rules</h2>
-            <p class="panel-note">
-              Synced 7-bag pieces, SRS wall kicks, <kbd>C</kbd> Hold piece, <kbd>Space</kbd> Hard drop. Clearing 2–4 lines sends live garbage in multiplayer.
-            </p>
-          </div>
-        )}
-
-        <div class="brick-panel">
-          <h2>Controls</h2>
-          <dl class="key-grid">
-            <dt><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>Move / steer</dd>
-            <dt><kbd>↑</kbd> / <kbd>W</kbd></dt><dd>Rotate · Turbo · Up</dd>
-            <dt><kbd>↓</kbd> / <kbd>S</kbd></dt><dd>Soft drop · Down</dd>
-            <dt><kbd>Space</kbd></dt><dd>Hard drop · Turbo</dd>
-            <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
-            <dt><kbd>C</kbd></dt><dd>Hold · Wrap walls</dd>
-            <dt><kbd>V</kbd> / <kbd>F</kbd></dt><dd>Camera · Fullscreen</dd>
-            <dt><kbd>P</kbd> / <kbd>R</kbd> / <kbd>M</kbd></dt><dd>Pause · Reset · Mute</dd>
-          </dl>
+          <form class="lb-submit-form" id="lb-human-form">
+            <input
+              id="lb-handle"
+              type="text"
+              maxlength="32"
+              autocomplete="nickname"
+              placeholder="Your handle…"
+              aria-label="Player handle for Top 100 leaderboard"
+            />
+            <button type="submit" id="lb-submit-btn" class="b-btn b-btn--accent b-btn--sm" disabled>Post</button>
+          </form>
+          <p class="lb-status" id="lb-submit-status">Score &gt; 0 to post to live Top 100.</p>
+          <ol class="lb-list" id="lb-humans"></ol>
         </div>
+
+        {mode === 'classic' && (
+          <details class="dock-details" open>
+            <summary>Cartridges & controls</summary>
+            <div class="dock-details-body">
+              <div class="cart-list">
+                <button type="button" class="b-btn cart-btn" data-launch="tetris">01 · Brick Tetris</button>
+                <button type="button" class="b-btn cart-btn" data-launch="racing">02 · Brick Racing</button>
+                <button type="button" class="b-btn cart-btn" data-launch="snake">03 · Brick Snake</button>
+                <button type="button" class="b-btn cart-btn" data-launch="menu">E-9999 Menu</button>
+              </div>
+            </div>
+          </details>
+        )}
+
+        <details class="dock-details">
+          <summary>Keyboard controls</summary>
+          <div class="dock-details-body">
+            <dl class="key-grid">
+              <dt><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>Move / steer</dd>
+              <dt><kbd>↑</kbd> / <kbd>W</kbd></dt><dd>Rotate · Turbo · Up</dd>
+              <dt><kbd>↓</kbd> / <kbd>S</kbd></dt><dd>Soft drop · Down</dd>
+              <dt><kbd>Space</kbd></dt><dd>Hard drop · Turbo</dd>
+              <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Rotate CCW / CW</dd>
+              <dt><kbd>C</kbd></dt><dd>Hold · Wrap walls</dd>
+              <dt><kbd>V</kbd> / <kbd>F</kbd></dt><dd>Camera · Fullscreen</dd>
+              <dt><kbd>P</kbd> / <kbd>R</kbd> / <kbd>M</kbd></dt><dd>Pause · Restart · Mute</dd>
+            </dl>
+          </div>
+        </details>
       </aside>
 
       <div class="brick-viewport" id="brick-viewport">
@@ -183,12 +210,36 @@ const routes = [
             <button type="button" class="b-seg" data-view="pov" aria-pressed="false">POV</button>
             <button type="button" class="b-seg" data-view="handheld" aria-pressed="false">Console</button>
           </div>
-          <button type="button" class="b-btn b-btn--sm" id="fs-pause">Pause</button>
-          <button type="button" class="b-btn b-btn--sm b-btn--accent" id="fs-reset">Reset</button>
+          <button type="button" class="b-btn b-btn--sm" id="fs-boards" title="Toggle side leaderboards">Boards</button>
+          <button type="button" class="b-btn b-btn--sm" id="fs-pause">Pause (P)</button>
+          <button type="button" class="b-btn b-btn--sm b-btn--accent" id="fs-reset">Restart (R)</button>
           <button type="button" class="b-btn b-btn--sm" id="fs-exit">Exit (F)</button>
         </div>
 
-        <div class="brick-status-row stage-banner" id="hud-banner" hidden></div>
+        <aside class="fs-wing fs-wing--left" aria-label="Fullscreen Top 100 Players">
+          <div class="lb-head">
+            <h3>Top 100 Players</h3>
+            <span class="lb-count" id="fs-lb-human-count">0/100</span>
+          </div>
+          <ol class="lb-list" id="fs-lb-humans"></ol>
+        </aside>
+
+        <aside class="fs-wing fs-wing--right" aria-label="Fullscreen Top 100 AI Agents">
+          <div class="lb-head">
+            <h3>Top 100 AI Agents</h3>
+            <span class="lb-count" id="fs-lb-agent-count">0/100</span>
+          </div>
+          <ol class="lb-list" id="fs-lb-agents"></ol>
+          <a href="/benchmarks" class="lb-bench-cta">AI Agent Benchmark & API →</a>
+        </aside>
+
+        <div class="brick-status-row stage-banner" id="hud-banner" hidden>
+          <span id="hud-banner-text"></span>
+          <div class="banner-actions">
+            <button type="button" class="b-btn b-btn--sm" id="banner-resume" hidden>Resume <kbd class="btn-k">P</kbd></button>
+            <button type="button" class="b-btn b-btn--sm b-btn--accent" id="banner-restart">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
+          </div>
+        </div>
 
         <div id="brick-boot" class="brick-boot" role="status" aria-live="polite">
           <span>Loading Rust + WebGL2 + Sculta 3D engine…</span>
@@ -202,9 +253,19 @@ const routes = [
         </div>
       </div>
 
-      <aside class="studio-dock studio-dock--right" aria-label={enableMultiplayer ? 'Multiplayer lobby' : 'Views and games'}>
+      <aside class="studio-dock studio-dock--right" aria-label="Top 100 AI Agents Benchmark">
+        <div class="brick-panel lb-panel lb-panel--agents" aria-label="Top 100 AI Agents Benchmark">
+          <div class="lb-head">
+            <h2>Top 100 AI Agents</h2>
+            <span class="lb-count lb-count--agent" id="lb-agent-count">0/100</span>
+          </div>
+          <p class="lb-sub">Real-time Rust/WASM intelligence benchmark · <span id="lb-game-tag">{mode.toUpperCase()}</span></p>
+          <ol class="lb-list" id="lb-agents"></ol>
+          <a href="/benchmarks" class="lb-bench-cta">Benchmark your AI agent · API & Docs →</a>
+        </div>
+
         {enableMultiplayer ? (
-          <div class="brick-panel brick-panel--grow" id="mp-panel">
+          <div class="brick-panel brick-panel--mp" id="mp-panel">
             <h2>Multiplayer · Battle Royale</h2>
             <div id="mp-idle">
               <div class="mp-form">
@@ -217,12 +278,12 @@ const routes = [
                   aria-label="Optional room password"
                 />
                 <div class="mp-btn-row">
-                  <button type="button" id="mp-create-room" class="b-btn b-btn--accent">Create private room (2–10)</button>
-                  <button type="button" id="mp-host-100k" class="b-btn">Host 100k Battle Royale</button>
+                  <button type="button" id="mp-create-room" class="b-btn b-btn--accent">Create private (2–10)</button>
+                  <button type="button" id="mp-host-100k" class="b-btn">Host 100k</button>
                 </div>
               </div>
               <p class="panel-note">
-                Shareable invite links, salted SHA-256 room passwords (never in URL), host kick/ban/unban, synced 7-bag seeds, live garbage attacks, Nightbot <kbd>!tetris</kbd>, and OBS Crowd Wave.
+                Invite links, SHA-256 locks, kick/ban/unban, synced 7-bag, Nightbot <kbd>!tetris</kbd>, OBS Crowd Wave.
               </p>
             </div>
 
@@ -290,9 +351,9 @@ const routes = [
             </div>
           </div>
         ) : (
-          <>
-            <div class="brick-panel">
-              <h2>Camera view <span class="panel-kbd">(V)</span></h2>
+          <details class="dock-details">
+            <summary>Views (V) &amp; more games</summary>
+            <div class="dock-details-body">
               <div class="view-cards">
                 <button type="button" class="view-card active" data-view="flat" aria-pressed="true">
                   <strong>Simple</strong>
@@ -311,30 +372,15 @@ const routes = [
                   <span>Classic E-9999 handheld with 3D buttons.</span>
                 </button>
               </div>
-            </div>
-
-            <div class="brick-panel">
-              <h2>More games</h2>
               <div class="mode-links">
-                <a href="/tetris" class="mode-link">
-                  <strong>Brick Tetris 100k</strong>
-                  <span>Live Battle Royale & private rooms</span>
-                </a>
-                <a href="/racing" class="mode-link">
-                  <strong>Brick Racing 3D</strong>
-                  <span>3-lane chase-cam F1 highway</span>
-                </a>
-                <a href="/snake" class="mode-link">
-                  <strong>Brick Snake 3D</strong>
-                  <span>Solid or wrap walls, golden apples</span>
-                </a>
-                <a href="/kayber/#race" class="mode-link">
-                  <strong>Kayber Typing Studio ↗</strong>
-                  <span>3D keyboard & live typing races</span>
-                </a>
+                <a href="/tetris" class="mode-link"><strong>Brick Tetris 100k</strong><span>Battle Royale &amp; AI Bench</span></a>
+                <a href="/racing" class="mode-link"><strong>Brick Racing 3D</strong><span>3-lane F1 highway</span></a>
+                <a href="/snake" class="mode-link"><strong>Brick Snake 3D</strong><span>Solid or wrap walls</span></a>
+                <a href="/bowling" class="mode-link"><strong>Switch Bowling 3D</strong><span>10-pin physics &amp; obstacles</span></a>
+                <a href="/benchmarks" class="mode-link"><strong>AI Agent Benchmarks</strong><span>Cross-game Top 100 &amp; API</span></a>
               </div>
             </div>
-          </>
+          </details>
         )}
       </aside>
     </div>
@@ -362,10 +408,16 @@ const routes = [
     const fsCountLabel = document.getElementById('fs-count-label');
     const fsLevel = document.getElementById('fs-level');
     const hudBanner = document.getElementById('hud-banner');
+    const hudBannerText = document.getElementById('hud-banner-text');
+    const bannerResume = document.getElementById('banner-resume');
+    const bannerRestart = document.getElementById('banner-restart');
+    const dockPause = document.getElementById('dock-pause');
+    const dockRestart = document.getElementById('dock-restart');
 
     const viewBtns = Array.from(document.querySelectorAll('[data-view]'));
     const btnFullscreen = document.getElementById('btn-fullscreen');
     const btnFsInline = document.getElementById('btn-fs-inline');
+    const fsBoards = document.getElementById('fs-boards');
     const fsPause = document.getElementById('fs-pause');
     const fsReset = document.getElementById('fs-reset');
     const fsExit = document.getElementById('fs-exit');
@@ -379,6 +431,8 @@ const routes = [
 
     let brick = null;
     let mp = null;
+    let lb = null;
+    let lastSnap = null;
     let lastTs = 0;
     let sentTopOutForRound = false;
     let dragging = false;
@@ -476,7 +530,17 @@ const routes = [
     }
 
     function updateHud(snap) {
+      lastSnap = snap;
       const h = snap.hud;
+      const gameKey = String(snap.game || mode || 'tetris').toLowerCase();
+      if (lb) {
+        lb.updateRun({
+          game: gameKey === 'racing' || gameKey === 'snake' ? gameKey : 'tetris',
+          score: h.score || 0,
+          metric: h.lines_or_count || 0,
+          level: h.level || snap.start_level || 1,
+        });
+      }
       const scoreStr = String(h.score || 0).padStart(6, '0');
       const hiStr = String(h.hi_score || 0).padStart(6, '0');
       const countStr = String(h.lines_or_count || 0);
@@ -520,19 +584,31 @@ const routes = [
       }
       btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
       btnSound.textContent = snap.muted ? 'Muted' : 'Sound';
-      btnPause.textContent = h.paused ? 'Resume' : 'Pause';
-      if (fsPause) fsPause.textContent = h.paused ? 'Resume' : 'Pause';
+      const pauseHtml = h.paused
+        ? 'Resume <kbd class="btn-k">P</kbd>'
+        : 'Pause <kbd class="btn-k">P</kbd>';
+      btnPause.innerHTML = pauseHtml;
+      if (dockPause) dockPause.innerHTML = pauseHtml;
+      if (fsPause) fsPause.textContent = h.paused ? 'Resume (P)' : 'Pause (P)';
       if (btnWrap) btnWrap.textContent = snap.wrap_walls ? 'Walls: Wrap' : 'Walls: Solid';
 
       if (h.game_over) {
         hudBanner.hidden = false;
-        hudBanner.textContent = 'GAME OVER — Press Enter or Space to play again';
+        hudBannerText.textContent = `GAME OVER · Score ${scoreStr}`;
+        bannerResume.hidden = true;
+        bannerRestart.hidden = false;
+        bannerRestart.innerHTML = 'Play again <kbd class="btn-k btn-k--dark">R</kbd>';
       } else if (h.paused) {
         hudBanner.hidden = false;
-        hudBanner.textContent = 'PAUSED — Press P to resume';
+        hudBannerText.textContent = 'PAUSED';
+        bannerResume.hidden = false;
+        bannerRestart.hidden = false;
+        bannerRestart.innerHTML = 'Restart <kbd class="btn-k btn-k--dark">R</kbd>';
       } else if (h.pending_garbage > 0) {
         hudBanner.hidden = false;
-        hudBanner.textContent = `INCOMING GARBAGE: +${h.pending_garbage} lines`;
+        hudBannerText.textContent = `INCOMING GARBAGE: +${h.pending_garbage} lines`;
+        bannerResume.hidden = true;
+        bannerRestart.hidden = true;
       } else {
         hudBanner.hidden = true;
       }
@@ -765,6 +841,42 @@ const routes = [
           wireMultiplayer(mpMod);
         }
 
+        const lbMod = await import('/brick/leaderboard.js');
+        lb = lbMod.createLeaderboardController({
+          game: mode === 'classic' ? 'tetris' : mode,
+          humanLists: [document.getElementById('lb-humans'), document.getElementById('fs-lb-humans')],
+          agentLists: [document.getElementById('lb-agents'), document.getElementById('fs-lb-agents')],
+          countHumansEls: [document.getElementById('lb-human-count'), document.getElementById('fs-lb-human-count')],
+          countAgentsEls: [document.getElementById('lb-agent-count'), document.getElementById('fs-lb-agent-count')],
+          gameLabelEls: [document.getElementById('lb-game-tag')],
+          submitForm: document.getElementById('lb-human-form'),
+          handleInput: document.getElementById('lb-handle'),
+          submitBtn: document.getElementById('lb-submit-btn'),
+          submitStatus: document.getElementById('lb-submit-status'),
+          getSnapshot: () => lastSnap,
+          onAgentAct: (code) => {
+            if (!brick || !code) return false;
+            brick.key_down(String(code));
+            brick.key_up(String(code));
+            return true;
+          },
+          onAgentReset: (seed) => {
+            if (!brick) return false;
+            const s = Number(seed ?? 0xb34c1000) >>> 0;
+            brick.reset_with_seed(s, 0, 1);
+            return true;
+          },
+        });
+
+        if (fsBoards) {
+          fsBoards.onclick = () => {
+            const hidden = viewportEl.classList.toggle('fs-wings-hidden');
+            fsBoards.classList.toggle('b-btn--active', !hidden);
+            glCanvas.focus();
+          };
+          fsBoards.classList.add('b-btn--active');
+        }
+
         // Toolbar bindings
         for (const b of viewBtns) {
           b.onclick = () => {
@@ -772,15 +884,28 @@ const routes = [
             glCanvas.focus();
           };
         }
+        const doRestart = () => {
+          brick.key_down('KeyR');
+          brick.key_up('KeyR');
+          glCanvas.focus();
+        };
+        const doPause = () => {
+          brick.toggle_pause();
+          glCanvas.focus();
+        };
         btnFullscreen.onclick = () => toggleFullscreen();
         if (btnFsInline) btnFsInline.onclick = () => toggleFullscreen();
         if (fsExit) fsExit.onclick = () => toggleFullscreen();
-        if (fsPause) fsPause.onclick = () => { brick.toggle_pause(); glCanvas.focus(); };
-        if (fsReset) fsReset.onclick = () => { brick.key_down('KeyR'); brick.key_up('KeyR'); glCanvas.focus(); };
+        if (fsPause) fsPause.onclick = doPause;
+        if (fsReset) fsReset.onclick = doRestart;
+        if (dockPause) dockPause.onclick = doPause;
+        if (dockRestart) dockRestart.onclick = doRestart;
+        if (bannerResume) bannerResume.onclick = doPause;
+        if (bannerRestart) bannerRestart.onclick = doRestart;
         btnTheme.onclick = () => { brick.toggle_theme(); glCanvas.focus(); };
         btnSound.onclick = () => { brick.toggle_mute(); glCanvas.focus(); };
-        btnPause.onclick = () => { brick.toggle_pause(); glCanvas.focus(); };
-        btnReset.onclick = () => { brick.key_down('KeyR'); brick.key_up('KeyR'); glCanvas.focus(); };
+        btnPause.onclick = doPause;
+        btnReset.onclick = doRestart;
         btnRecenter.onclick = () => { brick.reset_orbit(); glCanvas.focus(); };
         if (btnWrap) btnWrap.onclick = () => { brick.toggle_wrap_walls(); glCanvas.focus(); };
 
@@ -900,8 +1025,8 @@ const routes = [
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding: 0.55rem 1rem;
+    gap: 0.38rem 0.6rem;
+    padding: 0.42rem 0.78rem;
     background: #111318;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     z-index: 10;
@@ -911,18 +1036,18 @@ const routes = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.55rem 0.75rem;
+    gap: 0.4rem 0.52rem;
   }
 
   .studio-home {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.28rem;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.76rem;
+    font-size: 0.7rem;
     color: #9ba3b4;
     text-decoration: none;
-    padding: 0.25rem 0.5rem;
+    padding: 0.2rem 0.42rem;
     border-radius: 6px;
     border: 1px solid rgba(255, 255, 255, 0.09);
     background: #161921;
@@ -936,12 +1061,12 @@ const routes = [
 
   .bar-sep {
     width: 1px;
-    height: 18px;
+    height: 16px;
     background: rgba(255, 255, 255, 0.12);
   }
 
   .brick-title-row h1 {
-    font-size: 1rem;
+    font-size: 0.92rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: #f4f5f8;
@@ -951,16 +1076,16 @@ const routes = [
   .brick-routes {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
+    gap: 0.2rem;
   }
 
   .brick-tab {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 500;
     color: #9ba3b4;
     text-decoration: none;
-    padding: 0.26rem 0.62rem;
+    padding: 0.2rem 0.46rem;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.09);
     background: #151820;
@@ -983,7 +1108,7 @@ const routes = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.25rem;
   }
 
   .view-seg {
@@ -997,13 +1122,13 @@ const routes = [
 
   .b-seg {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 500;
     color: #9ba3b4;
     background: transparent;
     border: 0;
     border-radius: 5px;
-    padding: 0.28rem 0.56rem;
+    padding: 0.21rem 0.42rem;
     cursor: pointer;
     transition: background 0.14s ease, color 0.14s ease;
   }
@@ -1019,19 +1144,19 @@ const routes = [
   }
 
   .view-seg--compact .b-seg {
-    font-size: 0.72rem;
-    padding: 0.24rem 0.5rem;
+    font-size: 0.68rem;
+    padding: 0.2rem 0.42rem;
   }
 
   .b-btn {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.74rem;
+    font-size: 0.69rem;
     font-weight: 500;
     color: #e4e7ee;
     background: #181b22;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 6px;
-    padding: 0.34rem 0.64rem;
+    padding: 0.25rem 0.48rem;
     cursor: pointer;
     transition: border-color 0.14s ease, background 0.14s ease;
   }
@@ -1188,17 +1313,337 @@ const routes = [
     display: flex;
   }
 
-  .stage-banner {
+  .dock-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .dock-inline-bar {
+    display: flex;
+  }
+
+  .b-btn--full {
+    width: 100%;
+  }
+
+  /* Top 100 Players & AI Agents Leaderboard Panels */
+  .lb-panel {
+    flex: 1 1 auto;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.72rem 0.78rem;
+    overflow: hidden;
+  }
+
+  .lb-panel--agents {
+    border-color: rgba(56, 189, 248, 0.22);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.05) 0%, #14161b 24%);
+  }
+
+  .lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .lb-head h2,
+  .lb-head h3 {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #f4f5f8;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .lb-count {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    background: rgba(249, 115, 22, 0.16);
+    color: #ffad6e;
+    border: 1px solid rgba(249, 115, 22, 0.35);
+  }
+
+  .lb-count--agent {
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.38);
+  }
+
+  .lb-sub {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.66rem;
+    color: #8f98a8;
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  .lb-submit-form {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
+
+  .lb-submit-form input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.32rem 0.5rem;
+    font-size: 0.72rem;
+  }
+
+  .lb-status {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.66rem;
+    color: #8f98a8;
+    margin: 0;
+    min-height: 0.9rem;
+  }
+
+  .lb-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    scrollbar-width: thin;
+  }
+
+  :global(.lb-empty) {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.71rem;
+    color: #7d8696;
+    padding: 0.6rem 0.4rem;
+    text-align: center;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+  }
+
+  :global(.lb-row) {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.28rem 0.44rem;
+    border-radius: 6px;
+    background: #101218;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.71rem;
+  }
+
+  :global(.lb-row--top1) {
+    background: rgba(249, 115, 22, 0.14);
+    border-color: rgba(249, 115, 22, 0.4);
+  }
+
+  :global(.lb-row--top2) {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.28);
+  }
+
+  :global(.lb-row--top3) {
+    background: rgba(180, 83, 9, 0.14);
+    border-color: rgba(217, 119, 6, 0.32);
+  }
+
+  :global(.lb-row--me) {
+    box-shadow: inset 2px 0 0 #38bdf8;
+  }
+
+  :global(.lb-rank) {
+    text-align: center;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #87909e;
+  }
+
+  :global(.lb-row--top1 .lb-rank) { color: #fbbf24; }
+  :global(.lb-row--top2 .lb-rank) { color: #e2e8f0; }
+  :global(.lb-row--top3 .lb-rank) { color: #fb923c; }
+
+  :global(.lb-name-wrap) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  :global(.lb-name) {
+    color: #e8ecf4;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.lb-meta) {
+    font-size: 0.6rem;
+    color: #7dd3fc;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.lb-score-wrap) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+  }
+
+  :global(.lb-score) {
+    color: #f4f5f8;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.lb-metric) {
+    font-size: 0.6rem;
+    color: #8f98a8;
+  }
+
+  .lb-bench-cta {
+    display: block;
+    text-align: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #7dd3fc;
+    text-decoration: none;
+    padding: 0.38rem 0.55rem;
+    border-radius: 7px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .lb-bench-cta:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+  }
+
+  .dock-details {
+    flex: 0 0 auto;
+    background: #14161b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .dock-details summary {
+    padding: 0.52rem 0.78rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #cfd6e3;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .dock-details summary:hover {
+    color: #ff9c52;
+  }
+
+  .dock-details-body {
+    padding: 0 0.78rem 0.72rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .brick-panel--mp {
+    flex: 0 0 auto;
+    padding: 0.72rem 0.82rem;
+    gap: 0.45rem;
+  }
+
+  /* Fullscreen Flanking Wings (uses left & right dark space around vertical playfield) */
+  .fs-wing {
+    display: none;
     position: absolute;
-    top: 0.85rem;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 4;
-    pointer-events: none;
+    top: 4.5rem;
+    bottom: 2.65rem;
+    width: clamp(224px, 21.5vw, 300px);
+    z-index: 3;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.68rem 0.74rem;
+    background: rgba(14, 16, 22, 0.84);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+
+  .fs-wing--left {
+    left: 0.9rem;
+  }
+
+  .fs-wing--right {
+    right: 0.9rem;
+    border-color: rgba(56, 189, 248, 0.24);
+  }
+
+  @media (min-width: 1120px) {
+    .brick-viewport.is-fullscreen:not(.fs-wings-hidden) .fs-wing,
+    .brick-viewport:fullscreen:not(.fs-wings-hidden) .fs-wing {
+      display: flex;
+    }
+  }
+
+  .btn-k {
+    display: inline-block;
+    margin-left: 0.28rem;
+    padding: 0.04rem 0.28rem;
+    font-size: 0.65rem;
+    line-height: 1.25;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #cfd6e3;
+    vertical-align: middle;
+  }
+
+  .btn-k--dark {
+    background: rgba(12, 13, 16, 0.22);
+    border-color: rgba(12, 13, 16, 0.32);
+    color: #0c0d10;
+  }
+
+  .stage-banner {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    pointer-events: auto;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(14, 16, 22, 0.94);
+    border: 1px solid rgba(249, 115, 22, 0.65);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+    padding: 0.65rem 1rem;
     white-space: nowrap;
+  }
+
+  .banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
   }
 
   .hint-actions {

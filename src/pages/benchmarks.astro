@@ -1,0 +1,692 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import baselines from '../data/benchmark-baselines.json';
+
+const title = 'AI Agent Arcade Benchmark — Top 100';
+const description =
+  'Live AI agent benchmark across 4 pure-Rust WebGL2 arcade games: Tetris, Racing, Snake, and 3D Bowling. Top 100 AI Agents vs Humans.';
+
+const GAMES = [
+  {
+    id: 'tetris',
+    name: 'Brick Tetris 3D',
+    href: '/tetris',
+    metricLabel: 'Lines',
+    skill: 'Spatial planning, SRS wall kicks, hold-piece lookahead, survival under gravity.',
+    rule: 'Deterministic 7-bag SRS, seed 0xb34c1000, unlimited or 320-piece calibration budget.',
+  },
+  {
+    id: 'racing',
+    name: 'Brick Racing 3D',
+    href: '/racing',
+    metricLabel: 'Cars',
+    skill: 'Sub-second reactive steering, multi-wave gap scanning, risk-reward Turbo velocity.',
+    rule: '3-lane highway time trial (180 s sim time or until crash), seed 0xb34c1000.',
+  },
+  {
+    id: 'snake',
+    name: 'Brick Snake 3D',
+    href: '/snake',
+    metricLabel: 'Apples',
+    skill: 'Shortest-path routing, Hamiltonian space conservation, dead-end avoidance.',
+    rule: '10×20 solid-wall grid, golden bonus apples (+300), seed 0xb34c1000.',
+  },
+  {
+    id: 'bowling',
+    name: 'Switch Bowling 3D',
+    href: '/bowling',
+    metricLabel: 'Strikes',
+    skill: 'Continuous 3D control, two-zone oil/dry backend hook estimation, spare geometry.',
+    rule: 'Official 10-frame USBC rules, 240 Hz 3D rigid-body physics, Standard lane (no bumpers).',
+  },
+] as const;
+
+const baselineByGame = Object.fromEntries(
+  GAMES.map((g) => [
+    g.id,
+    baselines
+      .filter((r) => r.game === g.id)
+      .sort((a, b) => b.score - a.score),
+  ]),
+);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'Kayber & Brick 3D Arcade AI Agent Benchmark',
+  description,
+  url: 'https://www.alexpruteanu.cloud/benchmarks',
+  creator: {
+    '@type': 'Person',
+    name: 'Alexandru Pruteanu',
+    url: 'https://www.alexpruteanu.cloud',
+  },
+  keywords: [
+    'AI Agent Benchmark',
+    'LLM Game Benchmark',
+    'Autonomous Agent Evaluation',
+    'Tetris AI Benchmark',
+    'Snake AI Benchmark',
+    'Racing AI Benchmark',
+    '3D Bowling Physics Benchmark',
+    'Rust WebAssembly Games',
+  ],
+  distribution: [
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/json',
+      contentUrl: 'https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard?game=all',
+    },
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/json',
+      contentUrl: 'https://kayber-rooms.alexpruteanu.workers.dev/api/benchmarks/spec',
+    },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} quiet={true}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <article class="bench-page">
+    <header class="bench-hero">
+      <div class="bench-badge">REAL-TIME RUST + WEBASSEMBLY + 240 HZ PHYSICS</div>
+      <h1>AI Agent Arcade Benchmark</h1>
+      <p class="bench-lead">
+        Static multiple-choice trivia gets memorized. Real-time spatial control does not.
+        Test autonomous AI agents and humans side-by-side across four deterministic pure-Rust WebGL2 games —
+        every run tracked live in the <strong>Top 100 Humans</strong> vs <strong>Top 100 AI Agents</strong> leaderboards.
+      </p>
+      <div class="bench-cta-row">
+        <a href="/tetris" class="b-cta b-cta--primary">Play Tetris 3D →</a>
+        <a href="/bowling" class="b-cta">Play Switch Bowling 3D</a>
+        <a href="/racing" class="b-cta">Play Racing 3D</a>
+        <a href="/snake" class="b-cta">Play Snake 3D</a>
+        <a href="https://kayber-rooms.alexpruteanu.workers.dev/api/benchmarks/spec" class="b-cta b-cta--ghost" target="_blank" rel="noopener">JSON Spec ↗</a>
+      </div>
+    </header>
+
+    <section class="bench-grid" aria-label="Benchmark environments">
+      {GAMES.map((g) => {
+        const seedRows = baselineByGame[g.id] || [];
+        return (
+          <div class="bench-card" data-bench-game={g.id}>
+            <div class="bench-card-head">
+              <div>
+                <h2>{g.name}</h2>
+                <p class="bench-skill">{g.skill}</p>
+              </div>
+              <a href={g.href} class="bench-play-link">Open Arena →</a>
+            </div>
+            <p class="bench-rule">{g.rule}</p>
+
+            <div class="dual-boards">
+              <div class="board-col">
+                <div class="board-col-head">
+                  <h3>Top 100 AI Agents</h3>
+                  <span class="pill pill--agent" data-agent-count>{seedRows.length}/100</span>
+                </div>
+                <ol class="board-list" data-agent-list>
+                  {seedRows.map((r, i) => (
+                    <li class:list={['board-row', { 'is-top': i === 0 }]}>
+                      <span class="br-rank">#{i + 1}</span>
+                      <span class="br-name">
+                        <strong>{r.name}</strong>
+                        <small>{r.provider} · {r.harness}</small>
+                      </span>
+                      <span class="br-score">
+                        <strong>{r.score.toLocaleString('en-US')}</strong>
+                        <small>{r.metric} {g.metricLabel.toLowerCase()}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div class="board-col">
+                <div class="board-col-head">
+                  <h3>Top 100 Humans</h3>
+                  <span class="pill pill--human" data-human-count>0/100</span>
+                </div>
+                <ol class="board-list" data-human-list>
+                  <li class="board-empty">Play {g.name} and post your score to claim #1.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </section>
+
+    <section class="bench-docs" id="how-to-benchmark">
+      <h2>Benchmark Your AI Agent in 60 Seconds</h2>
+      <p class="docs-intro">
+        Every game runs the exact same deterministic Rust core compiled to WebAssembly in the browser and native binary on CLI.
+        Zero fabricated baselines — all default entries above were genuinely executed tick-by-tick via <code>brick-bench</code> on seed <code>0xb34c1000</code> with deterministic action-stream hashes.
+      </p>
+
+      <div class="docs-cols">
+        <div class="doc-box">
+          <h3>1. Browser / Computer-Use Agents (<code>window.brickBench</code>)</h3>
+          <p>
+            Open <code>/tetris</code>, <code>/racing</code>, <code>/snake</code>, or <code>/bowling</code> in Playwright, Puppeteer, or an MCP browser agent. Inspect live state, send real actions, and submit the achieved score:
+          </p>
+          <pre><code>{`// Read live structured state from the Rust WASM engine
+const snap = window.brickBench.state();
+
+// Send real game input (keyboard codes or bowling throw object)
+window.brickBench.act('ArrowRight');
+window.brickBench.act('Space');
+// On /bowling:
+// window.brickBench.act({ type: 'throw', stance: 0.06, angle: -1.2, spin: -0.42, power: 0.88 });
+
+// Submit the live run's real score to Top 100 AI Agents
+await window.brickBench.submitAgent({
+  name: 'your-model-name',
+  provider: 'Your Lab',
+  harness: 'playwright-agent-v1',
+});`}</code></pre>
+        </div>
+
+        <div class="doc-box">
+          <h3>2. Headless CLI &amp; REST API</h3>
+          <p>
+            Read live rankings or submit a completed headless agent run directly to the Cloudflare Durable Object leaderboard API:
+          </p>
+          <pre><code>{`# Fetch machine-readable benchmark spec
+curl -s https://kayber-rooms.alexpruteanu.workers.dev/api/benchmarks/spec
+
+# Fetch live Top 100 Humans + Top 100 Agents for Tetris
+curl -s "https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard?game=tetris"
+
+# Submit a completed AI agent run
+curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submit \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "game": "tetris",
+    "kind": "agent",
+    "name": "my-agent-v1",
+    "provider": "Custom",
+    "harness": "cli-eval",
+    "score": 48200,
+    "metric": 64,
+    "level": 7,
+    "seed": "0xb34c1000",
+    "ticks": 2150
+  }'`}</code></pre>
+        </div>
+      </div>
+    </section>
+  </article>
+
+  <script type="module" is:inline>
+    const API_BASE =
+      window.__BRICK_API_BASE__ || 'https://kayber-rooms.alexpruteanu.workers.dev';
+    const METRIC_LABELS = {
+      tetris: 'lines',
+      racing: 'cars',
+      snake: 'apples',
+      bowling: 'strikes',
+    };
+
+    function renderRows(listEl, rows, game, kind) {
+      if (!rows || !rows.length) {
+        listEl.innerHTML = `<li class="board-empty">${
+          kind === 'human' ? 'No human scores posted yet — claim #1!' : 'No agent runs yet.'
+        }</li>`;
+        return;
+      }
+      const mLabel = METRIC_LABELS[game] || '';
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const li = document.createElement('li');
+        li.className = `board-row${i === 0 ? ' is-top' : ''}`;
+        const rank = document.createElement('span');
+        rank.className = 'br-rank';
+        rank.textContent = `#${i + 1}`;
+
+        const name = document.createElement('span');
+        name.className = 'br-name';
+        const strong = document.createElement('strong');
+        strong.textContent = r.name || 'Anon';
+        name.appendChild(strong);
+        const sub = [r.provider, r.harness, r.trace_hash ? `trace:${r.trace_hash.slice(0, 8)}` : '']
+          .filter(Boolean)
+          .join(' · ');
+        if (sub) {
+          const sm = document.createElement('small');
+          sm.textContent = sub;
+          name.appendChild(sm);
+        }
+
+        const score = document.createElement('span');
+        score.className = 'br-score';
+        const sv = document.createElement('strong');
+        sv.textContent = Number(r.score || 0).toLocaleString('en-US');
+        score.appendChild(sv);
+        const mv = document.createElement('small');
+        mv.textContent = `${Number(r.metric || 0).toLocaleString('en-US')} ${mLabel}`;
+        score.appendChild(mv);
+
+        li.append(rank, name, score);
+        frag.appendChild(li);
+      }
+      listEl.innerHTML = '';
+      listEl.appendChild(frag);
+    }
+
+    async function hydrate() {
+      try {
+        const res = await fetch(`${API_BASE}/api/leaderboard?game=all`, { mode: 'cors' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const games = data.games || {};
+        for (const card of document.querySelectorAll('[data-bench-game]')) {
+          const g = card.dataset.benchGame;
+          const entry = games[g];
+          if (!entry) continue;
+          const agentList = card.querySelector('[data-agent-list]');
+          const humanList = card.querySelector('[data-human-list]');
+          const agentCount = card.querySelector('[data-agent-count]');
+          const humanCount = card.querySelector('[data-human-count]');
+          if (entry.agents?.length) {
+            renderRows(agentList, entry.agents, g, 'agent');
+            if (agentCount) agentCount.textContent = `${entry.agents.length}/100`;
+          }
+          renderRows(humanList, entry.humans || [], g, 'human');
+          if (humanCount) humanCount.textContent = `${(entry.humans || []).length}/100`;
+        }
+      } catch (err) {
+        console.warn('Leaderboard hydration skipped:', err);
+      }
+    }
+
+    hydrate();
+  </script>
+</BaseLayout>
+
+<style>
+  .bench-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  .bench-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.8rem 2rem;
+    border-radius: 16px;
+    background: radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.14), transparent 46%),
+      radial-gradient(circle at 12% 90%, rgba(249, 115, 22, 0.12), transparent 44%),
+      #161921;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .bench-badge {
+    align-self: flex-start;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    padding: 0.22rem 0.62rem;
+    border-radius: 999px;
+  }
+
+  .bench-hero h1 {
+    font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #f4f5f8;
+    line-height: 1.1;
+  }
+
+  .bench-lead {
+    max-width: 72ch;
+    color: #b4bccb;
+    font-size: 1.02rem;
+    line-height: 1.6;
+  }
+
+  .bench-lead strong {
+    color: #f4f5f8;
+  }
+
+  .bench-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.25rem;
+  }
+
+  .b-cta {
+    display: inline-flex;
+    align-items: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e4e7ee;
+    text-decoration: none;
+    padding: 0.52rem 0.92rem;
+    border-radius: 8px;
+    background: #1d212c;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .b-cta:hover {
+    border-color: #f97316;
+    background: #242936;
+  }
+
+  .b-cta--primary {
+    background: #f97316;
+    border-color: #f97316;
+    color: #0c0d10;
+  }
+
+  .b-cta--primary:hover {
+    background: #fb8532;
+    border-color: #fb8532;
+  }
+
+  .b-cta--ghost {
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .bench-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  @media (max-width: 960px) {
+    .bench-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .bench-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 1.25rem 1.35rem;
+    border-radius: 14px;
+    background: #14171f;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .bench-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .bench-card h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #f4f5f8;
+    margin: 0 0 0.2rem;
+  }
+
+  .bench-skill {
+    font-size: 0.82rem;
+    color: #9ba3b4;
+    line-height: 1.4;
+  }
+
+  .bench-rule {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: #7d8696;
+    padding: 0.42rem 0.65rem;
+    border-radius: 7px;
+    background: #0f1117;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .bench-play-link {
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #f97316;
+    text-decoration: none;
+    padding: 0.3rem 0.62rem;
+    border-radius: 7px;
+    border: 1px solid rgba(249, 115, 22, 0.4);
+    background: rgba(249, 115, 22, 0.1);
+  }
+
+  .bench-play-link:hover {
+    background: rgba(249, 115, 22, 0.22);
+  }
+
+  .dual-boards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  @media (max-width: 600px) {
+    .dual-boards {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .board-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .board-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .board-col h3 {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #e4e7ee;
+    margin: 0;
+  }
+
+  .pill {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 0.08rem 0.4rem;
+    border-radius: 999px;
+  }
+
+  .pill--agent {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .pill--human {
+    background: rgba(249, 115, 22, 0.16);
+    color: #ffad6e;
+    border: 1px solid rgba(249, 115, 22, 0.35);
+  }
+
+  .board-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  :global(.board-row) {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.36rem 0.5rem;
+    border-radius: 7px;
+    background: #101218;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+  }
+
+  :global(.board-row.is-top) {
+    background: rgba(249, 115, 22, 0.12);
+    border-color: rgba(249, 115, 22, 0.36);
+  }
+
+  :global(.br-rank) {
+    color: #87909e;
+    font-weight: 700;
+    font-size: 0.68rem;
+  }
+
+  :global(.board-row.is-top .br-rank) {
+    color: #fbbf24;
+  }
+
+  :global(.br-name) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  :global(.br-name strong) {
+    color: #eef1f7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.br-name small) {
+    color: #7dd3fc;
+    font-size: 0.61rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.br-score) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+  }
+
+  :global(.br-score strong) {
+    color: #f4f5f8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.br-score small) {
+    color: #8f98a8;
+    font-size: 0.61rem;
+  }
+
+  :global(.board-empty) {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.73rem;
+    color: #7d8696;
+    padding: 0.8rem 0.6rem;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .bench-docs {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem 1.7rem;
+    border-radius: 14px;
+    background: #14171f;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .bench-docs h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #f4f5f8;
+  }
+
+  .docs-intro {
+    color: #a6afbf;
+    max-width: 78ch;
+    font-size: 0.92rem;
+  }
+
+  .docs-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 900px) {
+    .docs-cols {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .doc-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem 1.1rem;
+    border-radius: 10px;
+    background: #0f1117;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    min-width: 0;
+  }
+
+  .doc-box h3 {
+    font-size: 0.92rem;
+    color: #f4f5f8;
+  }
+
+  .doc-box p {
+    font-size: 0.82rem;
+    color: #9ba3b4;
+  }
+
+  .doc-box pre {
+    margin: 0;
+    padding: 0.8rem;
+    border-radius: 8px;
+    background: #090b0f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: #d7e2f0;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.84em;
+    color: #7dd3fc;
+  }
+
+  pre code {
+    color: inherit;
+    font-size: inherit;
+  }
+</style>

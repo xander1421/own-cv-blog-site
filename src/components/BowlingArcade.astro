@@ -1,0 +1,2057 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export interface Props {
+  title: string;
+  heading: string;
+  description: string;
+}
+
+const { title, heading, description } = Astro.props;
+
+const routes = [
+  { href: '/classic', id: 'classic', label: 'Classic 9999' },
+  { href: '/tetris', id: 'tetris', label: 'Tetris 100k' },
+  { href: '/racing', id: 'racing', label: 'Racing' },
+  { href: '/snake', id: 'snake', label: 'Snake' },
+  { href: '/bowling', id: 'bowling', label: 'Bowling' },
+  { href: '/benchmarks', id: 'benchmarks', label: 'AI Bench' },
+] as const;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoGame',
+  name: heading,
+  description,
+  url: 'https://www.alexpruteanu.cloud/bowling',
+  applicationCategory: 'Game',
+  operatingSystem: 'Web Browser (WebGL2 + WebAssembly)',
+  genre: ['Sports', 'Bowling', 'AI Agent Benchmark'],
+  playMode: 'SinglePlayer',
+  author: {
+    '@type': 'Person',
+    name: 'Alexandru Pruteanu',
+    url: 'https://www.alexpruteanu.cloud',
+  },
+  isPartOf: {
+    '@type': 'Dataset',
+    name: 'Kayber & Brick 3D Arcade AI Agent Benchmark',
+    url: 'https://www.alexpruteanu.cloud/benchmarks',
+  },
+};
+
+const framesList = Array.from({ length: 10 }, (_, i) => i);
+const pinRows = [
+  [7, 8, 9, 10],
+  [4, 5, 6],
+  [2, 3],
+  [1],
+] as const;
+---
+
+<BaseLayout title={title} description={description} quiet={true} appMode={true}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <section class="bowl-shell" id="bowl-root">
+    <header class="brick-bar">
+      <div class="brick-title-row">
+        <a href="/" class="studio-home" title="Back to alexpruteanu.cloud">
+          <span aria-hidden="true">←</span>
+          <span>alexpruteanu</span>
+        </a>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <h1>{heading}</h1>
+        <nav class="brick-routes" aria-label="Classic 3D Games">
+          {routes.map((r) => (
+            <a
+              href={r.href}
+              class:list={['brick-tab', { active: r.id === 'bowling' }]}
+              aria-current={r.id === 'bowling' ? 'page' : undefined}
+            >
+              {r.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <div class="brick-actions" role="toolbar" aria-label="Bowling controls">
+        <div class="view-seg" role="group" aria-label="Camera angle (V)">
+          <button type="button" class="b-seg active" data-camera="follow" aria-pressed="true" title="Switch-style follow camera behind ball (V)">Follow</button>
+          <button type="button" class="b-seg" data-camera="lane" aria-pressed="false" title="Broadcast lane overview (V)">Lane</button>
+          <button type="button" class="b-seg" data-camera="pincam" aria-pressed="false" title="Close-up pin deck impact camera (V)">Pin Cam</button>
+          <button type="button" class="b-seg" data-camera="top" aria-pressed="false" title="Overhead straight-on lane view (V)">Top</button>
+        </div>
+        <button type="button" id="btn-fullscreen" class="b-btn" title="Toggle fullscreen (F)">Fullscreen</button>
+        <button type="button" id="btn-sound" class="b-btn" title="Toggle alley audio (M)">Sound</button>
+        <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause <kbd class="btn-k">P</kbd></button>
+        <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="New 10-frame game (R)">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
+      </div>
+    </header>
+
+    <div class="scoreboard-strip" aria-label="Official 10-frame bowling scoreboard">
+      <div class="sb-frames" id="sb-frames">
+        {framesList.map((idx) => (
+          <div class:list={['sb-frame', { 'sb-frame--tenth': idx === 9 }]} data-frame={idx}>
+            <div class="sb-head">{idx + 1}</div>
+            <div class="sb-rolls">
+              <span class="sb-roll" data-r="0"></span>
+              <span class="sb-roll sb-roll--box" data-r="1"></span>
+              {idx === 9 && <span class="sb-roll sb-roll--box" data-r="2"></span>}
+            </div>
+            <div class="sb-cum" data-cum></div>
+          </div>
+        ))}
+      </div>
+      <div class="sb-total-box">
+        <span class="sb-total-label">TOTAL</span>
+        <strong class="sb-total-val" id="sb-total">0</strong>
+      </div>
+    </div>
+
+    <div class="studio-main">
+      <aside class="studio-dock studio-dock--left" aria-label="Throw setup and rules">
+        <div class="dock-readouts">
+          <div class="readout">
+            <span class="readout-label">FRAME</span>
+            <strong class="readout-val" id="hud-frame">01 / 10</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">HI-SCORE</span>
+            <strong class="readout-val" id="hud-hi">000</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">SPEED</span>
+            <strong class="readout-val" id="hud-mph">0.0 mph</strong>
+          </div>
+          <div class="readout">
+            <span class="readout-label">STREAK</span>
+            <strong class="readout-val" id="hud-streak">0×</strong>
+          </div>
+        </div>
+
+        <div class="dock-quick-actions" role="group" aria-label="In-game quick actions">
+          <button type="button" id="dock-pause" class="b-btn">Pause <kbd class="btn-k">P</kbd></button>
+          <button type="button" id="dock-restart" class="b-btn b-btn--accent">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
+        </div>
+
+        <div class="brick-panel">
+          <div class="panel-head">
+            <h2>Throw setup</h2>
+            <span class="phase-pill" id="hud-phase">AIMING</span>
+          </div>
+
+          <div class="dial-group">
+            <div class="dial-row">
+              <label for="aim-stance">Stance</label>
+              <span class="dial-val" id="val-stance">Center</span>
+            </div>
+            <input id="aim-stance" type="range" min="-0.44" max="0.44" step="0.01" value="0" />
+          </div>
+
+          <div class="dial-group">
+            <div class="dial-row">
+              <label for="aim-angle">Aim angle</label>
+              <span class="dial-val" id="val-angle">0.0°</span>
+            </div>
+            <input id="aim-angle" type="range" min="-12" max="12" step="0.25" value="0" />
+          </div>
+
+          <div class="dial-group">
+            <div class="dial-row">
+              <label for="aim-spin">Hook spin</label>
+              <span class="dial-val" id="val-spin">Straight</span>
+            </div>
+            <input id="aim-spin" type="range" min="-1" max="1" step="0.02" value="0" />
+          </div>
+
+          <div class="power-wrap">
+            <div class="dial-row">
+              <span>Power meter</span>
+              <span class="dial-val" id="val-power">Hold Space</span>
+            </div>
+            <div class="power-track" aria-hidden="true">
+              <div class="power-fill" id="power-fill"></div>
+              <div class="power-sweet" title="Sweet spot"></div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-throw" class="b-btn b-btn--accent b-btn--full">
+            Hold / Tap to Throw <kbd class="btn-k btn-k--dark">Space</kbd>
+          </button>
+          <div class="toggle-grid">
+            <button type="button" id="btn-lane-mode" class="b-btn b-btn--sm" title="Switch Standard vs Special Obstacle lanes (O)">
+              Lane: Standard <kbd class="btn-k">O</kbd>
+            </button>
+            <button type="button" id="btn-bumpers" class="b-btn b-btn--sm" title="Raise or lower neon gutter bumpers (B)">
+              Bumpers: OFF <kbd class="btn-k">B</kbd>
+            </button>
+          </div>
+          <p class="panel-note" id="rules-note">
+            Flick upward on lane (curve for spin) · oil front, dry backend hook.
+          </p>
+        </div>
+
+        <div class="brick-panel lb-panel" aria-label="Top 100 bowling human players">
+          <div class="lb-head">
+            <h2>Top 100 Players</h2>
+            <span class="lb-count" id="lb-human-count">0/100</span>
+          </div>
+          <form class="lb-submit-form" id="lb-human-form">
+            <input
+              id="lb-handle"
+              type="text"
+              maxlength="32"
+              autocomplete="nickname"
+              placeholder="Your handle…"
+              aria-label="Player handle for Top 100 bowling leaderboard"
+            />
+            <button type="submit" id="lb-submit-btn" class="b-btn b-btn--accent b-btn--sm" disabled>Post</button>
+          </form>
+          <p class="lb-status" id="lb-submit-status">Score &gt; 0 to post to live Top 100.</p>
+          <ol class="lb-list" id="lb-humans"></ol>
+        </div>
+
+        <details class="dock-details">
+          <summary>Keyboard controls</summary>
+          <div class="dock-details-body">
+            <dl class="key-grid">
+              <dt><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>Move stance</dd>
+              <dt><kbd>Q</kbd> <kbd>E</kbd> / <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Aim angle</dd>
+              <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Hook spin L / R</dd>
+              <dt><kbd>Space</kbd> / Flick</dt><dd>Charge & throw</dd>
+              <dt><kbd>O</kbd> / <kbd>B</kbd></dt><dd>Obstacles · Bumpers</dd>
+              <dt><kbd>V</kbd> / <kbd>F</kbd></dt><dd>Camera · Fullscreen</dd>
+              <dt><kbd>P</kbd> / <kbd>R</kbd> / <kbd>M</kbd></dt><dd>Pause · Restart · Mute</dd>
+            </dl>
+          </div>
+        </details>
+      </aside>
+
+      <div class="brick-viewport" id="bowl-viewport">
+        <canvas
+          id="bowl-gl"
+          tabindex="0"
+          role="application"
+          aria-label="Switch Bowling 3D WebGL2 Alley"
+        ></canvas>
+        <canvas id="bowl-labels" class="brick-labels" aria-hidden="true"></canvas>
+
+        <div class="stage-fs-hud" aria-hidden="true">
+          <div class="hud-chip">
+            <span class="readout-label">FRAME</span>
+            <strong class="readout-val" id="fs-frame">1/10</strong>
+          </div>
+          <div class="hud-chip">
+            <span class="readout-label">SCORE</span>
+            <strong class="readout-val" id="fs-score">0</strong>
+          </div>
+          <div class="hud-chip">
+            <span class="readout-label">PINS</span>
+            <strong class="readout-val" id="fs-pins">10</strong>
+          </div>
+          <div class="hud-chip">
+            <span class="readout-label">SPEED</span>
+            <strong class="readout-val" id="fs-mph">0.0 mph</strong>
+          </div>
+        </div>
+
+        <div class="stage-fs-bar" id="stage-fs-bar">
+          <div class="view-seg view-seg--compact" role="group" aria-label="Fullscreen camera angle">
+            <button type="button" class="b-seg active" data-camera="follow" aria-pressed="true">Follow</button>
+            <button type="button" class="b-seg" data-camera="lane" aria-pressed="false">Lane</button>
+            <button type="button" class="b-seg" data-camera="pincam" aria-pressed="false">Pin Cam</button>
+            <button type="button" class="b-seg" data-camera="top" aria-pressed="false">Top</button>
+          </div>
+          <button type="button" class="b-btn b-btn--sm" id="fs-boards" title="Toggle side leaderboards">Boards</button>
+          <button type="button" class="b-btn b-btn--sm" id="fs-pause">Pause (P)</button>
+          <button type="button" class="b-btn b-btn--sm b-btn--accent" id="fs-reset">Restart (R)</button>
+          <button type="button" class="b-btn b-btn--sm" id="fs-exit">Exit (F)</button>
+        </div>
+
+        <aside class="fs-wing fs-wing--left" aria-label="Fullscreen Top 100 Players">
+          <div class="lb-head">
+            <h3>Top 100 Players</h3>
+            <span class="lb-count" id="fs-lb-human-count">0/100</span>
+          </div>
+          <ol class="lb-list" id="fs-lb-humans"></ol>
+        </aside>
+
+        <aside class="fs-wing fs-wing--right" aria-label="Fullscreen Top 100 AI Agents">
+          <div class="lb-head">
+            <h3>Top 100 AI Agents</h3>
+            <span class="lb-count lb-count--agent" id="fs-lb-agent-count">0/100</span>
+          </div>
+          <ol class="lb-list" id="fs-lb-agents"></ol>
+          <a href="/benchmarks" class="lb-bench-cta">AI Agent Benchmark & API →</a>
+        </aside>
+
+        <div class="brick-status-row stage-banner" id="hud-banner" hidden>
+          <span id="hud-banner-text"></span>
+          <div class="banner-actions">
+            <button type="button" class="b-btn b-btn--sm" id="banner-resume" hidden>Resume <kbd class="btn-k">P</kbd></button>
+            <button type="button" class="b-btn b-btn--sm b-btn--accent" id="banner-restart">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
+          </div>
+        </div>
+
+        <div id="bowl-boot" class="brick-boot" role="status" aria-live="polite">
+          <span>Loading Rust 240 Hz Bowling Physics + Sculta 3D + WebGL2…</span>
+        </div>
+
+        <div class="brick-hint-strip">
+          <span id="stage-hint">Flick upward on lane to throw (curve for spin) · Shift+drag to orbit · Space power throw · V camera</span>
+          <div class="hint-actions">
+            <button type="button" id="btn-recenter" class="b-link">Recenter 3D</button>
+            <button type="button" id="btn-fs-inline" class="b-link">Fullscreen</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="studio-dock studio-dock--right" aria-label="Pin deck and cameras">
+        <div class="brick-panel">
+          <div class="panel-head">
+            <h2>Pin deck</h2>
+            <span class="pin-meta">
+              <span class="split-pill" id="pin-split" hidden>SPLIT!</span>
+              <span class="pin-count" id="pin-count">10 / 10</span>
+            </span>
+          </div>
+          <div class="pin-rack" id="pin-rack" aria-label="Standing pins diagram">
+            {pinRows.map((row) => (
+              <div class="pin-row">
+                {row.map((num) => (
+                  <span class="pin-dot is-up" data-pin={num} title={`Pin ${num}`}>{num}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <p class="panel-note">
+            Lit pins remain standing. Knock all 10 on roll 1 for a Strike (<kbd>X</kbd>) or on roll 2 for a Spare (<kbd>/</kbd>).
+          </p>
+        </div>
+
+        <div class="brick-panel lb-panel lb-panel--agents" aria-label="Top 100 Bowling AI Agents">
+          <div class="lb-head">
+            <h2>Top 100 AI Agents</h2>
+            <span class="lb-count lb-count--agent" id="lb-agent-count">0/100</span>
+          </div>
+          <p class="lb-sub">240 Hz 3D physics &amp; oil-hook benchmark · BOWLING</p>
+          <ol class="lb-list" id="lb-agents"></ol>
+          <a href="/benchmarks" class="lb-bench-cta">Benchmark your AI agent · API & Docs →</a>
+        </div>
+
+        <details class="dock-details">
+          <summary>Cameras (V) &amp; more games</summary>
+          <div class="dock-details-body">
+            <div class="view-cards">
+              <button type="button" class="view-card active" data-camera="follow" aria-pressed="true">
+                <strong>Follow (Switch)</strong>
+                <span>Tracks behind the ball into the pocket.</span>
+              </button>
+              <button type="button" class="view-card" data-camera="lane" aria-pressed="false">
+                <strong>Lane Broadcast</strong>
+                <span>Elevated 3/4 alley &amp; obstacles view.</span>
+              </button>
+              <button type="button" class="view-card" data-camera="pincam" aria-pressed="false">
+                <strong>Pin Cam</strong>
+                <span>Low pin-deck scatter POV.</span>
+              </button>
+              <button type="button" class="view-card" data-camera="top" aria-pressed="false">
+                <strong>Top Down</strong>
+                <span>Overhead alignment for hook arcs.</span>
+              </button>
+            </div>
+            <div class="mode-links">
+              <a href="/tetris" class="mode-link"><strong>Brick Tetris 100k</strong><span>Battle Royale &amp; AI Bench</span></a>
+              <a href="/racing" class="mode-link"><strong>Brick Racing 3D</strong><span>3-lane chase-cam F1</span></a>
+              <a href="/snake" class="mode-link"><strong>Brick Snake 3D</strong><span>Solid or wrap walls</span></a>
+              <a href="/classic" class="mode-link"><strong>Brick Game 9999-in-1</strong><span>Classic E-9999 console</span></a>
+              <a href="/benchmarks" class="mode-link"><strong>AI Agent Benchmarks</strong><span>Cross-game Top 100 &amp; API</span></a>
+            </div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" is:inline>
+    const glCanvas = document.getElementById('bowl-gl');
+    const labelCanvas = document.getElementById('bowl-labels');
+    const labelCtx = labelCanvas.getContext('2d');
+    const bootEl = document.getElementById('bowl-boot');
+    const viewportEl = document.getElementById('bowl-viewport');
+
+    const sbTotal = document.getElementById('sb-total');
+    const sbFrameEls = Array.from(document.querySelectorAll('#sb-frames .sb-frame'));
+    const pinDotEls = Array.from(document.querySelectorAll('#pin-rack .pin-dot'));
+    const pinCountEl = document.getElementById('pin-count');
+    const pinSplitEl = document.getElementById('pin-split');
+
+    const hudFrame = document.getElementById('hud-frame');
+    const hudHi = document.getElementById('hud-hi');
+    const hudMph = document.getElementById('hud-mph');
+    const hudStreak = document.getElementById('hud-streak');
+    const hudPhase = document.getElementById('hud-phase');
+    const fsFrame = document.getElementById('fs-frame');
+    const fsScore = document.getElementById('fs-score');
+    const fsPins = document.getElementById('fs-pins');
+    const fsMph = document.getElementById('fs-mph');
+
+    const hudBanner = document.getElementById('hud-banner');
+    const hudBannerText = document.getElementById('hud-banner-text');
+    const bannerResume = document.getElementById('banner-resume');
+    const bannerRestart = document.getElementById('banner-restart');
+
+    const aimStance = document.getElementById('aim-stance');
+    const aimAngle = document.getElementById('aim-angle');
+    const aimSpin = document.getElementById('aim-spin');
+    const valStance = document.getElementById('val-stance');
+    const valAngle = document.getElementById('val-angle');
+    const valSpin = document.getElementById('val-spin');
+    const valPower = document.getElementById('val-power');
+    const powerFill = document.getElementById('power-fill');
+
+    const camBtns = Array.from(document.querySelectorAll('[data-camera]'));
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const btnFsInline = document.getElementById('btn-fs-inline');
+    const fsBoards = document.getElementById('fs-boards');
+    const fsPause = document.getElementById('fs-pause');
+    const fsReset = document.getElementById('fs-reset');
+    const fsExit = document.getElementById('fs-exit');
+    const btnSound = document.getElementById('btn-sound');
+    const btnPause = document.getElementById('btn-pause');
+    const btnReset = document.getElementById('btn-reset');
+    const dockPause = document.getElementById('dock-pause');
+    const dockRestart = document.getElementById('dock-restart');
+    const btnThrow = document.getElementById('btn-throw');
+    const btnLaneMode = document.getElementById('btn-lane-mode');
+    const btnBumpers = document.getElementById('btn-bumpers');
+    const rulesNote = document.getElementById('rules-note');
+    const btnRecenter = document.getElementById('btn-recenter');
+
+    let bowl = null;
+    let lb = null;
+    let lastTs = 0;
+    let lastSnap = null;
+    let cssFullscreen = false;
+    let sliderBusy = false;
+
+    // Switch-style pointer flick or camera orbit state
+    let pointerMode = null; // 'flick' | 'orbit' | null
+    let activePointerId = null;
+    let lastPx = 0;
+    let lastPy = 0;
+    let flickSamples = [];
+
+    function isFullscreenActive() {
+      return document.fullscreenElement === viewportEl || cssFullscreen;
+    }
+
+    function syncFullscreenUi() {
+      const active = isFullscreenActive();
+      viewportEl.classList.toggle('is-fullscreen', active);
+      document.body.style.overflow = cssFullscreen ? 'hidden' : '';
+      btnFullscreen.textContent = active ? 'Exit FS' : 'Fullscreen';
+      btnFullscreen.classList.toggle('b-btn--active', active);
+      if (btnFsInline) btnFsInline.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+      resizeCanvases();
+    }
+
+    async function toggleFullscreen() {
+      if (isFullscreenActive()) {
+        cssFullscreen = false;
+        if (document.fullscreenElement === viewportEl) {
+          try { await document.exitFullscreen(); } catch (_) {}
+        }
+        syncFullscreenUi();
+        glCanvas.focus();
+        return;
+      }
+      if (viewportEl.requestFullscreen) {
+        try {
+          await viewportEl.requestFullscreen();
+          syncFullscreenUi();
+          glCanvas.focus();
+          return;
+        } catch (_) {}
+      }
+      cssFullscreen = true;
+      syncFullscreenUi();
+      glCanvas.focus();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement !== viewportEl) cssFullscreen = false;
+      syncFullscreenUi();
+    });
+
+    function resizeCanvases() {
+      const rect = viewportEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width * dpr));
+      const h = Math.max(360, Math.round(rect.height * dpr));
+      if (glCanvas.width !== w || glCanvas.height !== h) {
+        glCanvas.width = w;
+        glCanvas.height = h;
+        labelCanvas.width = w;
+        labelCanvas.height = h;
+      }
+      return { w, h, dpr };
+    }
+
+    function fmtRoll(idx, rIdx, f) {
+      const r0 = f.rolls[0];
+      const r1 = f.rolls[1];
+      const r2 = f.rolls[2];
+      const v = f.rolls[rIdx];
+      if (v === null || v === undefined) return '';
+      if (idx < 9) {
+        if (rIdx === 0) {
+          if (v === 10) return 'X';
+          if (v === 0) return '-';
+          return String(v);
+        }
+        if (r0 !== null && r0 < 10 && r0 + v === 10) return '/';
+        if (v === 0) return '-';
+        return String(v);
+      }
+      // 10th frame
+      if (rIdx === 0) return v === 10 ? 'X' : v === 0 ? '-' : String(v);
+      if (rIdx === 1) {
+        if (r0 === 10) return v === 10 ? 'X' : v === 0 ? '-' : String(v);
+        if (r0 !== null && r0 + v === 10) return '/';
+        return v === 0 ? '-' : String(v);
+      }
+      if (r0 === 10 && r1 !== null && r1 < 10 && r1 + v === 10) return '/';
+      return v === 10 ? 'X' : v === 0 ? '-' : String(v);
+    }
+
+    function updateScoreboard(snap) {
+      sbTotal.textContent = String(snap.total_score ?? 0);
+      const frames = snap.frames || [];
+      for (let i = 0; i < sbFrameEls.length; i++) {
+        const el = sbFrameEls[i];
+        const f = frames[i] || { rolls: [null, null, null], cumulative: null, is_strike: false, is_spare: false, is_split: false };
+        const isCurrent = snap.phase !== 'GameOver' && snap.current_frame === i;
+        el.classList.toggle('is-current', isCurrent);
+
+        const r0El = el.querySelector('[data-r="0"]');
+        const r1El = el.querySelector('[data-r="1"]');
+        const r2El = el.querySelector('[data-r="2"]');
+        const cumEl = el.querySelector('[data-cum]');
+
+        const t0 = fmtRoll(i, 0, f);
+        const t1 = fmtRoll(i, 1, f);
+        if (i < 9 && f.rolls[0] === 10) {
+          // Standard bowling display puts single-roll Strike 'X' in the right box
+          r0El.textContent = '';
+          r1El.textContent = 'X';
+          r0El.classList.remove('is-split', 'is-mark');
+          r1El.classList.add('is-mark');
+        } else {
+          r0El.textContent = t0;
+          r1El.textContent = t1;
+          r0El.classList.toggle('is-split', !!f.is_split && t0 !== '');
+          r0El.classList.toggle('is-mark', t0 === 'X');
+          r1El.classList.toggle('is-mark', t1 === 'X' || t1 === '/');
+        }
+        if (r2El) {
+          const t2 = fmtRoll(i, 2, f);
+          r2El.textContent = t2;
+          r2El.classList.toggle('is-mark', t2 === 'X' || t2 === '/');
+        }
+        cumEl.textContent = f.cumulative !== null && f.cumulative !== undefined ? String(f.cumulative) : '';
+      }
+    }
+
+    function updatePinDeck(snap) {
+      const mask = snap.standing_mask;
+      for (const dot of pinDotEls) {
+        const num = Number(dot.dataset.pin);
+        const up = Array.isArray(mask)
+          ? !!mask[num - 1]
+          : typeof mask === 'number'
+            ? (mask & (1 << (num - 1))) !== 0
+            : true;
+        dot.classList.toggle('is-up', up);
+        dot.classList.toggle('is-down', !up);
+      }
+      pinCountEl.textContent = `${snap.pins_standing ?? 10} / 10`;
+      pinSplitEl.hidden = !snap.is_split;
+    }
+
+    function drawOverlay(snap, w, h, dpr) {
+      labelCtx.clearRect(0, 0, w, h);
+
+      // Draw live Switch-style flick vector while user drags upward on lane
+      if (pointerMode === 'flick' && flickSamples.length >= 2) {
+        const first = flickSamples[0];
+        const last = flickSamples[flickSamples.length - 1];
+        const rect = glCanvas.getBoundingClientRect();
+        const sx = (first.x - rect.left) * dpr;
+        const sy = (first.y - rect.top) * dpr;
+        const ex = (last.x - rect.left) * dpr;
+        const ey = (last.y - rect.top) * dpr;
+        labelCtx.save();
+        labelCtx.lineWidth = Math.max(3, 3.2 * dpr);
+        labelCtx.lineCap = 'round';
+        labelCtx.strokeStyle = ey < sy - 16 ? 'rgba(249, 115, 22, 0.92)' : 'rgba(155, 163, 180, 0.55)';
+        labelCtx.beginPath();
+        for (let i = 0; i < flickSamples.length; i++) {
+          const px = (flickSamples[i].x - rect.left) * dpr;
+          const py = (flickSamples[i].y - rect.top) * dpr;
+          if (i === 0) labelCtx.moveTo(px, py);
+          else labelCtx.lineTo(px, py);
+        }
+        labelCtx.stroke();
+
+        // Arrowhead
+        const ang = Math.atan2(ey - sy, ex - sx);
+        const head = 12 * dpr;
+        labelCtx.fillStyle = labelCtx.strokeStyle;
+        labelCtx.beginPath();
+        labelCtx.moveTo(ex, ey);
+        labelCtx.lineTo(ex - head * Math.cos(ang - 0.45), ey - head * Math.sin(ang - 0.45));
+        labelCtx.lineTo(ex - head * Math.cos(ang + 0.45), ey - head * Math.sin(ang + 0.45));
+        labelCtx.closePath();
+        labelCtx.fill();
+        labelCtx.restore();
+      }
+
+      const labels = snap.labels;
+      if (!labels || !labels.length) return;
+      labelCtx.textAlign = 'center';
+      labelCtx.textBaseline = 'middle';
+      for (const l of labels) {
+        if (l.alpha <= 0.02) continue;
+        labelCtx.save();
+        labelCtx.globalAlpha = Math.max(0, Math.min(1, l.alpha));
+        const px = Math.round((l.kind === 'Callout' ? 22 : 13) * (l.scale || 1) * dpr);
+        labelCtx.font = `${l.kind === 'Callout' ? 800 : 600} ${px}px "JetBrains Mono", ui-monospace, monospace`;
+        labelCtx.lineWidth = Math.max(3.5, 4.2 * dpr);
+        labelCtx.strokeStyle = 'rgba(12, 13, 16, 0.92)';
+        labelCtx.strokeText(l.text, l.x, l.y);
+        labelCtx.fillStyle = l.color_hex || '#f97316';
+        labelCtx.fillText(l.text, l.x, l.y);
+        labelCtx.restore();
+      }
+    }
+
+    function updateHud(snap) {
+      lastSnap = snap;
+      if (lb) {
+        const frames = snap.frames || [];
+        let strikes = 0;
+        for (let i = 0; i < frames.length; i++) {
+          const f = frames[i];
+          if (!f) continue;
+          if (i < 9) strikes += f.is_strike ? 1 : 0;
+          else strikes += (f.rolls || []).filter((r) => r === 10).length;
+        }
+        lb.updateRun({
+          game: 'bowling',
+          score: snap.total_score ?? 0,
+          metric: strikes,
+          level: Math.min(10, (snap.current_frame ?? 0) + 1),
+        });
+      }
+      const frameNum = Math.min(10, (snap.current_frame ?? 0) + 1);
+      const mph = (snap.ball_speed_mph ?? 0).toFixed(1);
+      hudFrame.textContent = `${String(frameNum).padStart(2, '0')} / 10`;
+      hudHi.textContent = String(snap.hi_score ?? 0).padStart(3, '0');
+      hudMph.textContent = `${mph} mph`;
+      hudStreak.textContent = `${snap.streak_strikes ?? 0}×`;
+      hudPhase.textContent = String(snap.phase || 'Aiming').toUpperCase();
+      hudPhase.dataset.phase = String(snap.phase || 'Aiming');
+
+      if (fsFrame) fsFrame.textContent = `${frameNum}/10`;
+      if (fsScore) fsScore.textContent = String(snap.total_score ?? 0);
+      if (fsPins) fsPins.textContent = String(snap.pins_standing ?? 10);
+      if (fsMph) fsMph.textContent = `${mph} mph`;
+
+      const camKey = String(snap.camera || 'Follow').toLowerCase();
+      for (const b of camBtns) {
+        const active = b.dataset.camera === camKey;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+
+      if (!sliderBusy) {
+        const sx = Number(snap.aim_x ?? 0);
+        const ad = Number(snap.aim_angle_deg ?? 0);
+        const sp = Number(snap.aim_spin ?? 0);
+        aimStance.value = sx.toFixed(2);
+        aimAngle.value = ad.toFixed(2);
+        aimSpin.value = sp.toFixed(2);
+        valStance.textContent =
+          Math.abs(sx) < 0.02 ? 'Center' : `${sx < 0 ? 'L' : 'R'} ${Math.round(Math.abs(sx) * 100)} cm`;
+        valAngle.textContent = `${ad > 0 ? '+' : ''}${ad.toFixed(1)}°`;
+        valSpin.textContent =
+          Math.abs(sp) < 0.04 ? 'Straight' : `${sp < 0 ? '← Hook' : 'Hook →'} ${Math.round(Math.abs(sp) * 100)}%`;
+      }
+
+      const pct = Math.round(Math.max(0, Math.min(1, snap.power ?? 0)) * 100);
+      powerFill.style.width = `${pct}%`;
+      if (snap.phase === 'PowerCharge') {
+        valPower.textContent = `${pct}% · Release!`;
+        btnThrow.innerHTML = 'Release Now! <kbd class="btn-k btn-k--dark">Space</kbd>';
+      } else if (snap.phase === 'Aiming') {
+        valPower.textContent = 'Ready · Hold Space or Flick';
+        btnThrow.innerHTML = 'Hold / Tap to Throw <kbd class="btn-k btn-k--dark">Space</kbd>';
+      } else {
+        valPower.textContent = `${mph} mph`;
+        btnThrow.innerHTML = 'Rolling…';
+      }
+      btnThrow.disabled = snap.phase !== 'Aiming' && snap.phase !== 'PowerCharge';
+
+      const isObs = snap.lane_mode === 'Obstacles';
+      btnLaneMode.innerHTML = `${isObs ? 'Lane: Obstacles' : 'Lane: Standard'} <kbd class="btn-k">O</kbd>`;
+      btnLaneMode.classList.toggle('b-btn--active', isObs);
+      rulesNote.textContent = isObs
+        ? 'Special Switch Mode: moving and static chamfered lane barriers change every frame — hook around them!'
+        : 'Two-zone maple oil pattern: ball skids through 41 ft oil, then bites hard on dry backend.';
+
+      btnBumpers.innerHTML = `${snap.bumpers ? 'Bumpers: ON' : 'Bumpers: OFF'} <kbd class="btn-k">B</kbd>`;
+      btnBumpers.classList.toggle('b-btn--active', !!snap.bumpers);
+      btnSound.textContent = snap.muted ? 'Muted' : 'Sound';
+
+      const pauseHtml = snap.paused
+        ? 'Resume <kbd class="btn-k">P</kbd>'
+        : 'Pause <kbd class="btn-k">P</kbd>';
+      btnPause.innerHTML = pauseHtml;
+      if (dockPause) dockPause.innerHTML = pauseHtml;
+      if (fsPause) fsPause.textContent = snap.paused ? 'Resume (P)' : 'Pause (P)';
+
+      if (snap.phase === 'GameOver') {
+        hudBanner.hidden = false;
+        hudBannerText.textContent = `GAME COMPLETE · Final Score ${snap.total_score ?? 0}`;
+        bannerResume.hidden = true;
+        bannerRestart.hidden = false;
+        bannerRestart.innerHTML = 'Bowl again <kbd class="btn-k btn-k--dark">R</kbd>';
+      } else if (snap.paused) {
+        hudBanner.hidden = false;
+        hudBannerText.textContent = 'PAUSED';
+        bannerResume.hidden = false;
+        bannerRestart.hidden = false;
+        bannerRestart.innerHTML = 'Restart <kbd class="btn-k btn-k--dark">R</kbd>';
+      } else {
+        hudBanner.hidden = true;
+      }
+
+      updateScoreboard(snap);
+      updatePinDeck(snap);
+    }
+
+    async function boot() {
+      try {
+        const { default: init, BowlingConsole } = await import('/brick/pkg/brick_web.js');
+        await init();
+        resizeCanvases();
+        const seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
+        bowl = new BowlingConsole(glCanvas, seed);
+        window.bowlingConsole = bowl;
+        bootEl.remove();
+
+        const lbMod = await import('/brick/leaderboard.js');
+        lb = lbMod.createLeaderboardController({
+          game: 'bowling',
+          humanLists: [document.getElementById('lb-humans'), document.getElementById('fs-lb-humans')],
+          agentLists: [document.getElementById('lb-agents'), document.getElementById('fs-lb-agents')],
+          countHumansEls: [document.getElementById('lb-human-count'), document.getElementById('fs-lb-human-count')],
+          countAgentsEls: [document.getElementById('lb-agent-count'), document.getElementById('fs-lb-agent-count')],
+          submitForm: document.getElementById('lb-human-form'),
+          handleInput: document.getElementById('lb-handle'),
+          submitBtn: document.getElementById('lb-submit-btn'),
+          submitStatus: document.getElementById('lb-submit-status'),
+          getSnapshot: () => lastSnap,
+          onAgentAct: (action) => {
+            if (!bowl) return false;
+            if (typeof action === 'object' && action && action.type === 'throw') {
+              if (typeof action.stance === 'number') {
+                bowl.set_aim(action.stance, action.angle ?? 0, action.spin ?? 0);
+              }
+              return bowl.throw_flick(action.power ?? 0.85, action.angle ?? 0, action.spin ?? 0);
+            }
+            if (typeof action === 'string') {
+              bowl.key_down(action);
+              bowl.key_up(action);
+              return true;
+            }
+            return false;
+          },
+          onAgentReset: () => {
+            if (!bowl) return false;
+            bowl.reset();
+            return true;
+          },
+        });
+
+        if (fsBoards) {
+          fsBoards.onclick = () => {
+            const hidden = viewportEl.classList.toggle('fs-wings-hidden');
+            fsBoards.classList.toggle('b-btn--active', !hidden);
+            glCanvas.focus();
+          };
+          fsBoards.classList.add('b-btn--active');
+        }
+
+        for (const b of camBtns) {
+          b.onclick = () => {
+            bowl.set_camera(b.dataset.camera);
+            glCanvas.focus();
+          };
+        }
+
+        const doRestart = () => {
+          bowl.reset();
+          glCanvas.focus();
+        };
+        const doPause = () => {
+          bowl.toggle_pause();
+          glCanvas.focus();
+        };
+
+        btnFullscreen.onclick = () => toggleFullscreen();
+        if (btnFsInline) btnFsInline.onclick = () => toggleFullscreen();
+        if (fsExit) fsExit.onclick = () => toggleFullscreen();
+        if (fsPause) fsPause.onclick = doPause;
+        if (fsReset) fsReset.onclick = doRestart;
+        btnPause.onclick = doPause;
+        dockPause.onclick = doPause;
+        bannerResume.onclick = doPause;
+        btnReset.onclick = doRestart;
+        dockRestart.onclick = doRestart;
+        bannerRestart.onclick = doRestart;
+        btnSound.onclick = () => { bowl.toggle_mute(); glCanvas.focus(); };
+        btnLaneMode.onclick = () => { bowl.toggle_lane_mode(); glCanvas.focus(); };
+        btnBumpers.onclick = () => { bowl.toggle_bumpers(); glCanvas.focus(); };
+        btnRecenter.onclick = () => { bowl.reset_orbit(); glCanvas.focus(); };
+
+        // On-screen Throw button mirrors Space hold/release (also supports tap-tap)
+        btnThrow.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          bowl.key_down('Space');
+        });
+        const releaseThrowBtn = () => bowl.key_up('Space');
+        btnThrow.addEventListener('pointerup', releaseThrowBtn);
+        btnThrow.addEventListener('pointercancel', releaseThrowBtn);
+
+        // Live Stance / Angle / Spin sliders
+        const pushSliders = () => {
+          const sx = parseFloat(aimStance.value);
+          const ad = parseFloat(aimAngle.value);
+          const sp = parseFloat(aimSpin.value);
+          bowl.set_aim(sx, ad, sp);
+        };
+        for (const sl of [aimStance, aimAngle, aimSpin]) {
+          sl.addEventListener('pointerdown', () => { sliderBusy = true; });
+          sl.addEventListener('input', pushSliders);
+          sl.addEventListener('change', () => { sliderBusy = false; pushSliders(); glCanvas.focus(); });
+          sl.addEventListener('pointerup', () => { sliderBusy = false; });
+        }
+
+        // Keyboard capture
+        const GAME_KEYS = new Set([
+          'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Enter',
+          'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX',
+          'KeyB', 'KeyO', 'KeyV', 'KeyP', 'KeyR', 'KeyM',
+        ]);
+        window.addEventListener('keydown', (e) => {
+          const tag = document.activeElement?.tagName;
+          if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if (tag === 'INPUT' && document.activeElement.type !== 'range') return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.code === 'KeyF') {
+            e.preventDefault();
+            toggleFullscreen();
+            return;
+          }
+          if (e.code === 'Escape' && cssFullscreen) {
+            e.preventDefault();
+            cssFullscreen = false;
+            syncFullscreenUi();
+            return;
+          }
+          if (!GAME_KEYS.has(e.code)) return;
+          e.preventDefault();
+          bowl.key_down(e.code);
+        });
+        window.addEventListener('keyup', (e) => {
+          const tag = document.activeElement?.tagName;
+          if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if (tag === 'INPUT' && document.activeElement.type !== 'range') return;
+          bowl.key_up(e.code);
+        });
+
+        // Switch-style upward flick to bowl, or Shift+drag / right-drag / rolling drag to orbit
+        glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        glCanvas.addEventListener('pointerdown', (e) => {
+          if (activePointerId !== null) return;
+          activePointerId = e.pointerId;
+          lastPx = e.clientX;
+          lastPy = e.clientY;
+          const canFlick = !e.shiftKey && e.button === 0 && lastSnap && lastSnap.phase === 'Aiming';
+          if (canFlick) {
+            pointerMode = 'flick';
+            flickSamples = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+          } else {
+            pointerMode = 'orbit';
+          }
+          glCanvas.setPointerCapture(e.pointerId);
+          glCanvas.focus();
+        });
+        glCanvas.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== activePointerId || !pointerMode) return;
+          if (pointerMode === 'orbit') {
+            const dx = (e.clientX - lastPx) * 0.008;
+            const dy = (e.clientY - lastPy) * 0.008;
+            lastPx = e.clientX;
+            lastPy = e.clientY;
+            bowl.pointer_orbit(dx, dy);
+          } else if (pointerMode === 'flick') {
+            flickSamples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+            if (flickSamples.length > 48) flickSamples.shift();
+          }
+        });
+        const finishPointer = (e) => {
+          if (e.pointerId !== activePointerId) return;
+          if (pointerMode === 'flick' && flickSamples.length >= 2) {
+            const first = flickSamples[0];
+            const last = flickSamples[flickSamples.length - 1];
+            const dx = last.x - first.x;
+            const dy = last.y - first.y;
+            if (dy < -28) {
+              const dtSec = Math.max(0.04, (last.t - first.t) / 1000);
+              const dist = Math.hypot(dx, dy);
+              const vel = dist / dtSec;
+              const speedNorm = Math.max(0.22, Math.min(1.0, (vel / 1400) * 0.7 + (Math.abs(dy) / 280) * 0.36));
+
+              // Flick direction adjusts aim angle relative to current dial
+              const flickAngle = Math.max(-10, Math.min(10, (Math.atan2(dx, -dy) * 180) / Math.PI * 0.45));
+              const baseAngle = lastSnap ? Number(lastSnap.aim_angle_deg || 0) : 0;
+              const finalAngle = Math.max(-12, Math.min(12, baseAngle + flickAngle));
+
+              // Late horizontal wrist curve adds Switch hook spin
+              const mid = flickSamples[Math.floor(flickSamples.length * 0.5)];
+              const earlyVx = (mid.x - first.x) / Math.max(1, Math.abs(mid.y - first.y));
+              const lateVx = (last.x - mid.x) / Math.max(1, Math.abs(last.y - mid.y));
+              const curveSpin = Math.max(-0.85, Math.min(0.85, (lateVx - earlyVx) * 0.85));
+              const baseSpin = lastSnap ? Number(lastSnap.aim_spin || 0) : 0;
+              const finalSpin = Math.max(-1, Math.min(1, baseSpin + curveSpin));
+
+              bowl.throw_flick(speedNorm, finalAngle, finalSpin);
+            }
+          }
+          pointerMode = null;
+          activePointerId = null;
+          flickSamples = [];
+        };
+        glCanvas.addEventListener('pointerup', finishPointer);
+        glCanvas.addEventListener('pointercancel', finishPointer);
+
+        glCanvas.focus();
+        lastTs = performance.now();
+        function frame(ts) {
+          const dt = Math.min(50, Math.max(0, ts - lastTs));
+          lastTs = ts;
+          const { w, h, dpr } = resizeCanvases();
+          const raw = bowl.step_and_render(dt, w, h);
+          if (raw) {
+            const snap = JSON.parse(raw);
+            drawOverlay(snap, w, h, dpr);
+            updateHud(snap);
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      } catch (err) {
+        console.error('Switch Bowling 3D boot error:', err);
+        bootEl.textContent = 'WebGL2 + WebAssembly required to render Switch Bowling 3D: ' + err;
+      }
+    }
+
+    boot();
+  </script>
+</BaseLayout>
+
+<style>
+  .bowl-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    background: #0c0d10;
+    color: #ededef;
+    overflow: hidden;
+  }
+
+  .bowl-shell [hidden] {
+    display: none !important;
+  }
+
+  .brick-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.65rem;
+    padding: 0.42rem 0.78rem;
+    background: #111318;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 10;
+  }
+
+  .brick-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.42rem 0.55rem;
+  }
+
+  .studio-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.71rem;
+    color: #9ba3b4;
+    text-decoration: none;
+    padding: 0.2rem 0.44rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #161921;
+    transition: border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .studio-home:hover {
+    color: #f4f5f8;
+    border-color: rgba(249, 115, 22, 0.5);
+  }
+
+  .bar-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .brick-title-row h1 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #f4f5f8;
+    margin: 0;
+  }
+
+  .brick-routes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.22rem;
+  }
+
+  .brick-tab {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.69rem;
+    font-weight: 500;
+    color: #9ba3b4;
+    text-decoration: none;
+    padding: 0.2rem 0.48rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #151820;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+
+  .brick-tab:hover {
+    color: #ededef;
+    border-color: rgba(249, 115, 22, 0.45);
+  }
+
+  .brick-tab.active {
+    color: #0c0d10;
+    background: #f97316;
+    border-color: #f97316;
+    font-weight: 600;
+  }
+
+  .brick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  .view-seg {
+    display: inline-flex;
+    padding: 2px;
+    background: #0d0f14;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    gap: 2px;
+  }
+
+  .b-seg {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.69rem;
+    font-weight: 500;
+    color: #9ba3b4;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    padding: 0.21rem 0.44rem;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .b-seg:hover {
+    color: #f4f5f8;
+  }
+
+  .b-seg.active {
+    background: #f97316;
+    color: #0c0d10;
+    font-weight: 600;
+  }
+
+  .view-seg--compact .b-seg {
+    font-size: 0.69rem;
+    padding: 0.2rem 0.42rem;
+  }
+
+  .b-btn {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: #e4e7ee;
+    background: #181b22;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 0.26rem 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .b-btn--sm {
+    font-size: 0.71rem;
+    padding: 0.24rem 0.5rem;
+  }
+
+  .b-btn--full {
+    width: 100%;
+    padding: 0.48rem 0.68rem;
+  }
+
+  .b-btn--active {
+    border-color: #38bdf8;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .b-btn:hover:not(:disabled) {
+    border-color: #f97316;
+    background: #1f232c;
+  }
+
+  .b-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .b-btn--accent {
+    background: #f97316;
+    border-color: #f97316;
+    color: #0c0d10;
+    font-weight: 600;
+  }
+
+  .b-btn--accent:hover:not(:disabled) {
+    background: #fb8532;
+    border-color: #fb8532;
+  }
+
+  .btn-k {
+    display: inline-block;
+    margin-left: 0.26rem;
+    padding: 0.04rem 0.26rem;
+    font-size: 0.64rem;
+    line-height: 1.25;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #cfd6e3;
+    vertical-align: middle;
+  }
+
+  .btn-k--dark {
+    background: rgba(12, 13, 16, 0.22);
+    border-color: rgba(12, 13, 16, 0.32);
+    color: #0c0d10;
+  }
+
+  /* Official USBC 10-Frame Scoreboard Strip */
+  .scoreboard-strip {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 98px;
+    background: #0f1116;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  .sb-frames {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr)) minmax(0, 1.32fr);
+  }
+
+  .sb-frame {
+    display: grid;
+    grid-template-rows: 16px 21px 22px;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    background: #12151c;
+    transition: background 0.15s ease;
+  }
+
+  .sb-frame.is-current {
+    background: rgba(249, 115, 22, 0.13);
+    box-shadow: inset 0 2px 0 #f97316;
+  }
+
+  .sb-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    color: #7d8696;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .sb-frame.is-current .sb-head {
+    color: #ffab6b;
+    font-weight: 700;
+  }
+
+  .sb-rolls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .sb-frame--tenth .sb-rolls {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  .sb-roll {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #d7dde8;
+  }
+
+  .sb-roll--box {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .sb-roll.is-mark {
+    color: #f97316;
+    font-weight: 800;
+  }
+
+  .sb-roll.is-split {
+    color: #ff6b6b;
+    box-shadow: inset 0 0 0 1.5px #ff6b6b;
+    border-radius: 3px;
+  }
+
+  .sb-cum {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #f4f5f8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-total-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #161922;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .sb-total-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    color: #87909e;
+  }
+
+  .sb-total-val {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #f97316;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 3-Pane Full-Height Studio Workspace */
+  .studio-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 274px minmax(0, 1fr) 268px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .studio-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.52rem;
+    padding: 0.62rem;
+    background: #101217;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .studio-dock--left {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .studio-dock--right {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .dock-readouts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .readout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+    padding: 0.38rem 0.56rem;
+    background: #161921;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+  }
+
+  .readout-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    color: #87909e;
+  }
+
+  .readout-val {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.94rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f4f5f8;
+  }
+
+  .dock-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .brick-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.62rem 0.72rem;
+    background: #14161b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+  }
+
+  .brick-panel h2 {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #f0f2f6;
+    margin: 0;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .phase-pill {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .phase-pill[data-phase='PowerCharge'] {
+    background: rgba(249, 115, 22, 0.22);
+    color: #ffab6b;
+    border-color: rgba(249, 115, 22, 0.55);
+  }
+
+  .dial-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.24rem;
+  }
+
+  .dial-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.71rem;
+    color: #9ba3b4;
+  }
+
+  .dial-val {
+    color: #f4f5f8;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dial-group input[type='range'] {
+    width: 100%;
+    accent-color: #f97316;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .power-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+  }
+
+  .power-track {
+    position: relative;
+    height: 11px;
+    border-radius: 999px;
+    background: #0d0f14;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+
+  .power-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8 0%, #f97316 74%, #ef4444 100%);
+    transition: width 30ms linear;
+  }
+
+  .power-sweet {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 72%;
+    width: 14%;
+    border-left: 1px dashed rgba(255, 255, 255, 0.45);
+    border-right: 1px dashed rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.34rem;
+  }
+
+  .panel-note {
+    font-size: 0.74rem;
+    color: #949dae;
+    line-height: 1.42;
+    margin: 0;
+  }
+
+  .panel-note strong {
+    color: #e4e7ee;
+  }
+
+  /* 10-Pin Standing Triangle Diagram */
+  .pin-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+  }
+
+  .pin-count {
+    color: #cfd6e3;
+    font-weight: 600;
+  }
+
+  .split-pill {
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #ff8080;
+    font-size: 0.64rem;
+    font-weight: 700;
+  }
+
+  .pin-rack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.34rem;
+    padding: 0.65rem 0.5rem;
+    border-radius: 9px;
+    background: radial-gradient(circle at 50% 35%, #1c202a 0%, #101218 100%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .pin-row {
+    display: flex;
+    gap: 0.45rem;
+    justify-content: center;
+  }
+
+  .pin-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    transition: transform 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+  }
+
+  .pin-dot.is-up {
+    background: #f5f5f2;
+    color: #14161b;
+    box-shadow: 0 0 0 2px #ef4444, 0 2px 8px rgba(249, 115, 22, 0.28);
+  }
+
+  .pin-dot.is-down {
+    background: #181b22;
+    color: #4f5766;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    transform: scale(0.84);
+    opacity: 0.55;
+  }
+
+  /* Viewport */
+  .brick-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 440px;
+    background: #0c0d10;
+    overflow: hidden;
+  }
+
+  .brick-viewport.is-fullscreen,
+  .brick-viewport:fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100dvh;
+  }
+
+  #bowl-gl,
+  .brick-labels {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #bowl-gl {
+    outline: none;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .brick-labels {
+    pointer-events: none;
+  }
+
+  .stage-fs-hud {
+    display: none;
+    position: absolute;
+    top: 0.85rem;
+    left: 0.9rem;
+    z-index: 3;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    pointer-events: none;
+  }
+
+  .brick-viewport.is-fullscreen .stage-fs-hud,
+  .brick-viewport:fullscreen .stage-fs-hud {
+    display: flex;
+  }
+
+  .hud-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+    padding: 0.36rem 0.62rem;
+    background: rgba(16, 18, 24, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    min-width: 64px;
+  }
+
+  .stage-fs-bar {
+    display: none;
+    position: absolute;
+    top: 0.85rem;
+    right: 0.9rem;
+    z-index: 4;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.42rem;
+    background: rgba(16, 18, 24, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+  }
+
+  .brick-viewport.is-fullscreen .stage-fs-bar,
+  .brick-viewport:fullscreen .stage-fs-bar {
+    display: flex;
+  }
+
+  .brick-status-row {
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    color: #ffbe8f;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .stage-banner {
+    position: absolute;
+    top: 0.85rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    pointer-events: auto;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background: rgba(18, 20, 26, 0.9);
+    border: 1px solid rgba(249, 115, 22, 0.55);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+  }
+
+  .banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .brick-boot {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0c0d10;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.85rem;
+    color: #9ba3b4;
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .brick-hint-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 0.8rem;
+    background: rgba(12, 13, 16, 0.8);
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.71rem;
+    color: #8f98a8;
+  }
+
+  .hint-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .b-link {
+    background: none;
+    border: 0;
+    color: #38bdf8;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .b-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .panel-kbd {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: #87909e;
+  }
+
+  .view-cards,
+  .mode-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .view-card,
+  .mode-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+    width: 100%;
+    padding: 0.52rem 0.66rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #161921;
+    color: #ededef;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .view-card:hover,
+  .mode-link:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    background: #1b1f29;
+  }
+
+  .view-card.active {
+    border-color: #f97316;
+    background: rgba(249, 115, 22, 0.12);
+  }
+
+  .view-card strong,
+  .mode-link strong {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #f4f5f8;
+  }
+
+  .view-card.active strong {
+    color: #ff9c52;
+  }
+
+  .view-card span,
+  .mode-link span {
+    font-size: 0.71rem;
+    color: #8f98a8;
+    line-height: 1.32;
+  }
+
+  .key-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 0.65rem;
+    font-size: 0.73rem;
+    margin: 0;
+    align-items: baseline;
+  }
+
+  .key-grid dt {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    color: #cfd6e3;
+    white-space: nowrap;
+  }
+
+  .key-grid dd {
+    color: #8f98a8;
+    margin: 0;
+  }
+
+  /* Top 100 Players & AI Agents Leaderboard Panels */
+  .lb-panel {
+    flex: 1 1 auto;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.7rem 0.76rem;
+    overflow: hidden;
+  }
+
+  .lb-panel--agents {
+    border-color: rgba(56, 189, 248, 0.22);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.05) 0%, #14161b 24%);
+  }
+
+  .lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .lb-head h2,
+  .lb-head h3 {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #f4f5f8;
+    margin: 0;
+  }
+
+  .lb-count {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.64rem;
+    font-weight: 600;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(249, 115, 22, 0.16);
+    color: #ffad6e;
+    border: 1px solid rgba(249, 115, 22, 0.35);
+  }
+
+  .lb-count--agent {
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.38);
+  }
+
+  .lb-sub {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.65rem;
+    color: #8f98a8;
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  .lb-submit-form {
+    display: flex;
+    gap: 0.34rem;
+    align-items: center;
+  }
+
+  .lb-submit-form input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: #ededef;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 0.32rem 0.48rem;
+  }
+
+  .lb-status {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.65rem;
+    color: #8f98a8;
+    margin: 0;
+    min-height: 0.9rem;
+  }
+
+  .lb-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    scrollbar-width: thin;
+  }
+
+  :global(.lb-empty) {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    color: #7d8696;
+    padding: 0.55rem 0.4rem;
+    text-align: center;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+  }
+
+  :global(.lb-row) {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.26rem 0.42rem;
+    border-radius: 6px;
+    background: #101218;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+  }
+
+  :global(.lb-row--top1) { background: rgba(249, 115, 22, 0.14); border-color: rgba(249, 115, 22, 0.4); }
+  :global(.lb-row--top2) { background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.28); }
+  :global(.lb-row--top3) { background: rgba(180, 83, 9, 0.14); border-color: rgba(217, 119, 6, 0.32); }
+  :global(.lb-row--me) { box-shadow: inset 2px 0 0 #38bdf8; }
+  :global(.lb-rank) { text-align: center; font-size: 0.65rem; font-weight: 700; color: #87909e; }
+  :global(.lb-row--top1 .lb-rank) { color: #fbbf24; }
+  :global(.lb-row--top2 .lb-rank) { color: #e2e8f0; }
+  :global(.lb-row--top3 .lb-rank) { color: #fb923c; }
+  :global(.lb-name-wrap) { display: flex; flex-direction: column; min-width: 0; }
+  :global(.lb-name) { color: #e8ecf4; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :global(.lb-meta) { font-size: 0.59rem; color: #7dd3fc; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :global(.lb-score-wrap) { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+  :global(.lb-score) { color: #f4f5f8; font-weight: 700; font-variant-numeric: tabular-nums; }
+  :global(.lb-metric) { font-size: 0.59rem; color: #8f98a8; }
+
+  .lb-bench-cta {
+    display: block;
+    text-align: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: #7dd3fc;
+    text-decoration: none;
+    padding: 0.36rem 0.52rem;
+    border-radius: 7px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .lb-bench-cta:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+  }
+
+  .dock-details {
+    flex: 0 0 auto;
+    background: #14161b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .dock-details summary {
+    padding: 0.48rem 0.76rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: #cfd6e3;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .dock-details summary:hover { color: #ff9c52; }
+  .dock-details-body { padding: 0 0.76rem 0.68rem; display: flex; flex-direction: column; gap: 0.52rem; }
+
+  .fs-wing {
+    display: none;
+    position: absolute;
+    top: 4.5rem;
+    bottom: 2.55rem;
+    width: clamp(220px, 21vw, 290px);
+    z-index: 3;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.64rem 0.7rem;
+    background: rgba(14, 16, 22, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+
+  .fs-wing--left { left: 0.9rem; }
+  .fs-wing--right { right: 0.9rem; border-color: rgba(56, 189, 248, 0.24); }
+
+  @media (min-width: 1120px) {
+    .brick-viewport.is-fullscreen:not(.fs-wings-hidden) .fs-wing,
+    .brick-viewport:fullscreen:not(.fs-wings-hidden) .fs-wing {
+      display: flex;
+    }
+  }
+
+  kbd {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    padding: 0.06rem 0.3rem;
+    border-radius: 4px;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f0f2f6;
+  }
+
+  @media (max-width: 1120px) {
+    .studio-main {
+      grid-template-columns: 244px minmax(0, 1fr) 244px;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .bowl-shell {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+    .scoreboard-strip {
+      overflow-x: auto;
+    }
+    .studio-main {
+      grid-template-columns: 1fr 1fr;
+      height: auto;
+    }
+    .brick-viewport {
+      grid-column: 1 / -1;
+      order: -1;
+      height: 66dvh;
+      min-height: 430px;
+    }
+    .studio-dock--left,
+    .studio-dock--right {
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .studio-main {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
