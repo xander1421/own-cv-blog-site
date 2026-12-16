@@ -13,10 +13,10 @@ export const DODO_CHECKOUT = {
   colors: `https://checkout.dodopayments.com/buy/pdt_0Nu1OyTGlTw6WobqWzMDG?quantity=1&redirect_url=${KAYBER_RETURN}`,
 } as const;
 
-// Optional manual AdSense slot IDs (leave empty to rely on Google Auto Ads without empty boxes)
+// Live manual AdSense responsive display ad unit slot IDs (created 2026-12-16)
 export const ADSENSE_SLOTS = {
-  blogBottom: '',
-  benchmarksBottom: '',
+  blogBottom: '6640901593',
+  benchmarksBottom: '8003928038',
 } as const;
 
 export interface PartnerOffer {
