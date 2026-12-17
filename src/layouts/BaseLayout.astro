@@ -130,6 +130,7 @@ const keywords = [
         async
         src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
         crossorigin="anonymous"
+        onerror="document.documentElement.dataset.adsBlocked='1'"
       ></script>
     )}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
