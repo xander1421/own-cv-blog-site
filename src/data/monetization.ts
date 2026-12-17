@@ -13,10 +13,11 @@ export const DODO_CHECKOUT = {
   colors: `https://checkout.dodopayments.com/buy/pdt_0Nu1OyTGlTw6WobqWzMDG?quantity=1&redirect_url=${KAYBER_RETURN}`,
 } as const;
 
-// Live manual AdSense responsive display ad unit slot IDs (created 2026-12-16)
+// Live manual AdSense responsive display ad unit slot IDs
 export const ADSENSE_SLOTS = {
   blogBottom: '6640901593',
   benchmarksBottom: '8003928038',
+  kayberBottom: '7225781992', // wired in keybr-rs/web/ads.js (free tier only; hidden for Pro/Lifetime)
 } as const;
 
 export interface PartnerOffer {
