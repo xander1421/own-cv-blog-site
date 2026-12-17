@@ -38,7 +38,8 @@ const {
   localized = false,
   quiet = false,
   appMode = false,
-  ads = true
+  // Fixed 100dvh game shells must not get Auto ads injected into the viewport.
+  ads = !appMode
 } = Astro.props;
 
 // hreflang alternates for localized pages; the switcher targets the current page
@@ -464,6 +465,22 @@ const keywords = [
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Match AdSense's default light iframe color-scheme so browsers don't paint
+     an opaque white backdrop over dark pages, and hide unfilled/bare-stub Auto ads. */
+  ins.adsbygoogle,
+  ins.adsbygoogle iframe {
+    color-scheme: light;
+    background: transparent;
+    border: 0;
+  }
+
+  ins.adsbygoogle[data-ad-status="unfilled"],
+  .google-auto-placed:has(ins.adsbygoogle[data-ad-status="unfilled"]),
+  .google-auto-placed:has(> ins.adsbygoogle[data-ad-status="filled"] > iframe:not([src]):not([srcdoc]):not([width]):not([height]):not([style])),
+  html[data-ads-blocked] .google-auto-placed {
+    display: none !important;
   }
 
   body {
