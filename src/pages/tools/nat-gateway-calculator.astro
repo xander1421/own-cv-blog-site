@@ -153,11 +153,8 @@ const [, audit, sponsor] = ACTIVE_PARTNERS;
 
         <p class="tool-note">
           <strong>Scope:</strong> Standard public internet data transfer out (e.g. <code>$0.09/GB</code>) and cross-AZ
-          transfer apply identically to egress paths and are excluded from all four rows. Interface EP hourly cost is
-          <code>AZs × services × 730 × $/hr</code>; remember ECR requires 3 endpoints (<code>ecr.api</code>,
-          <code>ecr.dkr</code>, plus free S3 Gateway EP). Self-managed NAT excludes EBS volume, EIP, and failover ops
-          time. Want a hands-on audit? See <a href="/services/cost-optimization">Cloud Cost Optimization</a> or
-          <a href="/blog/karpenter-vs-cluster-autoscaler-cost/">Karpenter vs Cluster Autoscaler</a>.
+          transfer apply identically to egress paths and are excluded from all four rows. Interface EP hourly cost is{' '}<code>AZs × services × 730 × $/hr</code>; remember ECR requires 3 endpoints (<code>ecr.api</code>,{' '}<code>ecr.dkr</code>, plus free S3 Gateway EP). Self-managed NAT excludes EBS volume, EIP, and failover ops
+          time. Want a hands-on audit? See <a href="/services/cost-optimization">Cloud Cost Optimization</a> or{' '}<a href="/blog/karpenter-vs-cluster-autoscaler-cost/">Karpenter vs Cluster Autoscaler</a>.
         </p>
       </section>
     </div>

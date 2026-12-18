@@ -10,6 +10,7 @@ const blogCollection = defineCollection({
     // the full `title` stays as the on-page h1.
     seoTitle: z.string().optional(),
     date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
     description: z.string(),
     tags: z.array(z.string()),
     image: z.string().optional(),

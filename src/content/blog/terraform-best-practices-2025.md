@@ -1,13 +1,14 @@
 ---
-title: "Terraform Best Practices for Production in 2025"
-seoTitle: "Terraform Production Best Practices 2025"
+title: "Terraform Best Practices for Production in 2026"
+seoTitle: "Terraform Production Best Practices (2026)"
 date: "2025-09-22"
-description: "Battle-tested patterns for Infrastructure as Code: state management, CI/CD pipelines, and environment separation from real-world production experience"
+updated: "2026-12-18"
+description: "Production Terraform & OpenTofu best practices: native S3 state locking (use_lockfile), directory separation, OIDC CI/CD pipelines, testing, and security."
 tags: ["Terraform", "IaC", "DevOps", "CI/CD", "AWS"]
 image: "./terraform-best-practices-2025.webp"
 ---
 
-After years of managing infrastructure across AWS and GCP, I've seen what separates hobbyist Terraform from production-grade Infrastructure as Code. Here's what actually works when you're managing hundreds of resources across multiple environments.
+After years of managing infrastructure across AWS and GCP, I've seen what separates hobbyist Terraform from production-grade Infrastructure as Code. Here's what actually works when you're managing hundreds of resources across multiple environments. *(Updated December 2026: switched to native S3 state locking with `use_lockfile = true`, fixed the `s3api` versioning command, GitHub Actions `apply-staging` trigger, `timestamp()` snapshot diff bug, Terraform 1.14, and Amazon Linux 2023.)*
 
 ## The Great Debate: Workspaces vs Separate Configurations
 
@@ -104,25 +105,24 @@ See the difference? Staging and prod have fundamentally different requirements. 
 
 **Never commit `.tfstate` to git.** Ever. State files contain secrets, and local state doesn't support locking.
 
-### S3 Backend with DynamoDB Locking
+### S3 Backend with Native S3 Locking (`use_lockfile`)
 
 **environments/production/backend.tf:**
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "company-terraform-state-prod"
-    key            = "infrastructure/terraform.tfstate"
-    region         = "us-east-1"
-    encrypt        = true
-    dynamodb_table = "terraform-state-lock-prod"
+    bucket       = "company-terraform-state-prod"
+    key          = "infrastructure/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true # Native S3 conditional-write locking (no DynamoDB table needed)
 
-    # Require MFA for production state access
-    # Configure this in AWS IAM policies
+    # Require MFA / strict role policy for production state access in IAM
   }
 }
 ```
 
-**Why DynamoDB locking matters:**
+**Why state locking matters:**
 
 Without locking, this happens:
 1. Engineer A runs `terraform apply` (takes 5 minutes)
@@ -131,29 +131,31 @@ Without locking, this happens:
 4. Both write conflicting changes
 5. State corruption, resources destroyed
 
-DynamoDB prevents this with pessimistic locking.
+Terraform 1.10+ (and OpenTofu) deprecate the legacy `dynamodb_table` parameter in favor of `use_lockfile = true`, which uses S3's native conditional writes (`If-None-Match`) to create an adjacent `.tflock` object without provisioning a separate DynamoDB table.
 
 ### State Backend Setup
 
 ```bash
-# Create S3 bucket for state
+# Create S3 bucket for state (omit LocationConstraint only in us-east-1)
 aws s3api create-bucket \
   --bucket company-terraform-state-prod \
-  --region us-east-1 \
+  --region us-east-1
+
+# Enable versioning (separate CLI call — required for state rollback)
+aws s3api put-bucket-versioning \
+  --bucket company-terraform-state-prod \
   --versioning-configuration Status=Enabled
+
+# Block all public access
+aws s3api put-public-access-block \
+  --bucket company-terraform-state-prod \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 
 # Enable encryption
 aws s3api put-bucket-encryption \
   --bucket company-terraform-state-prod \
   --server-side-encryption-configuration \
     '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-
-# Create DynamoDB table for locking
-aws dynamodb create-table \
-  --table-name terraform-state-lock-prod \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
 ```
 
 **Pro tip:** Enable S3 versioning. When (not if) you corrupt state, you can roll back:
@@ -322,7 +324,7 @@ stages:
 
 variables:
   TF_ROOT: ${CI_PROJECT_DIR}/environments/${ENVIRONMENT}
-  TF_VERSION: "1.7.0"
+  TF_VERSION: "1.14.0" # pin to your team's tested patch release
 
 # Run on every commit
 terraform:validate:
@@ -441,7 +443,7 @@ on:
       - main
 
 env:
-  TF_VERSION: "1.7.0"
+  TF_VERSION: "1.14.0" # pin to your team's tested patch release
 
 jobs:
   validate:
@@ -473,7 +475,8 @@ jobs:
     name: Plan - Staging
     runs-on: ubuntu-latest
     needs: validate
-    if: github.event_name == 'pull_request'
+    # Run on PRs (for review) and pushes to main (so apply-staging has a fresh artifact)
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.event_name == 'push')
     permissions:
       id-token: write  # OIDC
       contents: read
@@ -503,6 +506,7 @@ jobs:
           terraform show -no-color tfplan > plan.txt
 
       - name: Comment Plan on PR
+        if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -699,18 +703,10 @@ Never give Terraform admin. If Terraform is compromised (leaked credentials, sup
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
-        "s3:PutObject"
+        "s3:PutObject",
+        "s3:DeleteObject"
       ],
       "Resource": "arn:aws:s3:::company-terraform-state-prod/*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "dynamodb:PutItem",
-        "dynamodb:GetItem",
-        "dynamodb:DeleteItem"
-      ],
-      "Resource": "arn:aws:dynamodb:*:*:table/terraform-state-lock-prod"
     }
   ]
 }
@@ -845,9 +841,9 @@ resource "aws_db_instance" "production" {
   # Prevent accidental deletion
   deletion_protection = true
 
-  # Require manual snapshot before deletion
-  skip_final_snapshot = false
-  final_snapshot_identifier = "${var.name}-final-snapshot-${formatdate("YYYY-MM-DD-hhmm", timestamp())}"
+  # Require snapshot before deletion (use a static name or ignore_changes — timestamp() alone causes a diff on every plan)
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${var.name}-final-snapshot"
 
   lifecycle {
     prevent_destroy = true  # Terraform will refuse to destroy this
@@ -999,14 +995,15 @@ resource "aws_instance" "app" {
 }
 ```
 
-This enables **separation of concerns**: Network team manages VPC, app team uses it without duplicating infrastructure.
+This enables **separation of concerns**: Network team manages VPC, app team uses it without duplicating infrastructure. *(Caveat: `terraform_remote_state` grants read access to the entire state file, including any sensitive attributes. Across strict team boundaries, prefer publishing only needed IDs to SSM Parameter Store and reading them with `aws_ssm_parameter` or native `aws_*` data sources.)*
 
 ## Testing Terraform
 
-### 1. `terraform validate` - Syntax Check
+### 1. `terraform validate` and `terraform test`
 
 ```bash
 terraform validate
+terraform test  # Runs native *.tftest.hcl unit/mock tests without provisioning real AWS resources
 ```
 
 Catches:
@@ -1110,18 +1107,18 @@ resource "aws_instance" "app" {
 
 **Good:**
 ```hcl
-data "aws_ami" "amazon_linux_2" {
+data "aws_ami" "al2023" {
   most_recent = true
   owners      = ["amazon"]
 
   filter {
     name   = "name"
-    values = ["amzn2-ami-hvm-*-x86_64-gp2"]
+    values = ["al2023-ami-2023.*-x86_64"]
   }
 }
 
 resource "aws_instance" "app" {
-  ami           = data.aws_ami.amazon_linux_2.id
+  ami           = data.aws_ami.al2023.id
   instance_type = var.instance_type
 }
 ```
@@ -1169,7 +1166,7 @@ In 2023, HashiCorp changed Terraform's license from MPL to BSL (Business Source 
 **Should you use OpenTofu?**
 
 **Use OpenTofu if:**
-- You want a truly open-source alternative
+- You want a truly open-source alternative (with native client-side state encryption and `use_lockfile = true`)
 - You're concerned about HashiCorp's license changes
 - You're using Terraform Cloud alternatives (Spacelift, Env0, Scalr)
 
@@ -1196,7 +1193,7 @@ Your existing `.tf` files work unchanged. State format is identical (for now).
 Terraform doesn't prevent you from shooting yourself in the foot. It gives you a loaded gun and hopes you're careful.
 
 **Production-ready checklist:**
-- ✅ Remote state with S3 + DynamoDB locking
+- ✅ Remote state with native S3 locking (`use_lockfile = true`)
 - ✅ Separate directories for staging/prod (not workspaces)
 - ✅ CI/CD pipeline with automatic plan, manual apply
 - ✅ Separate AWS accounts for environments
@@ -1225,6 +1222,8 @@ Terraform doesn't prevent you from shooting yourself in the foot. It gives you a
 Terraform is the best IaC tool we have, but it demands discipline. Follow these practices and you'll have infrastructure that's reproducible, auditable, and safe to modify.
 
 **Further Reading:**
+- [Production-Grade AWS Infrastructure (2026)](/blog/aws-production-grade-infrastructure-2025/)
+- [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/)
 - Official Terraform documentation: https://developer.hashicorp.com/terraform/docs
 - Terraform Best Practices Guide: https://www.terraform-best-practices.com/
 - AWS Provider Documentation: https://registry.terraform.io/providers/hashicorp/aws/latest/docs

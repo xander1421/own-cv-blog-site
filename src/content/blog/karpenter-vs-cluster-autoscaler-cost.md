@@ -1,8 +1,9 @@
 ---
 title: "Karpenter vs Cluster Autoscaler: The Real Cost Difference on EKS (2026)"
-seoTitle: "Karpenter vs Cluster Autoscaler Costs"
+seoTitle: "Karpenter vs Cluster Autoscaler (2026 Cost)"
 date: "2026-08-11"
-description: "Karpenter vs Cluster Autoscaler on EKS: mechanics, Spot, and consolidation — where the documented 20–50% cost savings come from, and when the gap shrinks."
+updated: "2026-12-18"
+description: "Karpenter vs Cluster Autoscaler on EKS: 20–40% compute savings, 60s vs 3–5m scaling, Spot, EKS Auto Mode's 12% fee, and side-by-side migration."
 tags: ["AWS", "Kubernetes", "EKS", "Karpenter", "Cluster Autoscaler", "Cost Optimization", "FinOps", "DevOps"]
 image: "./karpenter-vs-cluster-autoscaler-cost.webp"
 faqs:
@@ -50,7 +51,7 @@ Four mechanisms, in descending order of impact for most clusters I audit.
 
 This is the big one. Karpenter runs [continuous consolidation](https://karpenter.sh/docs/concepts/disruption/): it constantly checks whether the pods currently running could fit on fewer nodes, or on a *cheaper* node, and if so it drains and replaces — respecting your `PodDisruptionBudget`s and `do-not-disrupt` annotations while it does. It's active bin-packing of your whole fleet, all day, every day.
 
-Cluster Autoscaler's scale-down is far more passive: it removes a node when the *requested* resources of its pods fall below a threshold of the node's capacity (50% by default) *and* those pods can be rehomed. It will never say "these four half-empty `m5.2xlarge`s should be two `m5.2xlarge`s," and it will never swap a node for a cheaper instance type. Given that the [average cluster runs around 10% CPU utilization](https://cast.ai/reports/kubernetes-cost-benchmark/), the difference between passively trimming empty-ish nodes and actively repacking the fleet is where most of the 20–40% lives.
+Cluster Autoscaler's scale-down is far more passive: it removes a node when the *requested* resources of its pods fall below a threshold of the node's capacity (50% by default) *and* those pods can be rehomed. It will never say "these four half-empty `m5.2xlarge`s should be two `m5.2xlarge`s," and it will never swap a node for a cheaper instance type. Given that the [average cluster runs around 10% CPU utilization](https://cast.ai/reports/kubernetes-cost-benchmark/), the difference between passively trimming empty-ish nodes and actively repacking the fleet is where most of the 20–40% lives. (One caveat when packing dense microservices: check your ENI pod cap first with the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/) — Karpenter won't pack 40 pods onto an `m6i.large` without VPC CNI prefix delegation.)
 
 ### 2. Instance flexibility — right-sized and right-priced per workload
 

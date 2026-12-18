@@ -1,19 +1,20 @@
 ---
-title: "Building Production-Grade AWS Infrastructure in 2025"
-seoTitle: "Production-Grade AWS Infrastructure, 2025"
+title: "Building Production-Grade AWS Infrastructure in 2026"
+seoTitle: "Production-Grade AWS Infrastructure (2026)"
 date: "2025-10-05"
-description: "How to architect secure, scalable, and cost-efficient AWS infrastructure for businesses using multi-account strategy, Landing Zones, and the Well-Architected Framework"
+updated: "2026-12-18"
+description: "How to architect secure, scalable, cost-efficient AWS infrastructure: multi-account Landing Zones, Transit Gateway, VPC endpoint math, and IAM Identity Center."
 tags: ["AWS", "Cloud Architecture", "DevOps", "Security", "Infrastructure"]
 image: "./aws-production-grade-infrastructure-2025.webp"
 ---
 
-After years of building cloud infrastructure in production, I've learned that production-grade AWS isn't about using every service—it's about using the right services correctly. Here's how to build AWS infrastructure that scales, stays secure, and doesn't bankrupt your company.
+After years of building cloud infrastructure in production, I've learned that production-grade AWS isn't about using every service—it's about using the right services correctly. Here's how to build AWS infrastructure that scales, stays secure, and doesn't bankrupt your company. *(Updated December 2026: migrated snippets to AWS SDK for Go v2 and Amazon Linux 2023, corrected Interface VPC Endpoint break-even math, and fixed Control Tower, GuardDuty, and Terraform security group examples.)*
 
 ## The Foundation: Multi-Account Strategy
 
 **Single AWS account for everything is a rookie mistake.**
 
-In 2025, if you're running production workloads in the same AWS account as development, you're doing it wrong. Here's why:
+Today, if you're running production workloads in the same AWS account as development, you're doing it wrong. Here's why:
 
 ### Why Multi-Account Matters
 
@@ -234,10 +235,10 @@ Control Tower includes pre-configured guardrails:
 - Disallow RDS instances without backup
 - Disallow RDS instances not encrypted
 
-Enable guardrails:
+Enable controls:
 ```bash
-aws controltower enable-guardrail \
-  --guardrail-identifier arn:aws:controltower:us-east-1::guardrail/STRONGLY_RECOMMENDED_DISALLOW_ROOT_ACCESS_KEYS \
+aws controltower enable-control \
+  --control-identifier arn:aws:controltower:us-east-1::control/AWS-GR_RESTRICT_ROOT_USER_ACCESS_KEYS \
   --target-identifier arn:aws:organizations::123456789012:ou/o-xxx/ou-prod-xxx
 ```
 
@@ -351,7 +352,7 @@ VPC: 10.0.0.0/16
 ```hcl
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 5.0"
+  version = "~> 5.0" # Or ~> 6.0 with AWS provider >= 6.0 (inline flow logs are deprecated in v6)
 
   name = "production-vpc"
   cidr = "10.0.0.0/16"
@@ -450,8 +451,9 @@ resource "aws_vpc_endpoint" "interface" {
 
 # Security group for VPC endpoints
 resource "aws_security_group" "vpc_endpoints" {
-  name_description = "Allow HTTPS to VPC endpoints"
-  vpc_id           = module.vpc.vpc_id
+  name        = "vpc-endpoints"
+  description = "Allow HTTPS to VPC endpoints"
+  vpc_id      = module.vpc.vpc_id
 
   ingress {
     from_port   = 443
@@ -469,7 +471,7 @@ resource "aws_security_group" "vpc_endpoints" {
 }
 ```
 
-**Cost savings:** Interface endpoints cost ~$7/month each, but save on NAT Gateway data processing (~$0.045/GB). If you push >150GB/month through NAT to AWS APIs, endpoints pay for themselves.
+**Cost warning (check break-even before enabling all 15):** S3 and DynamoDB **Gateway** endpoints are free (`$0/hr`, `$0/GB`) — always enable them. **Interface** endpoints cost **`$0.01/hr` per AZ** (`$7.30/mo` per AZ, `$21.90/mo` across 3 AZs) plus **`$0.01/GB`**, saving `$0.035/GB` over NAT Gateway's `$0.045/GB`. That puts break-even at **209 GB/mo per AZ** (**626 GB/mo** across 3 AZs per service). Turning on all 15 endpoints above across 3 AZs adds **`$328.50/mo`** in fixed hourly fees before a single gigabyte moves — enable only high-volume services (or endpoints required for strict air-gapping), and verify with the [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/).
 
 ## Security: Defense in Depth
 
@@ -486,7 +488,8 @@ Security isn't one service—it's layers.
 # 3. Store recovery codes in password manager
 # 4. Delete root access keys if they exist
 
-# Create IAM users with MFA required
+# Prefer AWS IAM Identity Center (SSO) for human users instead of long-lived IAM users.
+# Only fall back to an IAM user with strict MFA enforcement when SSO is unavailable:
 aws iam create-user --user-name john.doe
 
 # Attach MFA enforcement policy
@@ -569,24 +572,26 @@ resource "aws_iam_instance_profile" "app_server" {
   role = aws_iam_role.app_server.name
 }
 
-# Use in EC2 instance
+# Use in EC2 instance (Amazon Linux 2 standard support ended June 2026 — use AL2023)
 resource "aws_instance" "app" {
-  ami                  = data.aws_ami.amazon_linux_2.id
+  ami                  = data.aws_ami.al2023.id
   instance_type        = "t3.medium"
   iam_instance_profile = aws_iam_instance_profile.app_server.name
 
-  # Application automatically gets S3 access, no keys needed
+  # Application automatically gets S3 access via IMDSv2, no keys needed
 }
 ```
 
-**In your application:**
+**In your application (AWS SDK for Go v2 — v1 reached EOL July 2025):**
 ```go
-// No credentials needed! Uses instance role automatically
-sess := session.Must(session.NewSession())
-s3Client := s3.New(sess)
+// No credentials needed! Uses instance role automatically.
+cfg, err := config.LoadDefaultConfig(ctx)
+if err != nil {
+    return err
+}
+s3Client := s3.NewFromConfig(cfg)
 
-// Just works
-s3Client.PutObject(&s3.PutObjectInput{
+_, err = s3Client.PutObject(ctx, &s3.PutObjectInput{
     Bucket: aws.String("my-app-bucket"),
     Key:    aws.String("file.txt"),
     Body:   strings.NewReader("content"),
@@ -609,12 +614,12 @@ aws guardduty list-findings \
   --detector-id xxxx \
   --finding-criteria '{"Criterion":{"severity":{"Gte":7}}}'
 
-# Send findings to SNS for alerting
+# Archive findings to S3 (create-publish-destination supports S3 only; route real-time alerts to SNS via EventBridge)
 aws guardduty create-publish-destination \
   --detector-id xxxx \
-  --destination-type SNS \
+  --destination-type S3 \
   --destination-properties \
-    DestinationArn=arn:aws:sns:us-east-1:123456789012:security-alerts
+    DestinationArn=arn:aws:s3:::company-guardduty-findings,KmsKeyArn=arn:aws:kms:us-east-1:123456789012:key/xxxx
 ```
 
 **Common GuardDuty findings:**
@@ -1123,8 +1128,8 @@ aws cloudwatch get-metric-statistics \
   --namespace AWS/EC2 \
   --metric-name CPUUtilization \
   --dimensions Name=InstanceId,Value=i-xxxx \
-  --start-time 2025-01-01T00:00:00Z \
-  --end-time 2025-01-22T00:00:00Z \
+  --start-time 2026-11-01T00:00:00Z \
+  --end-time 2026-11-22T00:00:00Z \
   --period 86400 \
   --statistics Average
 
@@ -1345,14 +1350,14 @@ resource "aws_lambda_function" "api" {
   }
 }
 
-# X-Ray daemon on ECS
+# Tracing sidecar on ECS (for new services, prefer AWS Distro for OpenTelemetry / ADOT over the legacy X-Ray daemon)
 resource "aws_ecs_task_definition" "app" {
   family = "app"
 
   container_definitions = jsonencode([
     {
       name  = "app"
-      image = "myapp:latest"
+      image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:1.4.2" # pin immutable tags/digests
       # ... config
     },
     {

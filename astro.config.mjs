@@ -33,7 +33,10 @@ function blogFrontmatterDate(slug) {
   const file = resolve('src/content/blog', `${slug}.md`);
   if (!existsSync(file)) return undefined;
   const head = readFileSync(file, 'utf8').slice(0, 1200);
-  const m = head.match(/^(?:updated|modifiedTime|date):\s*["']?(\d{4}-\d{2}-\d{2}[^"'\n]*)["']?/m);
+  // Check `updated` / `modifiedTime` before `date` because `date` appears first in frontmatter.
+  const m =
+    head.match(/^(?:updated|modifiedTime):\s*["']?(\d{4}-\d{2}-\d{2}[^"'\n]*)["']?/m) ??
+    head.match(/^date:\s*["']?(\d{4}-\d{2}-\d{2}[^"'\n]*)["']?/m);
   if (!m) return gitLastMod(`src/content/blog/${slug}.md`);
   const d = new Date(m[1].trim());
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();

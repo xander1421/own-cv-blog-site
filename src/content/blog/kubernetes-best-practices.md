@@ -1,13 +1,14 @@
 ---
-title: "Kubernetes Best Practices for Production in 2025"
-seoTitle: "Kubernetes Production Best Practices 2025"
+title: "Kubernetes Best Practices for Production in 2026"
+seoTitle: "Kubernetes Production Best Practices (2026)"
 date: "2025-09-08"
-description: "Battle-tested practices for running secure, cost-efficient, and scalable Kubernetes clusters in production"
+updated: "2026-12-18"
+description: "Production Kubernetes best practices: right-sizing, QoS, Pod Security Standards, Karpenter v1, GitOps, ServiceMonitor, distroless images, and Velero backups."
 tags: ["Kubernetes", "DevOps", "Best Practices", "Cloud Native"]
 image: "./kubernetes-best-practices.webp"
 ---
 
-After years of managing Kubernetes clusters across AWS and GCP, I've learned what separates hobbyist clusters from production-grade infrastructure. Here are the practices that actually matter in 2025.
+After years of managing Kubernetes clusters across AWS and GCP, I've learned what separates hobbyist clusters from production-grade infrastructure. Here are the practices that actually matter in production. *(Updated December 2026: upgraded the Karpenter manifest to `karpenter.sh/v1`, corrected `limits.cpu`/QoS and `ServiceMonitor` API group, updated base images to Go 1.27 and distroless Debian 12 nonroot, and added Go HTTP context and Gateway API notes.)*
 
 ## 1. Resource Management: Stop Wasting 90% of Your Budget
 
@@ -33,13 +34,13 @@ resources:
     memory: "256Mi"   # Based on 95th percentile actual usage
     cpu: "100m"       # Observed average + headroom
   limits:
-    memory: "256Mi"   # Same as request for guaranteed QoS
-    cpu: unlimited    # Allow bursting (CPU is compressible)
+    memory: "256Mi"   # Match request to keep memory usage predictable
+    # Omit limits.cpu (never write "unlimited") to allow bursting without CFS throttling
 ```
 
 ### Why This Matters
 
-**Memory requests = limits** gives you [Guaranteed QoS class](https://kubernetes.io/docs/tasks/configure-pod-container/quality-service-pod/), preventing OOMKills during node pressure.
+**Memory requests = limits** keeps pod memory predictable and helps avoid surprise node-wide memory pressure. *(Note on QoS: omitting `limits.cpu` puts the pod in **Burstable** QoS, not Guaranteed. **Guaranteed** QoS requires **both** CPU and memory `requests == limits` on every container — use that only for latency-critical workloads where you're willing to pay for unshared CPU headroom.)*
 
 **CPU limits = undefined** lets pods burst during load spikes. CPU is throttled, not killed, so there's no downside to bursting.
 
@@ -66,7 +67,7 @@ spec:
     kind: Deployment
     name: my-app
   updatePolicy:
-    updateMode: "Auto"  # Automatically apply recommendations
+    updateMode: "Off"  # Start recommendation-only; "Auto" is deprecated in favor of "Recreate" / "InPlaceOrRecreate"
   resourcePolicy:
     containerPolicies:
     - containerName: app
@@ -259,7 +260,7 @@ This policy says: **API pods can only receive traffic from frontend, and only se
 
 ## 4. Autoscaling: Horizontal, Vertical, and Event-Driven
 
-Manual scaling is for 2015. In 2025, you have three autoscalers:
+Manual scaling is for 2015. Today, you have three autoscalers:
 
 ### Horizontal Pod Autoscaler (HPA)
 
@@ -316,7 +317,7 @@ Automatically adjust resource requests (covered earlier).
 [Karpenter](https://karpenter.sh/) is a flexible, high-performance node autoscaler that provisions right-sized nodes based on pending pods. Unlike Cluster Autoscaler, it provisions nodes in seconds and optimizes for cost and performance.
 
 ```yaml
-apiVersion: karpenter.sh/v1beta1
+apiVersion: karpenter.sh/v1
 kind: NodePool
 metadata:
   name: default
@@ -329,17 +330,20 @@ spec:
           values: ["spot", "on-demand"]
         - key: kubernetes.io/arch
           operator: In
-          values: ["amd64"]
+          values: ["amd64", "arm64"]
       nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
         name: default
+      expireAfter: 720h
   limits:
     cpu: 1000
   disruption:
-    consolidationPolicy: WhenUnderutilized
-    expireAfter: 720h
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
 ```
 
-Karpenter automatically provisions optimally-sized nodes based on pod requirements, consolidates underutilized nodes, and can mix spot and on-demand instances for cost savings.
+Karpenter automatically provisions optimally-sized nodes based on pod requirements, consolidates underutilized nodes, and can mix spot and on-demand instances for cost savings. For a full cost breakdown and migration steps, see [Karpenter vs Cluster Autoscaler on EKS](/blog/karpenter-vs-cluster-autoscaler-cost/) — and check your ENI pod ceiling with the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/) before packing dense microservices onto smaller nodes.
 
 **Real-world benefits:** Karpenter provisions nodes in seconds when workloads spike, and aggressively consolidates underutilized nodes when idle, leading to significant cost savings compared to static node pools.
 
@@ -392,17 +396,15 @@ tolerations:
 
 ### Cluster Autoscaler: Scale Nodes Automatically
 
+Configure Cluster Autoscaler via CLI flags on its `Deployment` container command (or Helm chart `extraArgs`):
+
 ```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: cluster-autoscaler-config
-  namespace: kube-system
-data:
-  scale-down-delay-after-add: 10m
-  scale-down-unneeded-time: 10m
-  skip-nodes-with-local-storage: "false"
-  balance-similar-node-groups: "true"
+args:
+  - --scale-down-delay-after-add=10m
+  - --scale-down-unneeded-time=10m
+  - --skip-nodes-with-local-storage=false
+  - --balance-similar-node-groups=true
+  - --expander=least-waste
 ```
 
 **Key settings:**
@@ -483,7 +485,7 @@ GitOps dramatically reduces deployment issues by providing full auditability, au
 ### Prometheus Scraping Config
 
 ```yaml
-apiVersion: v1
+apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: api-metrics
@@ -540,9 +542,10 @@ func HandleRequest(ctx context.Context, req *Request) {
     result := db.Query(ctx, "SELECT ...")
     dbSpan.End()
 
-    // Call external API
+    // Call external API (propagate ctx so trace headers and cancellation carry through)
     ctx, apiSpan := otel.Tracer("api").Start(ctx, "CallExternalAPI")
-    resp := http.Get(ctx, "https://api.example.com")
+    httpReq, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.example.com", nil)
+    resp, _ := http.DefaultClient.Do(httpReq)
     apiSpan.End()
 }
 ```
@@ -561,7 +564,7 @@ RUN apt-get update && apt-get install -y my-app
 
 **Good (15MB image):**
 ```dockerfile
-FROM gcr.io/distroless/static-debian11
+FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=builder /app/binary /app
 ENTRYPOINT ["/app"]
 ```
@@ -575,7 +578,7 @@ ENTRYPOINT ["/app"]
 
 ```dockerfile
 # Stage 1: Build
-FROM golang:1.22 AS builder
+FROM golang:1.27 AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
@@ -583,7 +586,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o /app/server
 
 # Stage 2: Runtime
-FROM gcr.io/distroless/static-debian11
+FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=builder /app/server /server
 ENTRYPOINT ["/server"]
 ```
@@ -738,7 +741,7 @@ spec:
   - port: 8080
 ```
 
-Use an Ingress with TLS:
+Use an **Ingress** with TLS (or **Kubernetes Gateway API** — `Gateway` + `HTTPRoute` — for new clusters needing richer traffic splitting and role-oriented config):
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress

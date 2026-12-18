@@ -45,7 +45,7 @@ interface Props {
 
 const { post, relatedPosts } = Astro.props;
 const { Content } = await render(post);
-const { title, seoTitle, description, date, image, tags, faqs } = post.data;
+const { title, seoTitle, description, date, updated, image, tags, faqs } = post.data;
 
 // Calculate reading time
 function calculateReadingTime(content: string): number {
@@ -76,7 +76,7 @@ const blogPostSchema = {
   "description": description,
   "image": new URL(ogImage, siteUrl).toString(),
   "datePublished": date ? date.toISOString() : undefined,
-  "dateModified": date ? date.toISOString() : undefined,
+  "dateModified": (updated ?? date) ? (updated ?? date).toISOString() : undefined,
   "author": {
     "@type": "Person",
     "name": "Alexandru Pruteanu",
@@ -94,7 +94,7 @@ const blogPostSchema = {
   },
   "mainEntityOfPage": {
     "@type": "WebPage",
-    "@id": new URL(`/blog/${post.id}`, siteUrl).toString()
+    "@id": new URL(`/blog/${post.id}/`, siteUrl).toString()
   },
   "keywords": tags ? tags.join(', ') : '',
   "articleSection": tags ? tags[0] : 'DevOps'
@@ -119,6 +119,7 @@ const faqSchema = faqs && faqs.length > 0 ? {
   image={ogImage}
   type="article"
   publishedTime={date ? date.toISOString() : undefined}
+  modifiedTime={updated ? updated.toISOString() : undefined}
   tags={tags || []}
 >
   <!-- JSON-LD Schema for BlogPosting -->
@@ -137,6 +138,11 @@ const faqSchema = faqs && faqs.length > 0 ? {
           <time datetime={date.toISOString()} class="post-date">
             {date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
           </time>
+        )}
+        {updated && (!date || updated.getTime() !== date.getTime()) && (
+          <span class="post-date">
+            • Updated <time datetime={updated.toISOString()}>{updated.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</time>
+          </span>
         )}
         <span class="reading-time">• {readingTime} min read</span>
       </div>

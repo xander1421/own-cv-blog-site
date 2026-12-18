@@ -981,6 +981,7 @@ Your career, credentials, and crypto wallet will thank you.
 
 ## Further Reading
 
+- **[2026 Follow-Up: How Developer Recruitment Scams Mutated](/blog/developer-recruitment-scams-v2-2026/)** — weaponized VS Code tasks, clipboard-hijacking CAPTCHAs, and why "just read the code" is no longer enough.
 - [npm Security Best Practices](https://docs.npmjs.com/security-best-practices)
 - [Socket.dev: Supply Chain Security](https://socket.dev/)
 - [OWASP: Injection Attacks](https://owasp.org/www-community/Injection_Theory)

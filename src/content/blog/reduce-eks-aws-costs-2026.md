@@ -1,8 +1,9 @@
 ---
-title: "How to Reduce EKS and AWS Costs 30–50% in 2026 (Without Hurting Reliability)"
-seoTitle: "Reduce EKS and AWS Costs in 2026"
+title: "How to Reduce EKS and AWS Costs 30–50% Without Scaling Issues (2026)"
+seoTitle: "Cut AWS EKS Costs 30–50% (8 Safe Levers)"
 date: "2026-08-08"
-description: "A data-backed 2026 playbook to reduce EKS and AWS costs 30–50% — right-sizing, Karpenter, Graviton, Spot, and Savings Plans — without touching reliability."
+updated: "2026-12-18"
+description: "Cut AWS EKS costs 30–50% without scaling issues: 8 ranked levers (right-sizing, Karpenter, Graviton, Spot, NAT) plus free EKS pod & NAT calculators."
 tags: ["AWS", "Kubernetes", "EKS", "Cost Optimization", "FinOps", "DevOps", "Graviton", "Karpenter"]
 image: "./reduce-eks-aws-costs-2026.webp"
 faqs:
@@ -14,6 +15,8 @@ faqs:
     a: "Yes, for interruptible workloads. Spot capacity can be reclaimed with a two-minute warning, so it is ideal for stateless services, batch jobs, CI, and many ML workloads — protected by Pod Disruption Budgets and multiple instance types. Keep databases, stateful singletons, and anything that can't tolerate interruption on On-Demand or Savings Plans."
   - q: "Does migrating to AWS Graviton require rewriting my application?"
     a: "Usually not. Graviton is ARM64, so you need multi-architecture container images, but most modern languages and base images already support ARM. The migration is typically rebuild-and-test rather than rewrite, and AWS advertises up to 40% better price-performance versus comparable x86 instances."
+  - q: "How do I reduce EKS costs without causing scaling issues?"
+    a: "Right-size pod requests from P95/P99 metrics instead of guessing, pair Karpenter consolidation with Pod Disruption Budgets and scheduled disruption windows, keep stable replicas on On-Demand/Savings Plans while running stateless bursts on diversified Spot pools, and check ENI max-pod limits (enable VPC CNI prefix delegation only when actually ENI-bound) so dense nodes never block new pods from scheduling."
   - q: "What is the EKS extended support trap?"
     a: "When your cluster's Kubernetes version leaves standard support, EKS automatically moves it to extended support and the control-plane fee jumps from $0.10/hour to $0.60/hour — roughly $73 to $438 per month per cluster, a 6x increase. Staying on a supported version avoids the surcharge entirely."
 ---
@@ -73,6 +76,8 @@ The case studies are consistent:
 
 Reliability guardrails come built in: set **Pod Disruption Budgets**, use `do-not-disrupt` annotations for sensitive pods, and let Karpenter respect them during consolidation.
 
+**Watch the hidden ENI ceiling during bin-packing:** once you shrink pod requests, smaller EC2 instances often run out of IP addresses before they run out of CPU or RAM (an `m6i.large` caps at 29 pods in standard VPC CNI mode). Before enabling VPC CNI `/28` prefix delegation — which raises the cap to 110 pods (250 above 30 vCPU) but reserves 16 IPs per prefix — check whether your workload is actually ENI-bound or CPU/RAM-bound with the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/).
+
 ## Lever 3 — Move eligible workloads to Graviton (ARM)
 
 AWS's [Graviton](https://aws.amazon.com/ec2/graviton/) processors are ARM-based and cheaper per unit of work than comparable Intel/AMD instances — AWS advertises **up to 40% better price-performance**, and the current Graviton4 generation is roughly **30% faster than Graviton3**. Real-world migrations commonly land in the **20–30% cost-reduction** range for the moved fleet.
@@ -120,7 +125,7 @@ One more: **EKS Auto Mode** is genuinely convenient, but it adds roughly a **12%
 
 Data transfer and NAT don't show up in your mental model, but they show up on the invoice:
 
-- A **NAT Gateway** costs **$0.045/hour (~$32.40/month)** *plus* **$0.045/GB processed**. Pull large images or ship logs to the internet through it and the per-GB charge dwarfs the hourly one. Use **VPC endpoints** for S3, ECR, and other AWS services to route around the NAT entirely.
+- A **NAT Gateway** costs **$0.045/hour (~$32.85/month at 730 hrs)** *plus* **$0.045/GB processed**. Pull large images or ship logs to the internet through it and the per-GB charge dwarfs the hourly one. Always add free **Gateway VPC Endpoints** for S3 (including ECR image layers) and DynamoDB. For **Interface VPC Endpoints** (ECR API/DKR, CloudWatch Logs, SSM, Secrets Manager), check the break-even first: at default `us-east-1` rates (`$7.30/mo` per AZ, `$0.01/GB`), each service must move more than **209 GB/mo per AZ** (`626 GB/mo` across 3 AZs) or the endpoint costs *more* than NAT — plug your numbers into the [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/).
 - **Cross-AZ traffic** costs **$0.01/GB in each direction**. A chatty service mesh spread across three AZs pays a tax on every hop. Use **topology-aware routing** to keep traffic in-zone where you safely can.
 
 *(AWS added a [Regional NAT Gateway mode in November 2025](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-nat-gateway-regional-availability) that auto-spans AZs — handy operationally, but you still pay per-AZ-hour and the same per-GB processing fee, so it's not a discount. Measure before you migrate.)*
@@ -171,6 +176,10 @@ Yes, **for interruptible workloads**. Spot capacity can be reclaimed with a two-
 ### Does migrating to AWS Graviton require rewriting my application?
 
 Usually not. Graviton is ARM64, so you need **multi-architecture container images**, but most modern languages and base images already support ARM. It's typically a rebuild-and-test, not a rewrite — and AWS advertises up to 40% better price-performance versus comparable x86 instances.
+
+### How do I reduce EKS costs without causing scaling issues?
+
+Right-size pod requests from P95/P99 metrics instead of guessing, pair Karpenter consolidation with **Pod Disruption Budgets** and off-peak disruption windows, keep stable replicas on On-Demand/Savings Plans while running stateless bursts on diversified Spot pools, and check ENI max-pod limits (with the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/)) so tighter bin-packing never traps pods in `Pending` waiting for IPs.
 
 ### What is the EKS extended-support trap?
 

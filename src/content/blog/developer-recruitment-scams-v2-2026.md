@@ -7,7 +7,7 @@ tags: ["Security", "Cybersecurity", "Social Engineering", "DevOps", "Lazarus Gro
 image: "./developer-recruitment-scams-v2-2026.webp"
 ---
 
-A while back, I wrote an article breaking down the anatomy of a developer recruitment scam. I detailed how malicious actors were using fake coding interviews to trick developers into running `npm postinstall` scripts or hiding credential-harvesting code directly in the project files. 
+A while back, I wrote a [forensic breakdown of a developer recruitment scam](/blog/anatomy-of-a-developer-recruitment-scam/). I detailed how malicious actors were using fake coding interviews to trick developers into running `npm postinstall` scripts or hiding credential-harvesting code directly in the project files. 
 
 The response was great, but it left me with a lingering, uncomfortable thought: *Did my post just help scammers write better malware?*
 

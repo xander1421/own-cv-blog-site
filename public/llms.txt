@@ -40,13 +40,13 @@
 
 ## Featured Technical Writing
 
-- [100,000 Encrypted QUIC & WebSocket Players in 64 MiB Total RAM on One Desktop](https://www.alexpruteanu.cloud/blog/100k-player-quic-rust-64mb-ram)
-- [Benchmarking 13 Frontier LLM Configs on 4 Pure-Rust Arcade Games](https://www.alexpruteanu.cloud/blog/frontier-llm-arcade-benchmark-2026)
-- [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca)
-- [Reduce EKS & AWS Costs in 2026](https://www.alexpruteanu.cloud/blog/reduce-eks-aws-costs-2026)
-- [Karpenter vs Cluster Autoscaler Cost Analysis](https://www.alexpruteanu.cloud/blog/karpenter-vs-cluster-autoscaler-cost)
-- [Signal Protocol Implementation in Chatter](https://www.alexpruteanu.cloud/blog/signal-protocol-implementation-in-chatter)
-- [All Articles](https://www.alexpruteanu.cloud/blog)
+- [100,000 Encrypted QUIC & WebSocket Players in 64 MiB Total RAM on One Desktop](https://www.alexpruteanu.cloud/blog/100k-player-quic-rust-64mb-ram): How a 376 B `SlimQuicConn` over 8 UDP sockets and an 80 B `io_uring` TLS 1.3 WSS server reach 100k players on one Ryzen 7 5800X.
+- [Benchmarking 13 Frontier LLM Configs on 4 Pure-Rust Arcade Games](https://www.alexpruteanu.cloud/blog/frontier-llm-arcade-benchmark-2026): Zero-shot policy synthesis results across 50 verified runs on Tetris, Racing, Snake, and 3D Bowling.
+- [How I coordinate AI coding agents and share project memory](https://www.alexpruteanu.cloud/blog/how-i-work-with-orca): Multi-agent workflow with Orca worktrees and persistent cross-session Hindsight memory.
+- [Reduce EKS & AWS Costs in 2026](https://www.alexpruteanu.cloud/blog/reduce-eks-aws-costs-2026): Eight ranked levers to cut AWS EKS spend 30–50% without scaling issues — right-sizing, Karpenter, Graviton, Spot, Savings Plans, and NAT.
+- [Karpenter vs Cluster Autoscaler Cost Analysis](https://www.alexpruteanu.cloud/blog/karpenter-vs-cluster-autoscaler-cost): Side-by-side comparison of consolidation, Spot, scaling speed, EKS Auto Mode's 12% fee, and migration steps.
+- [Signal Protocol Implementation in Chatter](https://www.alexpruteanu.cloud/blog/signal-protocol-implementation-in-chatter): End-to-end encryption architecture using X3DH/PQXDH, Double Ratchet, Sender Keys, and Sealed Sender.
+- [All Articles](https://www.alexpruteanu.cloud/blog): Full archive of DevOps, AWS, Kubernetes, Terraform, Rust, and security posts.
 
 ## Contact & Availability
 
