@@ -1,0 +1,414 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { EKS_INSTANCES } from '../../lib/tool-math.mjs';
+import '../../styles/tools.css';
+
+const title = 'EKS Max Pods & ENI Calculator';
+const description =
+  'Calculate AWS EKS max pods per EC2 node using the VPC CNI ENI formula, prefix delegation caps (110/250), node count, bottleneck, and subnet CIDR IP usage.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AWS EKS Max Pods & ENI Prefix Delegation Calculator',
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const [, audit, sponsor] = ACTIVE_PARTNERS;
+const instanceKeys = Object.keys(EKS_INSTANCES) as Array<keyof typeof EKS_INSTANCES>;
+const cidrs = Array.from({ length: 13 }, (_, i) => 16 + i);
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'EKS Max Pods Calculator' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">AWS EKS · VPC CNI ENI &amp; Prefix Delegation</p>
+      <h1>EKS Max Pods &amp; ENI Calculator</h1>
+      <p class="tool-lead">
+        Compute exact EKS max pods per EC2 Nitro node for standard secondary-IP mode vs VPC CNI prefix delegation,
+        subtract official EKS <code>kube-reserved</code> CPU and memory, identify whether ENIs, CPU, or RAM actually
+        bottleneck your fleet, and check whether your subnet CIDR has enough IPs before enabling <code>/28</code> prefixes.
+      </p>
+    </header>
+
+    <div class="tool-split">
+      <section class="tool-card" aria-label="Node and workload inputs">
+        <h2>Instance &amp; Workload</h2>
+
+        <div class="tool-field">
+          <label for="e-inst">EC2 Nitro instance type</label>
+          <select id="e-inst">
+            {instanceKeys.map((k) => {
+              const s = EKS_INSTANCES[k];
+              return (
+                <option value={k} selected={k === 'm6i.large'}>
+                  {k} — {s.vcpu} vCPU · {s.ramGiB} GiB · {s.enis} ENI × {s.ipsPerEni} IP
+                </option>
+              );
+            })}
+            <option value="custom">Custom EC2 specs…</option>
+          </select>
+        </div>
+
+        <details class="tool-details" id="e-spec-details">
+          <summary>Edit vCPU, RAM, ENIs &amp; IPs per ENI</summary>
+          <div class="tool-row-2">
+            <div class="tool-field">
+              <label for="e-vcpu">vCPU</label>
+              <input type="number" id="e-vcpu" min="1" max="192" step="1" value="2" />
+            </div>
+            <div class="tool-field">
+              <label for="e-ram">RAM (GiB)</label>
+              <input type="number" id="e-ram" min="1" max="24576" step="1" value="8" />
+            </div>
+            <div class="tool-field">
+              <label for="e-enis">Max ENIs</label>
+              <input type="number" id="e-enis" min="1" max="16" step="1" value="3" />
+            </div>
+            <div class="tool-field">
+              <label for="e-ips">IPv4 per ENI</label>
+              <input type="number" id="e-ips" min="1" max="64" step="1" value="10" />
+            </div>
+          </div>
+        </details>
+
+        <label class="tool-check">
+          <input type="checkbox" id="e-custom-net" />
+          <span>VPC CNI custom networking (reserves 1 ENI for primary host subnet)</span>
+        </label>
+
+        <div class="tool-presets" aria-label="Workload presets" style="margin-top: 0.9rem;">
+          <button type="button" class="tool-btn" data-preset="micro">Small pods (25m · 128 Mi)</button>
+          <button type="button" class="tool-btn tool-btn--active" data-preset="api">Standard API (100m · 256 Mi)</button>
+          <button type="button" class="tool-btn" data-preset="mem">Memory heavy (100m · 1 GiB)</button>
+        </div>
+
+        <div class="tool-field">
+          <label for="e-pods">Total pods to schedule <span class="val" id="v-pods">120 pods</span></label>
+          <input type="number" id="e-pods" min="1" max="100000" step="10" value="120" />
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="e-cpu">Avg pod CPU req (m)</label>
+            <input type="number" id="e-cpu" min="1" max="192000" step="25" value="100" />
+          </div>
+          <div class="tool-field">
+            <label for="e-mem">Avg pod RAM req (MiB)</label>
+            <input type="number" id="e-mem" min="1" max="1048576" step="32" value="256" />
+          </div>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="e-cidr">Subnet CIDR</label>
+            <select id="e-cidr">
+              {cidrs.map((c) => (
+                <option value={c} selected={c === 22}>
+                  /{c} ({(2 ** (32 - c) - 5).toLocaleString('en-US')} IPs)
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="tool-field">
+            <label for="e-warm">Warm /28 prefixes <span class="val" id="v-warm">1</span></label>
+            <input type="range" id="e-warm" min="0" max="4" step="1" value="1" />
+          </div>
+        </div>
+      </section>
+
+      <section class="tool-card" aria-label="Max pods and sizing results">
+        <h2>Node &amp; Subnet Sizing</h2>
+
+        <div class="tool-stats tool-stats--2">
+          <div class="tool-stat">
+            <span class="tool-stat-label">Standard max pods</span>
+            <span class="tool-stat-value" id="o-std-max">—</span>
+            <span class="tool-stat-sub" id="o-std-fit">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Prefix max pods</span>
+            <span class="tool-stat-value tool-stat-value--good" id="o-pre-max">—</span>
+            <span class="tool-stat-sub" id="o-pre-fit">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Nodes needed</span>
+            <span class="tool-stat-value" id="o-nodes">—</span>
+            <span class="tool-stat-sub" id="o-saved">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Subnet usable IPs</span>
+            <span class="tool-stat-value" id="o-sub">—</span>
+            <span class="tool-stat-sub" id="o-sub-use">—</span>
+          </div>
+        </div>
+
+        <div class="tool-bars">
+          <div>
+            <div class="tool-bar-head"><span>Standard ENI mode · effective pods/node</span><strong id="b-std">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill tool-bar-fill--sand" id="bar-std" style="width: 0%;"></div></div>
+          </div>
+          <div>
+            <div class="tool-bar-head"><span>Prefix delegation · effective pods/node</span><strong id="b-pre">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill" id="bar-pre" style="width: 0%;"></div></div>
+          </div>
+          <div>
+            <div class="tool-bar-head"><span>Standard IP demand vs subnet</span><strong id="b-ip-std">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill tool-bar-fill--plum" id="bar-ip-std" style="width: 0%;"></div></div>
+          </div>
+          <div>
+            <div class="tool-bar-head"><span>Prefix delegation IP demand (incl. warm /28)</span><strong id="b-ip-pre">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill tool-bar-fill--coral" id="bar-ip-pre" style="width: 0%;"></div></div>
+          </div>
+        </div>
+
+        <div class="tool-callout" id="o-verdict">Calculating…</div>
+        <div class="tool-callout tool-callout--bad tool-hidden" id="o-subnet-warn"></div>
+
+        <pre class="tool-pre tool-pre--inline" id="o-cmd"></pre>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="e-copy-cmd">Copy kubectl command</button>
+          <button type="button" class="tool-btn" id="e-copy-link">Copy share link</button>
+          <a class="tool-btn" href="/tools/nat-gateway-calculator/">NAT Gateway Calc →</a>
+          <span class="tool-status" id="e-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="tool-note">
+          <strong>Formulas:</strong> Standard <code>ENIs × (IPs/ENI − 1) + 2</code> (accounting for <code>aws-node</code> and{' '}<code>kube-proxy</code> on hostNetwork). Prefix delegation allocates <code>/28</code> blocks (16 IPs each), capped at
+          AWS's recommended <code>110</code> pods (≤ 30 vCPU) or <code>250</code> pods (&gt; 30 vCPU). Allocatable CPU uses EKS{' '}<code>kube-reserved</code> (60m + 10m + 5m×2 + 2.5m/core); allocatable RAM subtracts{' '}<code>11 × maxPods + 255 MiB</code> plus <code>100 MiB</code> eviction-hard. See{' '}<a href="/blog/reduce-eks-aws-costs-2026/">Reduce EKS &amp; AWS Costs</a>,{' '}<a href="/blog/karpenter-vs-cluster-autoscaler-cost/">Karpenter vs Cluster Autoscaler</a>, or{' '}<a href="/services/cost-optimization">Cloud Cost Optimization</a>.
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-faq" aria-label="EKS max pods FAQ">
+      <div>
+        <h3>Why does prefix delegation reserve more subnet IPs than pods?</h3>
+        <p>Each assigned IPv4 prefix is a contiguous <code>/28</code> block (16 IPs), even if only 3 pods use it, plus any <code>WARM_PREFIX_TARGET</code> spare blocks kept per node for fast startup. Always check contiguous free <code>/28</code> blocks in a fragmented subnet.</p>
+      </div>
+      <div>
+        <h3>When does enabling prefix delegation fail to save money?</h3>
+        <p>Whenever your workload is already CPU-bound or memory-bound below the standard ENI limit (for example 100m CPU pods on a 2 vCPU <code>m6i.large</code> hit ~19 pods before the 29-pod ENI limit). In fact, raising <code>maxPods</code> slightly increases <code>kube-reserved</code> memory (<code>11 MiB × maxPods</code>).</p>
+      </div>
+      <div>
+        <h3>Do I need to replace nodes after enabling prefix delegation?</h3>
+        <p>Yes. Existing nodes keep the <code>--max-pods</code> value passed to <code>kubelet</code> at bootstrap. Update <code>aws-node</code>, then roll new nodes (or let Karpenter launch them with <code>kubelet.maxPods</code> configured).</p>
+      </div>
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[audit, sponsor]} />
+  </div>
+
+  <script>
+    import { EKS_INSTANCES, calcEksMaxPods } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+    const sel = (id: string) => $(id) as HTMLSelectElement;
+
+    const WORKLOADS: Record<string, { cpu: number; mem: number }> = {
+      micro: { cpu: 25, mem: 128 },
+      api: { cpu: 100, mem: 256 },
+      mem: { cpu: 100, mem: 1024 },
+    };
+
+    function applyInstance(key: string) {
+      const spec = EKS_INSTANCES[key as keyof typeof EKS_INSTANCES];
+      if (!spec) return;
+      sel('e-inst').value = key;
+      inp('e-vcpu').value = String(spec.vcpu);
+      inp('e-ram').value = String(spec.ramGiB);
+      inp('e-enis').value = String(spec.enis);
+      inp('e-ips').value = String(spec.ipsPerEni);
+      render();
+    }
+
+    function render() {
+      const r = calcEksMaxPods({
+        vcpu: Number(inp('e-vcpu').value),
+        ramGiB: Number(inp('e-ram').value),
+        enis: Number(inp('e-enis').value),
+        ipsPerEni: Number(inp('e-ips').value),
+        customNetworking: inp('e-custom-net').checked,
+        podCount: Number(inp('e-pods').value),
+        podCpuM: Number(inp('e-cpu').value),
+        podRamMi: Number(inp('e-mem').value),
+        subnetCidr: Number(sel('e-cidr').value),
+        warmPrefixes: Number(inp('e-warm').value),
+      });
+
+      const pods = Math.max(1, Math.round(Number(inp('e-pods').value) || 1));
+      const warm = Number(inp('e-warm').value);
+      $('v-pods').textContent = `${pods.toLocaleString('en-US')} pods`;
+      $('v-warm').textContent = `${warm}`;
+
+      $('o-std-max').textContent = `${r.maxPodsStandard}`;
+      $('o-std-fit').textContent = `${r.standard.podsPerNode}/node · limit: ${r.standard.bottleneck}`;
+      $('o-pre-max').textContent = `${r.maxPodsPrefix}`;
+      $('o-pre-fit').textContent = `${r.prefix.podsPerNode}/node · cap ${r.awsPrefixCap} · ${r.prefix.bottleneck}`;
+
+      $('o-nodes').textContent = `${r.standard.nodes} → ${r.prefix.nodes}`;
+      const savedEl = $('o-saved');
+      const nodesEl = $('o-nodes');
+      if (r.nodesSaved > 0) {
+        nodesEl.className = 'tool-stat-value tool-stat-value--good';
+        savedEl.textContent = `saves ${r.nodesSaved} node${r.nodesSaved === 1 ? '' : 's'} with prefix`;
+      } else if (r.nodesSaved < 0) {
+        nodesEl.className = 'tool-stat-value tool-stat-value--warn';
+        savedEl.textContent = `+${Math.abs(r.nodesSaved)} node (higher kube-reserved RAM)`;
+      } else {
+        nodesEl.className = 'tool-stat-value';
+        savedEl.textContent = 'same node count (not ENI-bound)';
+      }
+
+      $('o-sub').textContent = `${r.usableSubnetIps.toLocaleString('en-US')}`;
+      $('o-sub-use').textContent = `std ${r.ipsNeededStandard.toLocaleString('en-US')} · pre ${r.ipsNeededPrefix.toLocaleString('en-US')} IPs`;
+      $('o-sub').className =
+        !r.standardFitsSubnet || !r.prefixFitsSubnet ? 'tool-stat-value tool-stat-value--bad' : 'tool-stat-value';
+
+      const maxEff = Math.max(r.maxPodsPrefix, r.standard.podsPerNode, r.prefix.podsPerNode, 1);
+      $('b-std').textContent = `${r.standard.podsPerNode} pods (CPU ${r.standard.cpuUtilPct}% · RAM ${r.standard.ramUtilPct}%)`;
+      $('b-pre').textContent = `${r.prefix.podsPerNode} pods (CPU ${r.prefix.cpuUtilPct}% · RAM ${r.prefix.ramUtilPct}%)`;
+      $('bar-std').style.width = `${Math.max(2, (r.standard.podsPerNode / maxEff) * 100).toFixed(1)}%`;
+      $('bar-pre').style.width = `${Math.max(2, (r.prefix.podsPerNode / maxEff) * 100).toFixed(1)}%`;
+
+      const ipMax = Math.max(r.usableSubnetIps, r.ipsNeededStandard, r.ipsNeededPrefix, 1);
+      $('b-ip-std').textContent = `${r.ipsNeededStandard.toLocaleString('en-US')} / ${r.usableSubnetIps.toLocaleString('en-US')} (${Math.round((r.ipsNeededStandard / r.usableSubnetIps) * 100)}%)`;
+      $('b-ip-pre').textContent = `${r.ipsNeededPrefix.toLocaleString('en-US')} / ${r.usableSubnetIps.toLocaleString('en-US')} (${r.prefixesPerNode} × /28/node)`;
+      $('bar-ip-std').style.width = `${Math.min(100, Math.max(2, (r.ipsNeededStandard / ipMax) * 100)).toFixed(1)}%`;
+      $('bar-ip-pre').style.width = `${Math.min(100, Math.max(2, (r.ipsNeededPrefix / ipMax) * 100)).toFixed(1)}%`;
+
+      const verdict = $('o-verdict');
+      if (r.standard.bottleneck === 'ENI / IP limit' && r.nodesSaved > 0) {
+        verdict.className = 'tool-callout';
+        verdict.textContent = `ENI-bound: standard mode caps you at ${r.standard.podsPerNode} pods/node (${r.standard.cpuUtilPct}% CPU, ${r.standard.ramUtilPct}% RAM used). Enabling prefix delegation raises density to ${r.prefix.podsPerNode} pods/node and cuts the fleet from ${r.standard.nodes} to ${r.prefix.nodes} nodes (new bottleneck: ${r.prefix.bottleneck}).`;
+      } else if (r.standard.bottleneck === 'ENI / IP limit') {
+        verdict.className = 'tool-callout';
+        verdict.textContent = `ENI-bound per node (${r.standard.podsPerNode} → ${r.prefix.podsPerNode} pods/node), though at ${pods.toLocaleString('en-US')} total pods the node count stays ${r.standard.nodes}. Prefix delegation still gives headroom as pods grow.`;
+      } else if (r.nodesSaved < 0) {
+        verdict.className = 'tool-callout tool-callout--warn';
+        verdict.textContent = `Not ENI-bound (${r.standard.bottleneck} limit). Raising maxPods from ${r.maxPodsStandard} to ${r.maxPodsPrefix} adds +${((r.maxPodsPrefix - r.maxPodsStandard) * 11).toLocaleString('en-US')} MiB of kube-reserved RAM per node, costing +${Math.abs(r.nodesSaved)} extra node unless you cap kubelet maxPods.`;
+      } else {
+        verdict.className = 'tool-callout tool-callout--warn';
+        verdict.textContent = `Bottleneck is ${r.standard.bottleneck}, not ENIs (${r.standard.podsPerNode} pods/node fits under the ${r.maxPodsStandard} standard cap; allocatable ${r.allocCpuM.toLocaleString('en-US')}m CPU, ${Math.round(r.standard.allocRamMi).toLocaleString('en-US')} MiB RAM). Right-size pod requests before enabling prefix delegation.`;
+      }
+
+      const warn = $('o-subnet-warn');
+      if (r.cidr === 28) {
+        warn.classList.remove('tool-hidden');
+        warn.textContent = `Subnet warning: a /28 subnet has only 11 usable IPs after AWS reserves 5 — zero contiguous /28 prefixes can be assigned to any node. Use at least a /26 (or /22–/24 for multi-node pools).`;
+      } else if (!r.standardFitsSubnet || !r.prefixFitsSubnet) {
+        warn.classList.remove('tool-hidden');
+        const which = !r.standardFitsSubnet && !r.prefixFitsSubnet ? 'Both standard and prefix modes exceed' : !r.prefixFitsSubnet ? 'Prefix delegation exceeds' : 'Standard mode exceeds';
+        warn.textContent = `Subnet IP exhaustion: ${which} the ${r.usableSubnetIps.toLocaleString('en-US')} usable IPs in a single /${r.cidr} subnet (std ${r.ipsNeededStandard.toLocaleString('en-US')}, prefix ${r.ipsNeededPrefix.toLocaleString('en-US')} incl. warm /28s). Widen the CIDR, add a secondary 100.64.0.0/16 block, or spread nodes across multiple AZ subnets.`;
+      } else {
+        warn.classList.add('tool-hidden');
+      }
+
+      $('o-cmd').textContent = `kubectl set env daemonset aws-node -n kube-system \\\n  ENABLE_PREFIX_DELEGATION=true \\\n  WARM_PREFIX_TARGET=${warm}`;
+    }
+
+    sel('e-inst').addEventListener('change', () => {
+      if (sel('e-inst').value === 'custom') {
+        ($('e-spec-details') as HTMLDetailsElement).open = true;
+      } else {
+        applyInstance(sel('e-inst').value);
+      }
+    });
+
+    ['e-vcpu', 'e-ram', 'e-enis', 'e-ips'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        sel('e-inst').value = 'custom';
+        render();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = WORKLOADS[btn.dataset.preset!];
+        inp('e-cpu').value = String(w.cpu);
+        inp('e-mem').value = String(w.mem);
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('tool-btn--active'));
+        btn.classList.add('tool-btn--active');
+        render();
+      });
+    });
+
+    ['e-cpu', 'e-mem'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('tool-btn--active'));
+        render();
+      });
+    });
+
+    ['e-custom-net', 'e-pods', 'e-cidr', 'e-warm'].forEach((id) => {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    });
+
+    async function copyText(text: string, msg: string) {
+      try {
+        await navigator.clipboard.writeText(text);
+        $('e-status').textContent = msg;
+      } catch {
+        $('e-status').textContent = text;
+      }
+    }
+
+    $('e-copy-cmd').addEventListener('click', () => copyText($('o-cmd').textContent || '', 'kubectl command copied.'));
+    $('e-copy-link').addEventListener('click', () => {
+      const q = new URLSearchParams({
+        inst: sel('e-inst').value,
+        vcpu: inp('e-vcpu').value,
+        ram: inp('e-ram').value,
+        enis: inp('e-enis').value,
+        ips: inp('e-ips').value,
+        cn: inp('e-custom-net').checked ? '1' : '0',
+        pods: inp('e-pods').value,
+        cpu: inp('e-cpu').value,
+        mem: inp('e-mem').value,
+        cidr: sel('e-cidr').value,
+        warm: inp('e-warm').value,
+      });
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      history.replaceState(null, '', url);
+      copyText(url, 'Share link copied.');
+    });
+
+    const params = new URLSearchParams(location.search);
+    const loadNum = (k: string, id: string) => {
+      const v = params.get(k);
+      if (v !== null && Number.isFinite(Number(v))) inp(id).value = v;
+    };
+    const instParam = params.get('inst');
+    if (instParam && instParam in EKS_INSTANCES) applyInstance(instParam);
+    else if (instParam === 'custom') {
+      sel('e-inst').value = 'custom';
+      ($('e-spec-details') as HTMLDetailsElement).open = true;
+    }
+    loadNum('vcpu', 'e-vcpu');
+    loadNum('ram', 'e-ram');
+    loadNum('enis', 'e-enis');
+    loadNum('ips', 'e-ips');
+    if (params.get('cn') === '1') inp('e-custom-net').checked = true;
+    loadNum('pods', 'e-pods');
+    loadNum('cpu', 'e-cpu');
+    loadNum('mem', 'e-mem');
+    if (params.get('cidr') && Number.isFinite(Number(params.get('cidr')))) sel('e-cidr').value = params.get('cidr')!;
+    loadNum('warm', 'e-warm');
+    if (params.has('cpu') || params.has('mem')) {
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('tool-btn--active'));
+    }
+    render();
+  </script>
+</BaseLayout>

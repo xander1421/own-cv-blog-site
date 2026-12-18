@@ -2,9 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SERVER_PRESETS,
+  EKS_INSTANCES,
+  LLM_MODELS,
   MIB,
   calcNatGateway,
   calcServerFootprint,
+  calcEksMaxPods,
+  calcLlmVram,
+  generateRobotsTxt,
+  validateLlmsTxt,
+  validateRobotsTxt,
   estimatePolling,
   isChatter,
   formatBytes,
@@ -69,4 +76,49 @@ test('estimatePolling and isChatter ignore invalid ticks and flag bounce', () =>
   assert.equal(isChatter(null, 35), false);
   assert.equal(formatBytes(0), '0 B');
   assert.equal(formatBytes(2 * MIB), '2.00 MiB');
+});
+
+test('calcEksMaxPods matches AWS ENI formula, prefix cap, and subnet CIDR math', () => {
+  const m6i = calcEksMaxPods({ ...EKS_INSTANCES['m6i.large'], podCount: 100, podCpuM: 10, podRamMi: 32, subnetCidr: 24 });
+  assert.equal(m6i.maxPodsStandard, 29);
+  assert.equal(m6i.maxPodsPrefix, 110);
+  assert.equal(m6i.standard.bottleneck, 'ENI / IP limit');
+  assert.equal(m6i.usableSubnetIps, 251); // 256 - 5 AWS reserved
+  assert.equal(m6i.nodesSaved > 0, true);
+
+  const big = calcEksMaxPods({ ...EKS_INSTANCES['m6i.8xlarge'] });
+  assert.equal(big.awsPrefixCap, 250);
+  assert.equal(big.maxPodsPrefix, 250);
+});
+
+test('calcLlmVram computes GQA KV cache, fit status, and layer offload', () => {
+  const r8 = calcLlmVram({ ...LLM_MODELS['llama-3.1-8b'], weightBpw: 4.85, kvBits: 16, contextLen: 8192, gpuVramGiB: 16, gpuBwGBs: 672 });
+  assert.equal(r8.fits, true);
+  assert.equal(r8.layersOnGpu, 32);
+  // KV cache for Llama 3.1 8B @ 8192 FP16 = 2 * 32 * 8 * 128 * 8192 * 2 = 1.0 GiB exact!
+  assert.ok(Math.abs(r8.kvGiB - 1.0) < 1e-6);
+
+  const r70 = calcLlmVram({ ...LLM_MODELS['llama-3.3-70b'], weightBpw: 4.85, kvBits: 16, contextLen: 8192, gpuVramGiB: 16, gpuBwGBs: 672 });
+  assert.equal(r70.fits, false);
+  assert.equal(r70.gpusNeeded, 3);
+  assert.ok(r70.layersOnGpu > 0 && r70.layersOnGpu < 80);
+});
+
+test('generateRobotsTxt and validators catch real errors and accept clean output', () => {
+  const txt = generateRobotsTxt({ allowedMap: { GPTBot: false, ClaudeBot: false, Googlebot: true }, disallowPaths: ['admin'], sitemapUrl: 'https://example.com/sitemap.xml' });
+  assert.match(txt, /User-agent: GPTBot\nDisallow: \//);
+  assert.match(txt, /Disallow: \/admin/);
+  const vr = validateRobotsTxt(txt);
+  assert.equal(vr.issues.length, 0);
+
+  const badR = validateRobotsTxt('Disallow: /x\nUser-agent: *\nDisallow: /');
+  assert.ok(badR.issues.some((i) => i.level === 'error'));
+  assert.ok(badR.issues.some((i) => /blocks all unspecified/i.test(i.message)));
+
+  const goodL = validateLlmsTxt('# My Site\n\n> Summary.\n\n## Docs\n- [Guide](https://example.com/guide): Main guide\n');
+  assert.equal(goodL.issues.length, 0);
+  assert.equal(goodL.stats.links, 1);
+
+  const badL = validateLlmsTxt('No H1 here\n- [Rel](/foo)\n');
+  assert.ok(badL.issues.filter((i) => i.level === 'error').length >= 2);
 });

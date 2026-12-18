@@ -1,0 +1,347 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { AI_BOTS } from '../../lib/tool-math.mjs';
+import '../../styles/tools.css';
+
+const title = 'AI robots.txt & llms.txt Generator';
+const description =
+  'Generate an RFC 9309 robots.txt separating search, AI search, and AI training crawlers (GPTBot, ClaudeBot, OAI-SearchBot), and validate llms.txt files locally.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AI robots.txt Generator & llms.txt Validator',
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const [, audit, sponsor] = ACTIVE_PARTNERS;
+const groups = [
+  { id: 'search', label: 'Classic Search Engines' },
+  { id: 'ai-search', label: 'AI Search & User-Triggered Fetchers' },
+  { id: 'ai-train', label: 'AI Training & Dataset Crawlers' },
+] as const;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'AI robots.txt & llms.txt' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">Technical SEO · RFC 9309 &amp; llmstxt.org</p>
+      <h1>AI robots.txt &amp; llms.txt Generator</h1>
+      <p class="tool-lead">
+        Build an RFC 9309-compliant <code>robots.txt</code> with separate controls for traditional search, AI citation
+        fetchers (<code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, <code>PerplexityBot</code>), and model
+        training crawlers (<code>GPTBot</code>, <code>ClaudeBot</code>, <code>Google-Extended</code>) — or validate your{' '}<code>llms.txt</code> and <code>robots.txt</code> files offline in your browser.
+      </p>
+    </header>
+
+    <div class="tool-tabs" role="tablist" aria-label="Tool mode">
+      <button type="button" role="tab" aria-selected="true" class="tool-btn tool-btn--active" id="tab-builder" data-tab="builder">
+        AI robots.txt Builder
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="tool-btn" id="tab-validator" data-tab="validator">
+        llms.txt &amp; robots.txt Validator
+      </button>
+    </div>
+
+    <div id="panel-builder" class="tool-split" role="tabpanel" aria-labelledby="tab-builder">
+      <section class="tool-card" aria-label="Crawler policy settings">
+        <h2>Crawler Policy</h2>
+        <div class="tool-presets" aria-label="Policy presets">
+          <button type="button" class="tool-btn tool-btn--active" data-rpreset="search-only">Allow AI Search, Block Training</button>
+          <button type="button" class="tool-btn" data-rpreset="allow-all">Allow All</button>
+          <button type="button" class="tool-btn" data-rpreset="block-ai">Block All AI</button>
+        </div>
+
+        {groups.map((g) => (
+          <div class="tool-bot-group">
+            <h3>{g.label}</h3>
+            <div class="tool-bot-grid">
+              {AI_BOTS.filter((b) => b.group === g.id).map((b) => (
+                <label class="tool-check tool-bot-item">
+                  <input
+                    type="checkbox"
+                    data-bot={b.ua}
+                    data-group={b.group}
+                    checked={b.group !== 'ai-train'}
+                  />
+                  <span>
+                    <strong>{b.ua}</strong>
+                    <small>{b.owner} · {b.note}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div class="tool-field">
+          <label for="r-sitemap">Sitemap URL (optional, absolute)</label>
+          <input type="url" id="r-sitemap" value="https://example.com/sitemap-index.xml" placeholder="https://example.com/sitemap-index.xml" />
+        </div>
+
+        <div class="tool-field">
+          <label for="r-disallow">Extra disallow paths (one per line, for allowed bots)</label>
+          <textarea id="r-disallow" class="tool-textarea" placeholder="/admin/&#10;/api/private/">/admin/</textarea>
+        </div>
+      </section>
+
+      <section class="tool-card" aria-label="Generated robots.txt">
+        <h2>Generated <code>robots.txt</code></h2>
+        <pre class="tool-pre" id="r-output"></pre>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="r-copy">Copy robots.txt</button>
+          <button type="button" class="tool-btn" id="r-download">Download robots.txt</button>
+          <button type="button" class="tool-btn" id="r-send-val">Validate output →</button>
+          <span class="tool-status" id="r-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="tool-note">
+          Each <code>User-agent</code> gets its own standalone block so parsers matching RFC 9309 don't merge rules
+          unexpectedly, and disallowed bots never inherit wildcard <code>Allow: /</code>. Compare with this site's own{' '}<a href="/robots.txt">/robots.txt</a> and <a href="/llms.txt">/llms.txt</a>, or browse <a href="/tools/">all tools</a>.
+        </p>
+      </section>
+    </div>
+
+    <div id="panel-validator" class="tool-split tool-hidden" role="tabpanel" aria-labelledby="tab-validator">
+      <section class="tool-card" aria-label="File input to validate">
+        <h2>Paste File to Validate</h2>
+        <div class="tool-presets" aria-label="Validator mode">
+          <button type="button" class="tool-btn tool-btn--active" data-vmode="llms">llms.txt</button>
+          <button type="button" class="tool-btn" data-vmode="robots">robots.txt</button>
+          <button type="button" class="tool-btn" id="v-sample">Load sample</button>
+          <button type="button" class="tool-btn" id="v-clear">Clear</button>
+        </div>
+
+        <div class="tool-field">
+          <label for="v-input" id="v-input-label">Paste llms.txt contents</label>
+          <textarea id="v-input" class="tool-textarea tool-textarea--lg" spellcheck="false" placeholder="# Site Name&#10;&#10;> Short summary.&#10;&#10;## Docs&#10;- [Guide](https://example.com/guide): Description"></textarea>
+        </div>
+      </section>
+
+      <section class="tool-card" aria-label="Validation results">
+        <h2>Validation Report</h2>
+        <div class="tool-stats tool-stats--2">
+          <div class="tool-stat">
+            <span class="tool-stat-label" id="vs-l1">Errors / Warnings</span>
+            <span class="tool-stat-value" id="vs-v1">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label" id="vs-l2">Size</span>
+            <span class="tool-stat-value" id="vs-v2">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label" id="vs-l3">Sections</span>
+            <span class="tool-stat-value" id="vs-v3">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label" id="vs-l4">Links</span>
+            <span class="tool-stat-value" id="vs-v4">—</span>
+          </div>
+        </div>
+
+        <ul class="tool-issues" id="v-issues" aria-live="polite"></ul>
+
+        <p class="tool-note">
+          Checks run locally on syntax, structure, and absolute URLs (no live HTTP fetch or CORS proxy). Token count is
+          a rough <code>chars / 4</code> estimate; keep <code>llms.txt</code> compact as an index and put long prose in{' '}<code>llms-full.txt</code>.
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-faq" aria-label="AI crawler and llms.txt FAQ">
+      <div>
+        <h3>What's the difference between AI search and AI training bots?</h3>
+        <p>Major labs publish separate user-agents: blocking <code>GPTBot</code>, <code>ClaudeBot</code>, or <code>Google-Extended</code> opts out of model training while keeping <code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, and <code>Googlebot</code> able to retrieve and cite your pages.</p>
+      </div>
+      <div>
+        <h3>Does robots.txt legally or technically block scrapers?</h3>
+        <p>No. Under RFC 9309, <code>robots.txt</code> is an advisory signal honored voluntarily by compliant crawlers (and useful as a clear policy record). To enforce hard blocks against abusive scrapers, combine it with CDN/WAF rules and rate limiting.</p>
+      </div>
+      <div>
+        <h3>What belongs in /llms.txt?</h3>
+        <p>The <code>llmstxt.org</code> convention starts with one <code># H1</code> title, an optional <code>&gt; blockquote</code> summary, and <code>## Section</code> lists of <code>- [Title](https://...): short description</code> links pointing to your highest-signal pages.</p>
+      </div>
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[audit, sponsor]} />
+  </div>
+
+  <script>
+    import { generateRobotsTxt, validateLlmsTxt, validateRobotsTxt } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+    const ta = (id: string) => $(id) as HTMLTextAreaElement;
+
+    const botBoxes = () => Array.from(document.querySelectorAll<HTMLInputElement>('[data-bot]'));
+    let vMode: 'llms' | 'robots' = 'llms';
+
+    const SAMPLE_LLMS = `# Example Cloud\n\n> Managed Postgres and edge workers with zero cold starts.\n\n## Documentation\n- [Quickstart](https://example.com/docs/quickstart): Deploy your first database in 60 seconds.\n- [API Reference](https://example.com/docs/api): REST endpoints, auth headers, and rate limits.\n\n## Pricing\n- [Plans](https://example.com/pricing): Free tier limits and usage-based billing.\n`;
+    const SAMPLE_ROBOTS = `User-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\nDisallow: /admin/\n\nUser-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: https://example.com/sitemap-index.xml\n`;
+
+    function setTab(name: 'builder' | 'validator') {
+      const isBuilder = name === 'builder';
+      $('panel-builder').classList.toggle('tool-hidden', !isBuilder);
+      $('panel-validator').classList.toggle('tool-hidden', isBuilder);
+      $('tab-builder').classList.toggle('tool-btn--active', isBuilder);
+      $('tab-validator').classList.toggle('tool-btn--active', !isBuilder);
+      $('tab-builder').setAttribute('aria-selected', String(isBuilder));
+      $('tab-validator').setAttribute('aria-selected', String(!isBuilder));
+      if (!isBuilder) renderValidator();
+    }
+
+    function renderBuilder() {
+      const allowedMap: Record<string, boolean> = {};
+      for (const cb of botBoxes()) allowedMap[cb.dataset.bot!] = cb.checked;
+      const disallowPaths = ta('r-disallow').value.split(/\r?\n/);
+      const sitemapUrl = inp('r-sitemap').value;
+      $('r-output').textContent = generateRobotsTxt({ allowedMap, disallowPaths, sitemapUrl });
+    }
+
+    function setVMode(mode: 'llms' | 'robots') {
+      vMode = mode;
+      document.querySelectorAll<HTMLButtonElement>('[data-vmode]').forEach((b) => {
+        b.classList.toggle('tool-btn--active', b.dataset.vmode === mode);
+      });
+      $('v-input-label').textContent = mode === 'llms' ? 'Paste llms.txt contents' : 'Paste robots.txt contents';
+      renderValidator();
+    }
+
+    function renderValidator() {
+      const raw = ta('v-input').value;
+      const res = vMode === 'llms' ? validateLlmsTxt(raw) : validateRobotsTxt(raw);
+      const errs = res.issues.filter((i) => i.level === 'error').length;
+      const warns = res.issues.filter((i) => i.level === 'warn').length;
+
+      const v1 = $('vs-v1');
+      v1.textContent = `${errs} / ${warns}`;
+      v1.className = `tool-stat-value ${errs > 0 ? 'tool-stat-value--bad' : warns > 0 ? 'tool-stat-value--warn' : 'tool-stat-value--good'}`;
+
+      if (vMode === 'llms') {
+        const s = (res as ReturnType<typeof validateLlmsTxt>).stats;
+        $('vs-l2').textContent = 'Est. size / tokens';
+        $('vs-v2').textContent = `${s.bytes.toLocaleString('en-US')} B · ~${s.estTokens}`;
+        $('vs-l3').textContent = 'Sections (##)';
+        $('vs-v3').textContent = `${s.sections}`;
+        $('vs-l4').textContent = 'Resource links';
+        $('vs-v4').textContent = `${s.links}`;
+      } else {
+        const s = (res as ReturnType<typeof validateRobotsTxt>).stats;
+        $('vs-l2').textContent = 'User-agent groups';
+        $('vs-v2').textContent = `${s.groups}`;
+        $('vs-l3').textContent = 'Allow / Disallow';
+        $('vs-v3').textContent = `${s.allows} / ${s.disallows}`;
+        $('vs-l4').textContent = 'Sitemaps';
+        $('vs-v4').textContent = `${s.sitemaps}`;
+      }
+
+      const list = $('v-issues');
+      list.replaceChildren();
+      if (res.issues.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'tool-issue tool-issue--ok';
+        const pill = document.createElement('span');
+        pill.className = 'tool-pill tool-pill--good';
+        pill.textContent = 'Pass';
+        const msg = document.createElement('span');
+        msg.textContent = `No syntax or structural issues found in ${vMode === 'llms' ? 'llms.txt' : 'robots.txt'}.`;
+        li.append(pill, msg);
+        list.append(li);
+        return;
+      }
+
+      for (const issue of res.issues) {
+        const li = document.createElement('li');
+        li.className = `tool-issue ${issue.level === 'error' ? 'tool-issue--error' : 'tool-issue--warn'}`;
+        const pill = document.createElement('span');
+        pill.className = `tool-pill ${issue.level === 'error' ? 'tool-pill--bad' : 'tool-pill--warn'}`;
+        pill.textContent = `${issue.level} L${issue.line}`;
+        const msg = document.createElement('span');
+        msg.textContent = issue.message;
+        li.append(pill, msg);
+        list.append(li);
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
+      b.addEventListener('click', () => setTab(b.dataset.tab as 'builder' | 'validator'));
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-rpreset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = b.dataset.rpreset!;
+        for (const cb of botBoxes()) {
+          const g = cb.dataset.group!;
+          if (p === 'allow-all') cb.checked = true;
+          else if (p === 'search-only') cb.checked = g !== 'ai-train';
+          else if (p === 'block-ai') cb.checked = g === 'search';
+        }
+        document.querySelectorAll('[data-rpreset]').forEach((x) => x.classList.remove('tool-btn--active'));
+        b.classList.add('tool-btn--active');
+        renderBuilder();
+      });
+    });
+
+    botBoxes().forEach((cb) => {
+      cb.addEventListener('change', () => {
+        document.querySelectorAll('[data-rpreset]').forEach((x) => x.classList.remove('tool-btn--active'));
+        renderBuilder();
+      });
+    });
+    inp('r-sitemap').addEventListener('input', renderBuilder);
+    ta('r-disallow').addEventListener('input', renderBuilder);
+
+    $('r-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('r-output').textContent || '');
+        $('r-status').textContent = 'robots.txt copied.';
+      } catch {
+        $('r-status').textContent = 'Copy blocked by browser — select text above.';
+      }
+    });
+
+    $('r-download').addEventListener('click', () => {
+      const blob = new Blob([$('r-output').textContent || ''], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'robots.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      $('r-status').textContent = 'Downloaded robots.txt.';
+    });
+
+    $('r-send-val').addEventListener('click', () => {
+      ta('v-input').value = $('r-output').textContent || '';
+      setVMode('robots');
+      setTab('validator');
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-vmode]').forEach((b) => {
+      b.addEventListener('click', () => setVMode(b.dataset.vmode as 'llms' | 'robots'));
+    });
+    $('v-sample').addEventListener('click', () => {
+      ta('v-input').value = vMode === 'llms' ? SAMPLE_LLMS : SAMPLE_ROBOTS;
+      renderValidator();
+    });
+    $('v-clear').addEventListener('click', () => {
+      ta('v-input').value = '';
+      renderValidator();
+    });
+    ta('v-input').addEventListener('input', renderValidator);
+
+    renderBuilder();
+    ta('v-input').value = SAMPLE_LLMS;
+  </script>
+</BaseLayout>

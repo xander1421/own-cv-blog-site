@@ -242,6 +242,7 @@ Before pointing 100,000 real browsers on the open internet at a single box, we s
 
 Every game and benchmark mentioned here is live in the browser:
 
+- **[WebSocket & QUIC Server RAM Calculator](/tools/websocket-quic-ram-calculator/)** — plug in your own concurrency, tick rate, and region count using the exact per-connection figures from this benchmark.
 - **[Kayber 3D Typing & 100k Stream PvP](/kayber)** — pure-Rust WebGL2 keyboard trainer, private password-protected rooms, and 100k streamer races.
 - **[Brick Tetris 100k](/tetris)** — pure-Rust WebGL2 Battle Royale with synced 7-bag seeds and zero-packet garbage waves.
 - **[AI Agent Arcade Benchmark](/benchmarks)** — deterministic evaluation comparing 13 frontier LLM configs across 4 pure-Rust arcade engines.

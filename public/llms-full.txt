@@ -118,6 +118,9 @@ Highlights: Independent Rust implementation of the Hindsight coding-agent memory
 
 ### Free Browser Tools & Calculators
 URL: https://www.alexpruteanu.cloud/tools/
+- EKS Max Pods & ENI Calculator: https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/ (AWS VPC CNI standard ENI vs `/28` prefix delegation across 13 Nitro EC2 presets or custom specs, `kube-reserved` CPU/RAM, bottleneck detection, subnet CIDR IP check, `kubectl` command, shareable URL params).
+- LLM VRAM & KV Cache Calculator: https://www.alexpruteanu.cloud/tools/llm-vram-calculator/ (Llama 3.1/3.3 and Qwen 2.5 Hugging Face `config.json` GQA presets + custom/MoE overrides, GGUF/FP16/FP8 weights, FP16/FP8/Q4 KV cache, layer offload, 9-GPU fit table, theoretical bandwidth-bound decode estimate).
+- AI robots.txt & llms.txt Generator: https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/ (RFC 9309 `robots.txt` builder separating 20 search, AI-search, and AI-training crawlers into standalone blocks, plus offline `llms.txt` and `robots.txt` validator).
 - Keyboard NKRO, Polling & Chatter Tester: https://www.alexpruteanu.cloud/tools/keyboard-tester/ (ANSI TKL layout via `KeyboardEvent.code`, peak rollover, live polling-rate estimate, adjustable switch chatter detector).
 - AWS NAT Gateway Cost Calculator: https://www.alexpruteanu.cloud/tools/nat-gateway-calculator/ (editable `us-east-1` defaults comparing NAT Gateway vs free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints with exact break-even GB/AZ, and `fck-nat` instances; shareable URL params).
 - WebSocket & QUIC Server RAM Calculator: https://www.alexpruteanu.cloud/tools/websocket-quic-ram-calculator/ (userspace RSS + Linux kernel TCP slab + optional `nf_conntrack`, bandwidth, and 1-KiB regional histogram fanout preloaded with the 100k-player benchmark presets).

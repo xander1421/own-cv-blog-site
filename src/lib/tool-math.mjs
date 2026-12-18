@@ -227,3 +227,381 @@ export function estimatePolling(deltasMs) {
 export function isChatter(gapSinceLastUpMs, thresholdMs = 35) {
   return Number.isFinite(gapSinceLastUpMs) && gapSinceLastUpMs >= 0 && gapSinceLastUpMs < thresholdMs;
 }
+
+// --- AWS EKS Max Pods & ENI Prefix Delegation ---
+// ENI & IPv4-per-ENI specs from AWS EC2 DescribeInstanceTypes (all Nitro).
+export const EKS_INSTANCES = {
+  't3.medium': { vcpu: 2, ramGiB: 4, enis: 3, ipsPerEni: 6 },
+  't3.large': { vcpu: 2, ramGiB: 8, enis: 3, ipsPerEni: 12 },
+  't3.xlarge': { vcpu: 4, ramGiB: 16, enis: 4, ipsPerEni: 15 },
+  'm6i.large': { vcpu: 2, ramGiB: 8, enis: 3, ipsPerEni: 10 },
+  'm6i.xlarge': { vcpu: 4, ramGiB: 16, enis: 4, ipsPerEni: 15 },
+  'm6i.2xlarge': { vcpu: 8, ramGiB: 32, enis: 4, ipsPerEni: 30 },
+  'm6i.4xlarge': { vcpu: 16, ramGiB: 64, enis: 8, ipsPerEni: 30 },
+  'm6i.8xlarge': { vcpu: 32, ramGiB: 128, enis: 8, ipsPerEni: 30 },
+  'm7g.large': { vcpu: 2, ramGiB: 8, enis: 3, ipsPerEni: 10 },
+  'm7g.xlarge': { vcpu: 4, ramGiB: 16, enis: 4, ipsPerEni: 15 },
+  'm7g.2xlarge': { vcpu: 8, ramGiB: 32, enis: 4, ipsPerEni: 30 },
+  'c7g.xlarge': { vcpu: 4, ramGiB: 8, enis: 4, ipsPerEni: 15 },
+  'r7g.xlarge': { vcpu: 4, ramGiB: 32, enis: 4, ipsPerEni: 15 },
+};
+
+// Official EKS bootstrap.sh / eks-node-adm kube-reserved CPU formula (millicores).
+export function eksReservedCpuM(vcpu) {
+  const c = Math.max(1, vcpu);
+  let r = 60;
+  if (c >= 2) r += 10;
+  if (c >= 3) r += Math.min(2, c - 2) * 5;
+  if (c > 4) r += (c - 4) * 2.5;
+  return Math.round(r);
+}
+
+export function calcEksMaxPods({
+  vcpu = 2,
+  ramGiB = 8,
+  enis = 3,
+  ipsPerEni = 10,
+  customNetworking = false,
+  podCount = 120,
+  podCpuM = 100,
+  podRamMi = 256,
+  subnetCidr = 22,
+  warmPrefixes = 1,
+} = {}) {
+  const c = clamp(vcpu, 1, 192);
+  const ramMi = clamp(ramGiB, 1, 24576) * 1024;
+  const nEni = Math.max(1, Math.round(clamp(enis, 1, 16)) - (customNetworking ? 1 : 0));
+  const ips = Math.max(1, Math.round(clamp(ipsPerEni, 1, 64)));
+  const pods = Math.max(1, Math.round(clamp(podCount, 1, 100_000)));
+  const reqCpu = clamp(podCpuM, 1, 192_000);
+  const reqRam = clamp(podRamMi, 1, ramMi);
+  const cidr = Math.round(clamp(subnetCidr, 16, 28));
+  const warm = Math.round(clamp(warmPrefixes, 0, 4));
+
+  const maxPodsStandard = nEni * (ips - 1) + 2;
+  const rawPrefixPods = nEni * (ips - 1) * 16 + 2;
+  const awsPrefixCap = c > 30 ? 250 : 110;
+  const maxPodsPrefix = Math.min(awsPrefixCap, rawPrefixPods);
+
+  const allocCpuM = Math.max(100, c * 1000 - eksReservedCpuM(c));
+  const allocRamFor = (mp) => Math.max(128, ramMi - (11 * mp + 255) - 100);
+
+  const sizeFor = (mp) => {
+    const allocRamMi = allocRamFor(mp);
+    const byCpu = Math.max(1, Math.floor(allocCpuM / reqCpu));
+    const byRam = Math.max(1, Math.floor(allocRamMi / reqRam));
+    const podsPerNode = Math.max(1, Math.min(mp, byCpu, byRam));
+    const nodes = Math.ceil(pods / podsPerNode);
+    const bottleneck =
+      podsPerNode === mp && mp < byCpu && mp < byRam
+        ? 'ENI / IP limit'
+        : byRam <= byCpu
+          ? 'Memory'
+          : 'CPU';
+    const cpuUtilPct = Math.min(100, Math.round(((podsPerNode * reqCpu) / allocCpuM) * 100));
+    const ramUtilPct = Math.min(100, Math.round(((podsPerNode * reqRam) / allocRamMi) * 100));
+    return { maxPods: mp, allocRamMi, byCpu, byRam, podsPerNode, nodes, bottleneck, cpuUtilPct, ramUtilPct };
+  };
+
+  const standard = sizeFor(maxPodsStandard);
+  const prefix = sizeFor(maxPodsPrefix);
+
+  const usableSubnetIps = 2 ** (32 - cidr) - 5;
+  const ipsNeededStandard = standard.nodes * (standard.podsPerNode + 1);
+  const prefixesPerNode = Math.ceil(Math.max(0, prefix.podsPerNode - 2) / 16) + warm;
+  const ipsNeededPrefix = prefix.nodes * (prefixesPerNode * 16 + 1);
+
+  return {
+    vcpu: c,
+    ramGiB: ramMi / 1024,
+    allocCpuM,
+    maxPodsStandard,
+    maxPodsPrefix,
+    awsPrefixCap,
+    standard,
+    prefix,
+    nodesSaved: standard.nodes - prefix.nodes,
+    cidr,
+    usableSubnetIps,
+    ipsNeededStandard,
+    ipsNeededPrefix,
+    prefixesPerNode,
+    standardFitsSubnet: ipsNeededStandard <= usableSubnetIps,
+    prefixFitsSubnet: ipsNeededPrefix <= usableSubnetIps,
+  };
+}
+
+// --- LLM VRAM, GQA KV Cache & Quantization Calculator ---
+// Architecture fields from published Hugging Face config.json files.
+export const LLM_MODELS = {
+  'llama-3.1-8b': { label: 'Llama 3.1 8B', paramsB: 8.03, activeParamsB: 8.03, layers: 32, kvHeads: 8, headDim: 128 },
+  'llama-3.3-70b': { label: 'Llama 3.3 70B', paramsB: 70.6, activeParamsB: 70.6, layers: 80, kvHeads: 8, headDim: 128 },
+  'qwen-2.5-7b': { label: 'Qwen 2.5 7B', paramsB: 7.6, activeParamsB: 7.6, layers: 28, kvHeads: 4, headDim: 128 },
+  'qwen-2.5-14b': { label: 'Qwen 2.5 14B', paramsB: 14.8, activeParamsB: 14.8, layers: 48, kvHeads: 8, headDim: 128 },
+  'qwen-2.5-32b': { label: 'Qwen 2.5 32B', paramsB: 32.8, activeParamsB: 32.8, layers: 64, kvHeads: 8, headDim: 128 },
+};
+
+// Typical llama.cpp / GGUF effective bits per weight (editable in UI).
+export const LLM_QUANTS = {
+  FP16: { label: 'FP16 / BF16 (16.0 bpw)', bpw: 16 },
+  Q8_0: { label: 'Q8_0 (8.50 bpw)', bpw: 8.5 },
+  FP8: { label: 'FP8 (8.00 bpw)', bpw: 8 },
+  Q6_K: { label: 'Q6_K (6.56 bpw)', bpw: 6.56 },
+  Q5_K_M: { label: 'Q5_K_M (5.69 bpw)', bpw: 5.69 },
+  Q4_K_M: { label: 'Q4_K_M (4.85 bpw)', bpw: 4.85 },
+  Q3_K_M: { label: 'Q3_K_M (3.91 bpw)', bpw: 3.91 },
+  IQ2_XXS: { label: 'IQ2_XXS (2.06 bpw)', bpw: 2.06 },
+};
+
+export const LLM_GPUS = [
+  { id: 'rtx-3060-12', label: 'RTX 3060 (12 GB)', vramGiB: 12, bwGBs: 360 },
+  { id: 'rtx-4070tis', label: 'RTX 4070 Ti SUPER (16 GB)', vramGiB: 16, bwGBs: 672 },
+  { id: 'rtx-3090', label: 'RTX 3090 (24 GB)', vramGiB: 24, bwGBs: 936 },
+  { id: 'rtx-4090', label: 'RTX 4090 (24 GB)', vramGiB: 24, bwGBs: 1008 },
+  { id: 'rtx-5090', label: 'RTX 5090 (32 GB)', vramGiB: 32, bwGBs: 1792 },
+  { id: 'a100-pcie', label: 'A100 80GB PCIe', vramGiB: 80, bwGBs: 1935 },
+  { id: 'a100-sxm', label: 'A100 80GB SXM', vramGiB: 80, bwGBs: 2039 },
+  { id: 'h100-sxm', label: 'H100 80GB SXM', vramGiB: 80, bwGBs: 3350 },
+  { id: 'm4-max-128', label: 'Apple M4 Max (128 GB)', vramGiB: 128, bwGBs: 546 },
+];
+
+export function calcLlmVram({
+  paramsB = 8.03,
+  activeParamsB = 8.03,
+  layers = 32,
+  kvHeads = 8,
+  headDim = 128,
+  weightBpw = 4.85,
+  kvBits = 16,
+  contextLen = 8192,
+  batchSize = 1,
+  overheadGiB = 0.75,
+  gpuVramGiB = 16,
+  gpuBwGBs = 672,
+  gpuCount = 1,
+} = {}) {
+  const p = clamp(paramsB, 0.05, 5000);
+  const ap = clamp(activeParamsB, 0.05, p);
+  const L = Math.max(1, Math.round(clamp(layers, 1, 512)));
+  const kvh = Math.max(1, Math.round(clamp(kvHeads, 1, 256)));
+  const hd = Math.max(16, Math.round(clamp(headDim, 16, 1024)));
+  const wBpw = clamp(weightBpw, 1, 32);
+  const kvB = clamp(kvBits, 2, 32);
+  const ctx = Math.max(128, Math.round(clamp(contextLen, 128, 2_097_152)));
+  const bs = Math.max(1, Math.round(clamp(batchSize, 1, 256)));
+  const ov = clamp(overheadGiB, 0, 64);
+  const vramOne = clamp(gpuVramGiB, 1, 1024);
+  const bwOne = clamp(gpuBwGBs, 10, 20_000);
+  const gpus = Math.max(1, Math.round(clamp(gpuCount, 1, 16)));
+
+  const weightsBytes = p * 1e9 * (wBpw / 8);
+  const activeBytes = ap * 1e9 * (wBpw / 8);
+  const kvBytes = 2 * L * kvh * hd * ctx * bs * (kvB / 8);
+  const weightsGiB = weightsBytes / GIB;
+  const kvGiB = kvBytes / GIB;
+  const totalGiB = weightsGiB + kvGiB + ov;
+
+  const availGiB = vramOne * gpus;
+  const headroomGiB = availGiB - totalGiB;
+  const fits = headroomGiB >= 0;
+  const status = headroomGiB >= 1.5 ? 'fits' : headroomGiB >= 0 ? 'tight' : 'overflow';
+  const gpusNeeded = Math.max(1, Math.ceil(totalGiB / vramOne));
+  const layersOnGpu = fits
+    ? L
+    : Math.max(0, Math.min(L, Math.floor(((availGiB - kvGiB - ov) / Math.max(weightsGiB, 1e-6)) * L)));
+
+  // Single-stream memory-bandwidth decode ceiling (weights + 1x KV cache read per token).
+  const singleStreamReadGB = (activeBytes + kvBytes / bs) / 1e9;
+  const ceilingTokPerSec = singleStreamReadGB > 0 ? (bwOne * gpus) / singleStreamReadGB : 0;
+
+  return {
+    weightsGiB,
+    kvGiB,
+    overheadGiB: ov,
+    totalGiB,
+    availGiB,
+    headroomGiB,
+    fits,
+    status,
+    gpusNeeded,
+    layers: L,
+    layersOnGpu,
+    ceilingTokPerSec,
+    typicalLowTok: ceilingTokPerSec * 0.65,
+    typicalHighTok: ceilingTokPerSec * 0.8,
+  };
+}
+
+// --- AI robots.txt & llms.txt Generator + Validator ---
+export const AI_BOTS = [
+  { ua: 'Googlebot', group: 'search', owner: 'Google', note: 'Google Search indexing' },
+  { ua: 'Bingbot', group: 'search', owner: 'Microsoft', note: 'Bing & DuckDuckGo index' },
+  { ua: 'Applebot', group: 'search', owner: 'Apple', note: 'Siri & Spotlight search' },
+  { ua: 'DuckDuckBot', group: 'search', owner: 'DuckDuckGo', note: 'DuckDuckGo crawler' },
+  { ua: 'OAI-SearchBot', group: 'ai-search', owner: 'OpenAI', note: 'ChatGPT Search citations' },
+  { ua: 'ChatGPT-User', group: 'ai-search', owner: 'OpenAI', note: 'On-demand user fetch' },
+  { ua: 'Claude-SearchBot', group: 'ai-search', owner: 'Anthropic', note: 'Claude Search indexing' },
+  { ua: 'Claude-User', group: 'ai-search', owner: 'Anthropic', note: 'On-demand user fetch' },
+  { ua: 'PerplexityBot', group: 'ai-search', owner: 'Perplexity', note: 'Perplexity search index' },
+  { ua: 'Perplexity-User', group: 'ai-search', owner: 'Perplexity', note: 'On-demand user fetch' },
+  { ua: 'GPTBot', group: 'ai-train', owner: 'OpenAI', note: 'Model training crawler' },
+  { ua: 'ClaudeBot', group: 'ai-train', owner: 'Anthropic', note: 'Model training crawler' },
+  { ua: 'Google-Extended', group: 'ai-train', owner: 'Google', note: 'Gemini / Vertex training opt-out' },
+  { ua: 'Applebot-Extended', group: 'ai-train', owner: 'Apple', note: 'Apple Intelligence training opt-out' },
+  { ua: 'meta-externalagent', group: 'ai-train', owner: 'Meta', note: 'Meta AI training / fetch' },
+  { ua: 'CCBot', group: 'ai-train', owner: 'Common Crawl', note: 'Open crawl used in LLM datasets' },
+  { ua: 'Bytespider', group: 'ai-train', owner: 'ByteDance', note: 'Model training crawler' },
+  { ua: 'Amazonbot', group: 'ai-train', owner: 'Amazon', note: 'Alexa / AI crawler' },
+  { ua: 'cohere-ai', group: 'ai-train', owner: 'Cohere', note: 'Cohere AI crawler' },
+  { ua: 'Diffbot', group: 'ai-train', owner: 'Diffbot', note: 'Knowledge-graph scraper' },
+];
+
+export function generateRobotsTxt({ allowedMap = {}, disallowPaths = [], sitemapUrl = '' } = {}) {
+  const cleanPaths = disallowPaths
+    .map((p) => String(p).trim())
+    .filter(Boolean)
+    .map((p) => (p.startsWith('/') ? p : `/${p}`));
+  const lines = ['# Generated per RFC 9309 — one standalone block per User-agent', ''];
+  for (const bot of AI_BOTS) {
+    const allow = allowedMap[bot.ua] !== false;
+    lines.push(`User-agent: ${bot.ua}`);
+    if (allow) {
+      lines.push('Allow: /');
+      for (const p of cleanPaths) lines.push(`Disallow: ${p}`);
+    } else {
+      lines.push('Disallow: /');
+    }
+    lines.push('');
+  }
+  lines.push('User-agent: *');
+  lines.push('Allow: /');
+  for (const p of cleanPaths) lines.push(`Disallow: ${p}`);
+  const sm = String(sitemapUrl || '').trim();
+  if (sm) {
+    lines.push('');
+    lines.push(`Sitemap: ${sm}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+export function validateLlmsTxt(raw) {
+  const text = String(raw || '');
+  const lines = text.split(/\r?\n/);
+  const issues = [];
+  let h1Count = 0;
+  let firstNonEmpty = -1;
+  let hasQuote = false;
+  let sections = 0;
+  let links = 0;
+  const seenUrls = new Set();
+
+  lines.forEach((line, idx) => {
+    const ln = idx + 1;
+    const t = line.trim();
+    if (!t) return;
+    if (firstNonEmpty === -1) {
+      firstNonEmpty = ln;
+      if (!/^#\s+\S/.test(t)) {
+        issues.push({ level: 'error', line: ln, message: 'First non-empty line must be an H1 title (`# Site Name`).' });
+      }
+    }
+    if (/^#\s+/.test(t)) {
+      h1Count++;
+      if (h1Count > 1) issues.push({ level: 'warn', line: ln, message: 'Multiple H1 headings found; llmstxt.org expects exactly one.' });
+    } else if (/^>\s+/.test(t)) {
+      hasQuote = true;
+    } else if (/^##\s+\S/.test(t)) {
+      sections++;
+    } else if (/^-\s+\[/.test(t)) {
+      const m = /^-\s+\[([^\]]+)\]\(([^)\s]+)\)(?::\s*(.*))?$/.exec(t);
+      if (!m) {
+        issues.push({ level: 'error', line: ln, message: 'Malformed list link; expected `- [Title](https://...): description`.' });
+        return;
+      }
+      links++;
+      const url = m[2];
+      try {
+        const parsed = new URL(url);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          issues.push({ level: 'error', line: ln, message: `Unsupported URL protocol: ${parsed.protocol}` });
+        }
+      } catch {
+        issues.push({ level: 'error', line: ln, message: `Link URL must be absolute: ${url}` });
+      }
+      if (seenUrls.has(url)) issues.push({ level: 'warn', line: ln, message: `Duplicate URL: ${url}` });
+      seenUrls.add(url);
+      if (!m[3] || !m[3].trim()) {
+        issues.push({ level: 'warn', line: ln, message: 'Link has no trailing `: description` (helps LLMs decide whether to fetch).' });
+      }
+    }
+  });
+
+  if (firstNonEmpty === -1) issues.push({ level: 'error', line: 1, message: 'File is empty.' });
+  if (firstNonEmpty !== -1 && !hasQuote) issues.push({ level: 'warn', line: 2, message: 'Missing optional `> blockquote` summary right under the H1.' });
+  if (firstNonEmpty !== -1 && sections === 0) issues.push({ level: 'warn', line: 1, message: 'No `## Section` headings found.' });
+  if (firstNonEmpty !== -1 && links === 0) issues.push({ level: 'error', line: 1, message: 'No markdown resource links (`- [Title](url)`) found.' });
+  const bytes = new TextEncoder().encode(text).length;
+  const estTokens = Math.ceil(text.length / 4);
+  if (estTokens > 12_000) issues.push({ level: 'warn', line: 1, message: `Large llms.txt (~${estTokens.toLocaleString('en-US')} est. tokens); keep the index compact and put full docs in llms-full.txt.` });
+
+  return { issues, stats: { bytes, estTokens, sections, links } };
+}
+
+export function validateRobotsTxt(raw) {
+  const lines = String(raw || '').split(/\r?\n/);
+  const issues = [];
+  let groups = 0;
+  let sitemaps = 0;
+  let disallows = 0;
+  let allows = 0;
+  let inGroup = false;
+  let wildcard = false;
+  let blocksAllWildcard = false;
+
+  lines.forEach((line, idx) => {
+    const ln = idx + 1;
+    const stripped = line.replace(/#.*$/, '').trim();
+    if (!stripped) {
+      wildcard = false;
+      return;
+    }
+    const colon = stripped.indexOf(':');
+    if (colon === -1) {
+      issues.push({ level: 'error', line: ln, message: 'Missing `:` directive separator.' });
+      return;
+    }
+    const key = stripped.slice(0, colon).trim().toLowerCase();
+    const val = stripped.slice(colon + 1).trim();
+    if (key === 'user-agent') {
+      if (!val) issues.push({ level: 'error', line: ln, message: 'Empty User-agent value.' });
+      groups++;
+      inGroup = true;
+      wildcard = val === '*';
+    } else if (key === 'disallow' || key === 'allow') {
+      if (!inGroup) issues.push({ level: 'error', line: ln, message: `${key} appears before any User-agent directive.` });
+      if (val && !val.startsWith('/')) issues.push({ level: 'warn', line: ln, message: `Path should start with '/': ${val}` });
+      if (key === 'disallow') {
+        disallows++;
+        if (wildcard && val === '/') blocksAllWildcard = true;
+      } else {
+        allows++;
+      }
+    } else if (key === 'sitemap') {
+      sitemaps++;
+      try {
+        const u = new URL(val);
+        if (!['http:', 'https:'].includes(u.protocol)) issues.push({ level: 'error', line: ln, message: 'Sitemap must use http/https.' });
+      } catch {
+        issues.push({ level: 'error', line: ln, message: `Sitemap URL must be absolute: ${val || '(empty)'}` });
+      }
+    } else if (key !== 'crawl-delay' && key !== 'host') {
+      issues.push({ level: 'warn', line: ln, message: `Non-standard directive: ${key}` });
+    }
+  });
+
+  if (groups === 0) issues.push({ level: 'warn', line: 1, message: 'No User-agent blocks found.' });
+  if (sitemaps === 0) issues.push({ level: 'warn', line: 1, message: 'No Sitemap directive declared.' });
+  if (blocksAllWildcard) issues.push({ level: 'warn', line: 1, message: '`User-agent: *` with `Disallow: /` blocks all unspecified crawlers (including search engines without an explicit Allow block).' });
+
+  return { issues, stats: { groups, sitemaps, disallows, allows } };
+}

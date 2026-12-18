@@ -5,9 +5,9 @@ import MonetizeSlot from '../../components/MonetizeSlot.astro';
 import { ACTIVE_PARTNERS } from '../../data/monetization';
 import '../../styles/tools.css';
 
-const title = 'Free DevOps, Rust & Keyboard Tools';
+const title = 'Free DevOps, AI & Keyboard Tools';
 const description =
-  'Free browser-based developer tools: keyboard NKRO and chatter tester, AWS NAT Gateway cost calculator, and WebSocket vs QUIC server RAM estimator.';
+  'Free browser developer tools: EKS max pods calculator, LLM VRAM estimator, AI robots.txt & llms.txt generator, NAT Gateway cost, QUIC RAM, and keyboard tester.';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -16,6 +16,9 @@ const jsonLd = {
   description,
   url: 'https://www.alexpruteanu.cloud/tools/',
   hasPart: [
+    { '@type': 'WebApplication', name: 'AWS EKS Max Pods & ENI Prefix Delegation Calculator', url: 'https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/' },
+    { '@type': 'WebApplication', name: 'LLM VRAM, GQA KV Cache & Quantization Calculator', url: 'https://www.alexpruteanu.cloud/tools/llm-vram-calculator/' },
+    { '@type': 'WebApplication', name: 'AI robots.txt Generator & llms.txt Validator', url: 'https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/' },
     { '@type': 'WebApplication', name: 'Keyboard NKRO, Polling & Chatter Tester', url: 'https://www.alexpruteanu.cloud/tools/keyboard-tester/' },
     { '@type': 'WebApplication', name: 'AWS NAT Gateway Cost Calculator', url: 'https://www.alexpruteanu.cloud/tools/nat-gateway-calculator/' },
     { '@type': 'WebApplication', name: 'WebSocket & QUIC Server RAM Calculator', url: 'https://www.alexpruteanu.cloud/tools/websocket-quic-ram-calculator/' },
@@ -40,6 +43,36 @@ const [, audit, sponsor, kayberPro] = ACTIVE_PARTNERS;
     </header>
 
     <section class="tool-grid" aria-label="Interactive tools">
+      <a class="tool-card tool-link-card" href="/tools/eks-max-pods-calculator/">
+        <span class="tool-badge tool-badge--sand">AWS · EKS</span>
+        <h2>EKS Max Pods &amp; ENI Calculator</h2>
+        <p>
+          Calculate exact EKS max pods per EC2 Nitro node for standard ENI mode vs VPC CNI <code>/28</code> prefix
+          delegation, check ENI/CPU/RAM bottlenecks, and verify subnet CIDR IP exhaustion.
+        </p>
+        <span class="tool-cta">Open EKS calculator →</span>
+      </a>
+
+      <a class="tool-card tool-link-card" href="/tools/llm-vram-calculator/">
+        <span class="tool-badge tool-badge--coral">AI · Local LLMs</span>
+        <h2>LLM VRAM &amp; KV Cache Calculator</h2>
+        <p>
+          Estimate GGUF/FP16/FP8 weights, exact GQA KV cache from 2K to 128K context, partial layer offload, and
+          fit across 9 consumer and datacenter GPUs with bandwidth-bound decode ceilings.
+        </p>
+        <span class="tool-cta">Open VRAM calculator →</span>
+      </a>
+
+      <a class="tool-card tool-link-card" href="/tools/ai-robots-llms-generator/">
+        <span class="tool-badge">SEO · RFC 9309</span>
+        <h2>AI robots.txt &amp; llms.txt Generator</h2>
+        <p>
+          Generate an RFC 9309 <code>robots.txt</code> separating classic search, AI citation bots, and AI training
+          crawlers — plus an offline validator for <code>llms.txt</code> and <code>robots.txt</code>.
+        </p>
+        <span class="tool-cta">Open generator →</span>
+      </a>
+
       <a class="tool-card tool-link-card" href="/tools/keyboard-tester/">
         <span class="tool-badge tool-badge--coral">Hardware · Live Events</span>
         <h2>Keyboard NKRO, Polling &amp; Chatter Test</h2>

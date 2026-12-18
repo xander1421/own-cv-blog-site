@@ -1,0 +1,455 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { LLM_MODELS, LLM_QUANTS, LLM_GPUS } from '../../lib/tool-math.mjs';
+import '../../styles/tools.css';
+
+const title = 'LLM VRAM & KV Cache Calculator';
+const description =
+  'Estimate GPU VRAM needed for local LLM inference: GGUF/FP16/FP8 weights, exact GQA KV cache across context length, runtime overhead, layer offload, and GPU fit.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'LLM VRAM, GQA KV Cache & Quantization Calculator',
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/llm-vram-calculator/',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const [, , sponsor, kayberPro] = ACTIVE_PARTNERS;
+const modelKeys = Object.keys(LLM_MODELS) as Array<keyof typeof LLM_MODELS>;
+const quantKeys = Object.keys(LLM_QUANTS) as Array<keyof typeof LLM_QUANTS>;
+const ctxSteps = [2048, 4096, 8192, 16384, 32768, 65536, 131072];
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'LLM VRAM Calculator' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">Local AI Sizing · Exact GQA KV Cache &amp; GGUF Quantization</p>
+      <h1>LLM VRAM &amp; KV Cache Calculator</h1>
+      <p class="tool-lead">
+        Calculate exact model weights, grouped-query attention (GQA) KV cache memory, and CUDA/Metal runtime overhead
+        across 2K–128K context windows and batch sizes. Presets use published Hugging Face <code>config.json</code>{' '}dimensions — override any field for custom or MoE checkpoints.
+      </p>
+    </header>
+
+    <div class="tool-split">
+      <section class="tool-card" aria-label="Model, quantization, and GPU inputs">
+        <h2>Model &amp; Hardware</h2>
+
+        <div class="tool-field">
+          <label for="l-model">Model preset (GQA dims)</label>
+          <select id="l-model">
+            {modelKeys.map((k) => {
+              const m = LLM_MODELS[k];
+              return (
+                <option value={k} selected={k === 'llama-3.1-8b'}>
+                  {m.label} ({m.paramsB}B · {m.layers}L · {m.kvHeads} KV heads)
+                </option>
+              );
+            })}
+            <option value="custom">Custom / MoE model…</option>
+          </select>
+        </div>
+
+        <details class="tool-details" id="l-arch-details">
+          <summary>Edit params, active MoE params &amp; GQA architecture</summary>
+          <div class="tool-row-2">
+            <div class="tool-field">
+              <label for="l-params">Total params (B)</label>
+              <input type="number" id="l-params" min="0.1" max="5000" step="0.1" value="8.03" />
+            </div>
+            <div class="tool-field">
+              <label for="l-active">Active params (B, MoE)</label>
+              <input type="number" id="l-active" min="0.1" max="5000" step="0.1" value="8.03" />
+            </div>
+            <div class="tool-field">
+              <label for="l-layers">Layers</label>
+              <input type="number" id="l-layers" min="1" max="512" step="1" value="32" />
+            </div>
+            <div class="tool-field">
+              <label for="l-kvh">KV heads (GQA)</label>
+              <input type="number" id="l-kvh" min="1" max="256" step="1" value="8" />
+            </div>
+            <div class="tool-field">
+              <label for="l-hdim">Head dim</label>
+              <input type="number" id="l-hdim" min="16" max="1024" step="16" value="128" />
+            </div>
+          </div>
+        </details>
+
+        <div class="tool-row-2" style="margin-top: 0.9rem;">
+          <div class="tool-field">
+            <label for="l-quant">Weight quantization</label>
+            <select id="l-quant">
+              {quantKeys.map((k) => (
+                <option value={k} selected={k === 'Q4_K_M'}>{LLM_QUANTS[k].label}</option>
+              ))}
+              <option value="custom">Custom bpw…</option>
+            </select>
+          </div>
+          <div class="tool-field">
+            <label for="l-bpw">Effective bits/weight</label>
+            <input type="number" id="l-bpw" min="1" max="32" step="0.05" value="4.85" />
+          </div>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="l-kv">KV cache precision</label>
+            <select id="l-kv">
+              <option value="16" selected>FP16 (16-bit)</option>
+              <option value="8">Q8_0 / FP8 (8-bit)</option>
+              <option value="4">Q4_0 (4-bit)</option>
+            </select>
+          </div>
+          <div class="tool-field">
+            <label for="l-ctx">Context length <span class="val" id="v-ctx">8,192</span></label>
+            <select id="l-ctx">
+              {ctxSteps.map((c) => (
+                <option value={c} selected={c === 8192}>{(c / 1024).toFixed(0)}K ({c.toLocaleString('en-US')})</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="l-batch">Batch / concurrent streams</label>
+            <input type="number" id="l-batch" min="1" max="32" step="1" value="1" />
+          </div>
+          <div class="tool-field">
+            <label for="l-ov">Runtime overhead (GiB)</label>
+            <input type="number" id="l-ov" min="0" max="64" step="0.25" value="0.75" />
+          </div>
+        </div>
+
+        <div class="tool-row-wide">
+          <div class="tool-field">
+            <label for="l-gpu">Target GPU</label>
+            <select id="l-gpu">
+              {LLM_GPUS.map((g) => (
+                <option value={g.id} selected={g.id === 'rtx-4070tis'}>
+                  {g.label} · {g.bwGBs.toLocaleString('en-US')} GB/s
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="tool-field">
+            <label for="l-gcount">GPUs</label>
+            <select id="l-gcount">
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="tool-card" aria-label="VRAM breakdown and GPU fit">
+        <h2>VRAM Breakdown &amp; Fit</h2>
+
+        <div class="tool-stats tool-stats--2">
+          <div class="tool-stat">
+            <span class="tool-stat-label">Total VRAM needed</span>
+            <span class="tool-stat-value" id="o-total">—</span>
+            <span class="tool-stat-sub" id="o-headroom">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Target fit</span>
+            <span class="tool-stat-value" id="o-fit">—</span>
+            <span class="tool-stat-sub" id="o-layers">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Weights / KV cache</span>
+            <span class="tool-stat-value" id="o-split">—</span>
+            <span class="tool-stat-sub" id="o-ov">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Est. decode (1 stream)</span>
+            <span class="tool-stat-value" id="o-tok">—</span>
+            <span class="tool-stat-sub" id="o-tok-ceil">—</span>
+          </div>
+        </div>
+
+        <div class="tool-stack-bar" aria-label="VRAM composition bar">
+          <div class="tool-stack-seg tool-bar-fill" id="seg-w" style="width: 0%;"></div>
+          <div class="tool-stack-seg tool-bar-fill--coral" id="seg-kv" style="width: 0%;"></div>
+          <div class="tool-stack-seg tool-bar-fill--sand" id="seg-ov" style="width: 0%;"></div>
+        </div>
+        <div class="tool-legend">
+          <span><i class="tool-dot tool-bar-fill"></i><em id="leg-w">Weights</em></span>
+          <span><i class="tool-dot tool-bar-fill--coral"></i><em id="leg-kv">KV cache</em></span>
+          <span><i class="tool-dot tool-bar-fill--sand"></i><em id="leg-ov">Overhead</em></span>
+        </div>
+
+        <div class="tool-callout" id="o-verdict">Calculating…</div>
+
+        <h2 style="margin-top: 1.25rem;">Fit Across 9 GPUs</h2>
+        <div class="tool-table-wrap">
+          <table class="tool-table" aria-label="GPU VRAM compatibility table">
+            <thead>
+              <tr>
+                <th>GPU</th>
+                <th class="num">VRAM</th>
+                <th class="num">Free</th>
+                <th class="num">Need</th>
+                <th class="num">tok/s*</th>
+                <th>Fit</th>
+              </tr>
+            </thead>
+            <tbody id="o-gpu-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="l-copy">Copy share link</button>
+          <a class="tool-btn" href="/benchmarks/">AI Agent Benchmark →</a>
+          <a class="tool-btn" href="/blog/frontier-llm-arcade-benchmark-2026/">Read LLM bench post →</a>
+          <span class="tool-status" id="l-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="tool-note">
+          <strong>*Theoretical estimate, not a measured benchmark:</strong> decode speed is computed from published peak
+          memory bandwidth divided by <code>active weights + 1× KV cache</code> read per token, shown at a typical 65–80%
+          bandwidth-efficiency band. KV cache uses <code>2 × layers × kvHeads × headDim × ctx × batch × kvBits / 8</code>.
+          Actual VRAM excludes compute-graph peaks during long-prompt prefill and vision/LoRA adapters; on macOS unified
+          memory (M4 Max), the OS normally limits wired GPU allocations to ~75% of RAM unless raised.
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-faq" aria-label="LLM VRAM FAQ">
+      <div>
+        <h3>Why does Q4_K_M use ~4.85 bits/weight instead of 4.0?</h3>
+        <p>Mixed-precision GGUF quantizations keep sensitive tensors (embeddings, output projection, attention value blocks) at 6-bit or higher and store per-block quantization scales. Override <em>Effective bits/weight</em> to match your exact GGUF file's metadata.</p>
+      </div>
+      <div>
+        <h3>How much VRAM does GQA save compared to classic MHA?</h3>
+        <p>Llama 3.1 8B has 32 query heads but only 8 KV heads (4× GQA), cutting its 8K FP16 KV cache from 4.00 GiB to <strong>1.00 GiB</strong>. Dropping KV cache precision to Q8_0 halves that again to 0.50 GiB with minimal quality drift.</p>
+      </div>
+      <div>
+        <h3>What if my model is a Mixture-of-Experts (MoE) checkpoint?</h3>
+        <p>Select <em>Custom / MoE model</em>: set <strong>Total params</strong> to the full parameter count (all experts must sit in VRAM to stay on-GPU) and <strong>Active params</strong> to the routed parameter count per token (which governs single-stream decode bandwidth).</p>
+      </div>
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[kayberPro, sponsor]} />
+  </div>
+
+  <script>
+    import { LLM_MODELS, LLM_QUANTS, LLM_GPUS, calcLlmVram } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+    const sel = (id: string) => $(id) as HTMLSelectElement;
+
+    function applyModel(key: string) {
+      const m = LLM_MODELS[key as keyof typeof LLM_MODELS];
+      if (!m) return;
+      sel('l-model').value = key;
+      inp('l-params').value = String(m.paramsB);
+      inp('l-active').value = String(m.activeParamsB);
+      inp('l-layers').value = String(m.layers);
+      inp('l-kvh').value = String(m.kvHeads);
+      inp('l-hdim').value = String(m.headDim);
+      render();
+    }
+
+    function applyQuant(key: string) {
+      const q = LLM_QUANTS[key as keyof typeof LLM_QUANTS];
+      if (!q) return;
+      sel('l-quant').value = key;
+      inp('l-bpw').value = String(q.bpw);
+      render();
+    }
+
+    function render() {
+      const gpuId = sel('l-gpu').value;
+      const gpu = LLM_GPUS.find((g) => g.id === gpuId) || LLM_GPUS[0];
+      const gpuCount = Number(sel('l-gcount').value);
+      const base = {
+        paramsB: Number(inp('l-params').value),
+        activeParamsB: Number(inp('l-active').value),
+        layers: Number(inp('l-layers').value),
+        kvHeads: Number(inp('l-kvh').value),
+        headDim: Number(inp('l-hdim').value),
+        weightBpw: Number(inp('l-bpw').value),
+        kvBits: Number(sel('l-kv').value),
+        contextLen: Number(sel('l-ctx').value),
+        batchSize: Number(inp('l-batch').value),
+        overheadGiB: Number(inp('l-ov').value),
+      };
+      const r = calcLlmVram({ ...base, gpuVramGiB: gpu.vramGiB, gpuBwGBs: gpu.bwGBs, gpuCount });
+
+      $('v-ctx').textContent = base.contextLen.toLocaleString('en-US');
+      $('o-total').textContent = `${r.totalGiB.toFixed(2)} GiB`;
+      $('o-headroom').textContent = `${r.headroomGiB >= 0 ? '+' : ''}${r.headroomGiB.toFixed(2)} GiB vs ${r.availGiB} GiB`;
+
+      const fitEl = $('o-fit');
+      if (r.status === 'fits') {
+        fitEl.textContent = 'Fits';
+        fitEl.className = 'tool-stat-value tool-stat-value--good';
+      } else if (r.status === 'tight') {
+        fitEl.textContent = 'Tight';
+        fitEl.className = 'tool-stat-value tool-stat-value--warn';
+      } else {
+        fitEl.textContent = 'Overflow';
+        fitEl.className = 'tool-stat-value tool-stat-value--bad';
+      }
+      $('o-layers').textContent = r.fits
+        ? `all ${r.layers}/${r.layers} layers on GPU`
+        : `${r.layersOnGpu}/${r.layers} layers on GPU · need ${r.gpusNeeded}×`;
+
+      $('o-split').textContent = `${r.weightsGiB.toFixed(2)} / ${r.kvGiB.toFixed(2)} GiB`;
+      $('o-ov').textContent = `+ ${r.overheadGiB.toFixed(2)} GiB overhead`;
+
+      if (r.fits) {
+        $('o-tok').textContent = `${Math.round(r.typicalLowTok)}–${Math.round(r.typicalHighTok)} tok/s*`;
+        $('o-tok-ceil').textContent = `BW ceiling ${r.ceilingTokPerSec.toFixed(0)} tok/s`;
+      } else {
+        $('o-tok').textContent = 'Offloaded';
+        $('o-tok-ceil').textContent = `PCIe/RAM bound (fit ${Math.round(r.typicalLowTok)}–${Math.round(r.typicalHighTok)}*)`;
+      }
+
+      const denom = Math.max(r.totalGiB, r.availGiB, 0.01);
+      $('seg-w').style.width = `${((r.weightsGiB / denom) * 100).toFixed(1)}%`;
+      $('seg-kv').style.width = `${((r.kvGiB / denom) * 100).toFixed(1)}%`;
+      $('seg-ov').style.width = `${((r.overheadGiB / denom) * 100).toFixed(1)}%`;
+      $('leg-w').textContent = `Weights ${r.weightsGiB.toFixed(2)} GiB`;
+      $('leg-kv').textContent = `KV cache ${r.kvGiB.toFixed(2)} GiB`;
+      $('leg-ov').textContent = `Overhead ${r.overheadGiB.toFixed(2)} GiB`;
+
+      const v = $('o-verdict');
+      if (r.status === 'fits') {
+        v.className = 'tool-callout';
+        v.textContent = `Fits cleanly on ${gpuCount}× ${gpu.label} with ${r.headroomGiB.toFixed(2)} GiB spare for prefill buffers or longer context.`;
+      } else if (r.status === 'tight') {
+        v.className = 'tool-callout tool-callout--warn';
+        v.textContent = `Tight fit on ${gpuCount}× ${gpu.label} (${r.headroomGiB.toFixed(2)} GiB spare). Long-prompt prefill or a desktop compositor may trigger OOM — drop KV cache to Q8_0 or shorten context.`;
+      } else {
+        v.className = 'tool-callout tool-callout--bad';
+        v.textContent = `Exceeds ${gpuCount}× ${gpu.label} by ${Math.abs(r.headroomGiB).toFixed(2)} GiB. Roughly ${r.layersOnGpu} of ${r.layers} layers stay on GPU (partial offload), or use ${r.gpusNeeded}× ${gpu.label} / a smaller quant.`;
+      }
+
+      const tbody = $('o-gpu-rows');
+      tbody.replaceChildren();
+      for (const g of LLM_GPUS) {
+        const gr = calcLlmVram({ ...base, gpuVramGiB: g.vramGiB, gpuBwGBs: g.bwGBs, gpuCount: 1 });
+        const tr = document.createElement('tr');
+        if (g.id === gpu.id) tr.className = 'is-selected';
+
+        const tdName = document.createElement('td');
+        tdName.textContent = g.label;
+        const tdVram = document.createElement('td');
+        tdVram.className = 'num';
+        tdVram.textContent = `${g.vramGiB} GB`;
+        const tdHead = document.createElement('td');
+        tdHead.className = 'num';
+        tdHead.textContent = `${gr.headroomGiB >= 0 ? '+' : ''}${gr.headroomGiB.toFixed(1)}`;
+        const tdNeed = document.createElement('td');
+        tdNeed.className = 'num';
+        tdNeed.textContent = `${gr.gpusNeeded}×`;
+        const tdTok = document.createElement('td');
+        tdTok.className = 'num';
+        tdTok.textContent = gr.fits ? `${Math.round(gr.typicalLowTok)}–${Math.round(gr.typicalHighTok)}` : '—';
+        const tdSt = document.createElement('td');
+        const pill = document.createElement('span');
+        pill.className = `tool-pill ${gr.status === 'fits' ? 'tool-pill--good' : gr.status === 'tight' ? 'tool-pill--warn' : 'tool-pill--bad'}`;
+        pill.textContent = gr.status === 'fits' ? 'Fits' : gr.status === 'tight' ? 'Tight' : `${gr.layersOnGpu}/${gr.layers}L`;
+        tdSt.append(pill);
+
+        tr.append(tdName, tdVram, tdHead, tdNeed, tdTok, tdSt);
+        tbody.append(tr);
+      }
+    }
+
+    sel('l-model').addEventListener('change', () => {
+      if (sel('l-model').value === 'custom') ($('l-arch-details') as HTMLDetailsElement).open = true;
+      else applyModel(sel('l-model').value);
+    });
+    ['l-params', 'l-active', 'l-layers', 'l-kvh', 'l-hdim'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        sel('l-model').value = 'custom';
+        render();
+      });
+    });
+
+    sel('l-quant').addEventListener('change', () => {
+      if (sel('l-quant').value !== 'custom') applyQuant(sel('l-quant').value);
+    });
+    inp('l-bpw').addEventListener('input', () => {
+      sel('l-quant').value = 'custom';
+      render();
+    });
+
+    ['l-kv', 'l-ctx', 'l-batch', 'l-ov', 'l-gpu', 'l-gcount'].forEach((id) => {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    });
+
+    $('l-copy').addEventListener('click', async () => {
+      const q = new URLSearchParams({
+        m: sel('l-model').value,
+        p: inp('l-params').value,
+        ap: inp('l-active').value,
+        l: inp('l-layers').value,
+        kv: inp('l-kvh').value,
+        hd: inp('l-hdim').value,
+        q: sel('l-quant').value,
+        bpw: inp('l-bpw').value,
+        kvb: sel('l-kv').value,
+        ctx: sel('l-ctx').value,
+        bs: inp('l-batch').value,
+        ov: inp('l-ov').value,
+        gpu: sel('l-gpu').value,
+        gc: sel('l-gcount').value,
+      });
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      history.replaceState(null, '', url);
+      try {
+        await navigator.clipboard.writeText(url);
+        $('l-status').textContent = 'Share link copied.';
+      } catch {
+        $('l-status').textContent = url;
+      }
+    });
+
+    const params = new URLSearchParams(location.search);
+    const loadNum = (k: string, id: string) => {
+      const v = params.get(k);
+      if (v !== null && Number.isFinite(Number(v))) inp(id).value = v;
+    };
+    const mParam = params.get('m');
+    if (mParam && mParam in LLM_MODELS) applyModel(mParam);
+    else if (mParam === 'custom') {
+      sel('l-model').value = 'custom';
+      ($('l-arch-details') as HTMLDetailsElement).open = true;
+    }
+    const qParam = params.get('q');
+    if (qParam && qParam in LLM_QUANTS) applyQuant(qParam);
+    else if (qParam === 'custom') sel('l-quant').value = 'custom';
+    loadNum('p', 'l-params');
+    loadNum('ap', 'l-active');
+    loadNum('l', 'l-layers');
+    loadNum('kv', 'l-kvh');
+    loadNum('hd', 'l-hdim');
+    loadNum('bpw', 'l-bpw');
+    if (params.get('kvb')) sel('l-kv').value = params.get('kvb')!;
+    if (params.get('ctx')) sel('l-ctx').value = params.get('ctx')!;
+    loadNum('bs', 'l-batch');
+    loadNum('ov', 'l-ov');
+    if (params.get('gpu')) sel('l-gpu').value = params.get('gpu')!;
+    if (params.get('gc')) sel('l-gcount').value = params.get('gc')!;
+    render();
+  </script>
+</BaseLayout>

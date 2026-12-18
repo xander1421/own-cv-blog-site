@@ -30,7 +30,10 @@
 
 ## Free Interactive Tools & Calculators
 
-- [All Tools](https://www.alexpruteanu.cloud/tools/): Zero-login, client-side utilities for AWS FinOps, networking, and mechanical keyboards.
+- [All Tools](https://www.alexpruteanu.cloud/tools/): Zero-login, client-side utilities for AWS FinOps/EKS, local LLMs, technical SEO, networking, and mechanical keyboards.
+- [EKS Max Pods & ENI Calculator](https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/): AWS VPC CNI standard ENI vs `/28` prefix delegation calculator with `kube-reserved` CPU/RAM, bottleneck detection, subnet CIDR IP exhaustion check, and ready-to-copy `kubectl` snippet.
+- [LLM VRAM & KV Cache Calculator](https://www.alexpruteanu.cloud/tools/llm-vram-calculator/): Computes GGUF/FP16/FP8 weights, exact GQA KV cache (2K–128K context, FP16/FP8/Q4), runtime overhead, partial layer offload, theoretical bandwidth-bound decode ceilings, and fit across 9 GPUs.
+- [AI robots.txt & llms.txt Generator](https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/): Builds RFC 9309 `robots.txt` separating classic search, AI search, and AI training crawlers (`GPTBot`, `ClaudeBot`, `OAI-SearchBot`, etc.), plus an offline `llms.txt` and `robots.txt` validator.
 - [Keyboard NKRO, Polling & Chatter Tester](https://www.alexpruteanu.cloud/tools/keyboard-tester/): Physical `KeyboardEvent.code` TKL tester with peak rollover, live polling-rate estimate, and adjustable switch chatter detection.
 - [AWS NAT Gateway Cost Calculator](https://www.alexpruteanu.cloud/tools/nat-gateway-calculator/): Compares NAT Gateway spend vs free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints (with exact break-even GB/AZ), and `fck-nat` instances.
 - [WebSocket & QUIC Server RAM Calculator](https://www.alexpruteanu.cloud/tools/websocket-quic-ram-calculator/): Estimates userspace RSS, Linux kernel TCP slab, `nf_conntrack`, bandwidth, and 1-KiB regional histogram fanout from measured 100k-player benchmarks.
