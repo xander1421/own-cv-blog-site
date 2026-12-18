@@ -6,6 +6,13 @@ updated: "2026-12-18"
 description: "How to architect secure, scalable, cost-efficient AWS infrastructure: multi-account Landing Zones, Transit Gateway, VPC endpoint math, and IAM Identity Center."
 tags: ["AWS", "Cloud Architecture", "DevOps", "Security", "Infrastructure"]
 image: "./aws-production-grade-infrastructure-2025.webp"
+faqs:
+  - q: "When should an AWS workload move from one account to multiple accounts?"
+    a: "Before handling real production traffic or customer data. AWS Organizations and Control Tower are free to create (you pay only for underlying resources like Config/CloudTrail), and separating Security, Log Archive, Shared Services, Dev, and Prod gives you hard blast-radius and billing isolation."
+  - q: "When does an AWS Interface VPC Endpoint actually save money over NAT Gateway?"
+    a: "At default us-east-1 rates ($7.30/mo per AZ plus $0.01/GB vs NAT's $0.045/GB), each Interface Endpoint must carry more than 209 GB/mo per AZ (626 GB/mo across 3 AZs) to beat NAT Gateway. S3 and DynamoDB Gateway Endpoints are always free ($0/hr, $0/GB)."
+  - q: "Should I use Transit Gateway, VPC Peering, or VPC Lattice?"
+    a: "Use VPC Peering for 2–3 VPCs (no hourly fee), Transit Gateway for O(n) L3 hub-and-spoke routing across many VPCs and on-prem VPN/Direct Connect, and AWS VPC Lattice when you only need authenticated L7 service-to-service HTTP/gRPC connectivity without full CIDR routing."
 ---
 
 After years of building cloud infrastructure in production, I've learned that production-grade AWS isn't about using every service—it's about using the right services correctly. Here's how to build AWS infrastructure that scales, stays secure, and doesn't bankrupt your company. *(Updated December 2026: migrated snippets to AWS SDK for Go v2 and Amazon Linux 2023, corrected Interface VPC Endpoint break-even math, and fixed Control Tower, GuardDuty, and Terraform security group examples.)*
@@ -258,6 +265,8 @@ Transit Gateway is **O(n)** complexity:
 - Centralized routing
 - Transitive routing (VPC A → VPC B → VPC C)
 - On-premises connectivity (single VPN/Direct Connect)
+
+*(Note: for just 2–3 VPCs, VPC peering is still cheaper because it has no hourly attachment fee; for service-to-service L7 HTTP/gRPC across accounts without overlapping-CIDR headaches, **AWS VPC Lattice** is often cleaner than exposing full L3 routing.)*
 
 ### Hub-and-Spoke Architecture
 
@@ -578,9 +587,17 @@ resource "aws_instance" "app" {
   instance_type        = "t3.medium"
   iam_instance_profile = aws_iam_instance_profile.app_server.name
 
+  # Enforce IMDSv2 to block SSRF credential theft
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
   # Application automatically gets S3 access via IMDSv2, no keys needed
 }
 ```
+*(On Amazon EKS, prefer **EKS Pod Identity** over legacy IRSA — same short-lived per-ServiceAccount IAM credentials without maintaining per-cluster OIDC providers or `aws-auth` mappings.)*
 
 **In your application (AWS SDK for Go v2 — v1 reached EOL July 2025):**
 ```go

@@ -6,6 +6,13 @@ updated: "2026-12-18"
 description: "Production Kubernetes best practices: right-sizing, QoS, Pod Security Standards, Karpenter v1, GitOps, ServiceMonitor, distroless images, and Velero backups."
 tags: ["Kubernetes", "DevOps", "Best Practices", "Cloud Native"]
 image: "./kubernetes-best-practices.webp"
+faqs:
+  - q: "Should I set CPU limits on Kubernetes containers?"
+    a: "For most stateless services, set realistic CPU requests and omit limits.cpu (never write 'unlimited', which is invalid YAML) to avoid unnecessary CFS throttling during bursts. Set both CPU and memory requests equal to limits only when you need Guaranteed QoS."
+  - q: "What is the best way to drain pods in distroless containers?"
+    a: "Use Kubernetes' native lifecycle.preStop.sleep.seconds (e.g. 10s) instead of exec ['/bin/sh', '-c', 'sleep 10'], which fails when a distroless or scratch image has no shell, and ensure terminationGracePeriodSeconds exceeds preStop.sleep plus your app's shutdown timeout."
+  - q: "Can Kubernetes resize pod CPU and memory without restarting pods?"
+    a: "Yes. In-Place Pod Resize graduated to GA in Kubernetes 1.35: configure container resizePolicy (NotRequired vs RestartContainer) and patch via kubectl patch pod <name> --subresource resize to adjust cgroup limits live."
 ---
 
 After years of managing Kubernetes clusters across AWS and GCP, I've learned what separates hobbyist clusters from production-grade infrastructure. Here are the practices that actually matter in production. *(Updated December 2026: upgraded the Karpenter manifest to `karpenter.sh/v1`, corrected `limits.cpu`/QoS and `ServiceMonitor` API group, updated base images to Go 1.27 and distroless Debian 12 nonroot, and added Go HTTP context and Gateway API notes.)*
@@ -80,6 +87,12 @@ spec:
 ```
 
 VPA will observe usage and adjust requests automatically, significantly reducing overprovisioning.
+
+**In-Place Pod Resize (GA in Kubernetes 1.35):** You no longer have to restart running pods just to change CPU or memory requests/limits. Set `resizePolicy` (`NotRequired` vs `RestartContainer`) on containers and patch the `resize` subresource (`kubectl patch pod <name> --subresource resize ...`) — or pair with VPA's `InPlaceOrRecreate` mode.
+
+### Graceful Shutdown (Don't Drop Requests on Deploys)
+
+Pair probes with a `PodDisruptionBudget` and Kubernetes' native `lifecycle.preStop.sleep.seconds: 10` (which works even in distroless/scratch images without `/bin/sh`) so Service EndpointSlices stop routing traffic before your process gets `SIGTERM`. See [Mastering Rolling Updates](/blog/mastering-rolling-updates-zero-downtime-deployments/) for the full Deployment and Go `signal.NotifyContext` template.
 
 ## 2. Health Probes: The Difference Between Downtime and Resilience
 
@@ -256,7 +269,7 @@ spec:
 
 This policy says: **API pods can only receive traffic from frontend, and only send traffic to database (+ DNS)**.
 
-**Pro tip:** Use [Cilium](https://cilium.io/) instead of kube-proxy for L7-aware network policies and eBPF-based performance.
+**Pro tip:** Use [Cilium](https://cilium.io/) instead of kube-proxy for L7-aware network policies and eBPF-based performance. For cloud API auth from pods (no static AWS/GCP keys), use **EKS Pod Identity** (simpler successor to IRSA) or GKE Workload Identity Federation.
 
 ## 4. Autoscaling: Horizontal, Vertical, and Event-Driven
 

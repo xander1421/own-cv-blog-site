@@ -6,6 +6,13 @@ updated: "2026-12-18"
 description: "Production Terraform & OpenTofu best practices: native S3 state locking (use_lockfile), directory separation, OIDC CI/CD pipelines, testing, and security."
 tags: ["Terraform", "IaC", "DevOps", "CI/CD", "AWS"]
 image: "./terraform-best-practices-2025.webp"
+faqs:
+  - q: "Should I use Terraform workspaces or separate directories for staging and production?"
+    a: "Use separate directories (with separate S3 state backends and IAM roles) for staging and production. Workspaces share one backend and make it easy to apply wrong variables to the wrong environment."
+  - q: "Do I still need a DynamoDB table for Terraform S3 state locking?"
+    a: "No. Terraform 1.10+ (and OpenTofu) support native S3 state locking via use_lockfile = true using S3 conditional writes (If-None-Match), and dynamodb_table is deprecated. Make sure the CI role includes s3:DeleteObject for the .tflock file."
+  - q: "How do I stop Terraform from writing database passwords into terraform.tfstate?"
+    a: "Use ephemeral resources (Terraform 1.10+) with write-only arguments like password_wo and password_wo_version (Terraform 1.11+), or let AWS manage the secret automatically via manage_master_user_password = true on aws_db_instance."
 ---
 
 After years of managing infrastructure across AWS and GCP, I've seen what separates hobbyist Terraform from production-grade Infrastructure as Code. Here's what actually works when you're managing hundreds of resources across multiple environments. *(Updated December 2026: switched to native S3 state locking with `use_lockfile = true`, fixed the `s3api` versioning command, GitHub Actions `apply-staging` trigger, `timestamp()` snapshot diff bug, Terraform 1.14, and Amazon Linux 2023.)*
@@ -756,6 +763,24 @@ output "db_password_secret_arn" {
 }
 ```
 
+**Even better (Terraform 1.10–1.11+ — zero plaintext secret in `terraform.tfstate`):**
+
+Plain `random_password` + `password =` keeps secrets out of *Git*, **not** out of `terraform.tfstate`. On Terraform 1.11+ with a supporting AWS provider, combine an `ephemeral` block with write-only `password_wo` (or set `manage_master_user_password = true` so AWS stores and rotates it in Secrets Manager automatically):
+
+```hcl
+ephemeral "random_password" "db_password" {
+  length           = 32
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
+resource "aws_db_instance" "this" {
+  # ...
+  username            = "admin"
+  password_wo         = ephemeral.random_password.db_password.result
+  password_wo_version = 1 # Bump to 2 to rotate; never written to state or plan
+}
+```
+
 ### 2. Use `.gitignore`
 
 ```gitignore
@@ -996,6 +1021,10 @@ resource "aws_instance" "app" {
 ```
 
 This enables **separation of concerns**: Network team manages VPC, app team uses it without duplicating infrastructure. *(Caveat: `terraform_remote_state` grants read access to the entire state file, including any sensitive attributes. Across strict team boundaries, prefer publishing only needed IDs to SSM Parameter Store and reading them with `aws_ssm_parameter` or native `aws_*` data sources.)*
+
+### 5. Declarative State Refactoring (`import`, `moved`, `removed`)
+
+Avoid running imperative `terraform state mv` / `terraform state rm` by hand. Commit `import {}`, `moved {}`, and `removed { lifecycle { destroy = false } }` blocks so state changes go through PR review and `terraform plan` like everything else.
 
 ## Testing Terraform
 

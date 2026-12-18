@@ -2,14 +2,24 @@
 title: "Mastering Rolling Updates: The Art of Zero-Downtime Deployments"
 seoTitle: "Rolling Updates: Zero-Downtime Deploys"
 date: "2025-10-10"
-description: "Rolling updates explained — mechanics, implementation strategies, and best practices for zero-downtime deployments in production."
+updated: "2026-12-18"
+description: "Zero-downtime rolling updates in Kubernetes and ECS: maxSurge/maxUnavailable, native preStop sleep, readiness probes, expand-contract migrations, and rollback."
 tags: ["DevOps", "Kubernetes", "Deployment Strategies", "High Availability", "SRE"]
 image: "./mastering-rolling-updates-zero-downtime-deployments.webp"
+faqs:
+  - q: "What is the safest maxSurge and maxUnavailable setting for zero downtime?"
+    a: "Set maxUnavailable: 0 and maxSurge: 1 (or 25%) so Kubernetes starts and readiness-checks replacement pods before terminating any old pod, never dropping below desired capacity."
+  - q: "Why do I still need a preStop sleep if my app handles SIGTERM?"
+    a: "Kubernetes sends SIGTERM to the container and removes the pod from Service EndpointSlices concurrently. A 5–15 second native preStop sleep (lifecycle.preStop.sleep.seconds) lets kube-proxy and ingress controllers stop routing new traffic before your server stops accepting requests."
+  - q: "Should a Kubernetes liveness probe check my database or Redis?"
+    a: "No. Keep liveness probes process-local (return 200 if the server isn't deadlocked). Checking external dependencies in a liveness probe causes Kubernetes to restart every healthy pod during a transient database or cache blip."
+  - q: "Does a PodDisruptionBudget stop a Deployment rolling update?"
+    a: "No. PDBs only govern voluntary evictions such as node drains, upgrades, and Karpenter consolidation. Rolling update concurrency is controlled strictly by maxUnavailable and maxSurge."
 ---
 
 It's 2 AM. Your team just pushed a critical security patch to production. Users are still actively shopping, chatting, streaming—completely unaware that you're replacing the very servers handling their requests. No downtime. No service interruption. Just a seamless transition from old to new.
 
-This is the promise of rolling updates, and when done right, it's one of the most elegant deployment strategies available to modern DevOps teams.
+This is the promise of rolling updates, and when done right, it's one of the most elegant deployment strategies available to modern DevOps teams. *(Updated December 2026: added missing Deployment `selector`, `startupProbe`, native `preStop.sleep` for distroless containers, corrected the expand-contract migration order, Go `PingContext` / `signal.NotifyContext`, and `kubectl rollout undo`.)*
 
 ## What Are Rolling Updates?
 
@@ -41,14 +51,14 @@ By updating incrementally, you create natural checkpoints. If instance 1 of 10 f
 
 ## How Rolling Updates Work: The Mechanics
 
-At its core, a rolling update follows this pattern:
+At its core, a zero-downtime surge rolling update follows this pattern:
 
-1. **Remove an instance from the load balancer** (or service mesh)
-2. **Stop the old version** on that instance
-3. **Start the new version** on that instance
-4. **Run health checks** to verify the new version is working
-5. **Add the instance back** to the load balancer
-6. **Repeat** for the next instance
+1. **Start the new version** on a surge instance/pod
+2. **Run startup and readiness checks** to verify the new version can serve traffic
+3. **Add the new instance** to the load balancer / EndpointSlice
+4. **Remove an old instance** from routing (and wait for the deregistration delay + active requests to drain)
+5. **Send `SIGTERM` and stop** the old version gracefully
+6. **Repeat** for the next batch
 
 ### The Critical Details
 
@@ -93,35 +103,56 @@ metadata:
   name: web-app
 spec:
   replicas: 4
+  minReadySeconds: 10
+  progressDeadlineSeconds: 600
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: web-app
   template:
+    metadata:
+      labels:
+        app: web-app
     spec:
+      terminationGracePeriodSeconds: 60
       containers:
       - name: app
         image: myapp:v2
+        startupProbe:
+          httpGet:
+            path: /health/live
+            port: 8080
+          periodSeconds: 5
+          failureThreshold: 30 # Up to 150s for cold starts before liveness takes over
         readinessProbe:
           httpGet:
             path: /health/ready
             port: 8080
-          initialDelaySeconds: 5
           periodSeconds: 5
+          timeoutSeconds: 2
         livenessProbe:
           httpGet:
             path: /health/live
             port: 8080
-          initialDelaySeconds: 15
           periodSeconds: 10
+          timeoutSeconds: 2
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 10 # Native K8s sleep — works even in distroless/scratch images
 ```
 
 **Why this configuration?**
 
 - `maxSurge: 1, maxUnavailable: 0`: Never reduces capacity below desired state. Always maintains 4 instances, temporarily scaling to 5 during update.
-- `readinessProbe`: Waits 5 seconds after startup, then checks every 5 seconds. Instance only receives traffic when this passes.
-- `livenessProbe`: Gives app 15 seconds to start, then checks every 10 seconds. If it fails, kubelet restarts the container.
+- `startupProbe`: Protects slow-starting apps without inflating `livenessProbe.initialDelaySeconds`.
+- `readinessProbe`: Checks every 5 seconds. The pod only joins EndpointSlices once this passes.
+- `livenessProbe`: Checks process health every 10 seconds. If it fails repeatedly, kubelet restarts the container.
+- `preStop.sleep`: Absorbs the EndpointSlice / load-balancer propagation race before `SIGTERM` arrives, without needing `/bin/sh` or `sleep` inside a [distroless container](/blog/your-app-got-hacked-now-what/).
 
 ### AWS ECS Rolling Deployments
 
@@ -168,34 +199,36 @@ Your health checks should verify:
 - Critical dependencies are reachable (database, cache, etc.)
 - Application can serve requests (not just that the port is open)
 
-**Example robust health check in Go:**
+**Example readiness vs liveness handlers in Go:**
 
 ```go
-func healthCheck(w http.ResponseWriter, r *http.Request) {
-    // Check database connectivity
-    if err := db.Ping(); err != nil {
+// /health/live — process-local ONLY (never fail liveness because of a DB/cache blip)
+func livenessHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(http.StatusOK)
+    _, _ = w.Write([]byte(`{"status":"alive"}`))
+}
+
+// /health/ready — short bounded check against strictly required dependencies
+func readinessHandler(w http.ResponseWriter, r *http.Request) {
+    ctx, cancel := context.WithTimeout(r.Context(), 1500*time.Millisecond)
+    defer cancel()
+    w.Header().Set("Content-Type", "application/json")
+
+    if err := db.PingContext(ctx); err != nil {
         w.WriteHeader(http.StatusServiceUnavailable)
-        json.NewEncoder(w).Encode(map[string]string{
-            "status": "unhealthy",
-            "reason": "database unreachable",
-        })
+        _ = json.NewEncoder(w).Encode(map[string]string{"status": "unready", "reason": "database unreachable"})
         return
     }
-
-    // Check Redis connectivity
-    if err := redisClient.Ping().Err(); err != nil {
+    // Only fail readiness on Redis if the app cannot degrade gracefully without it.
+    if err := redisClient.Ping(ctx).Err(); err != nil {
         w.WriteHeader(http.StatusServiceUnavailable)
-        json.NewEncoder(w).Encode(map[string]string{
-            "status": "unhealthy",
-            "reason": "cache unreachable",
-        })
+        _ = json.NewEncoder(w).Encode(map[string]string{"status": "unready", "reason": "cache unreachable"})
         return
     }
 
     w.WriteHeader(http.StatusOK)
-    json.NewEncoder(w).Encode(map[string]string{
-        "status": "healthy",
-    })
+    _, _ = w.Write([]byte(`{"status":"ready"}`))
 }
 ```
 
@@ -234,7 +267,7 @@ spec:
       app: web-app
 ```
 
-This ensures at least 3 pods are always available, even during voluntary disruptions like node drains.
+This ensures at least 3 pods stay available during **voluntary** evictions (node drains, cluster upgrades, Karpenter consolidation). *(Note: a PDB does not govern `Deployment` rolling updates — `maxUnavailable` does.)*
 
 ### 4. Implement Graceful Shutdown
 
@@ -242,29 +275,31 @@ Your application should handle termination signals properly:
 
 ```go
 func main() {
-    server := &http.Server{Addr: ":8080"}
+    ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+    defer stop()
+
+    server := &http.Server{
+        Addr:              ":8080",
+        ReadHeaderTimeout: 10 * time.Second,
+    }
 
     go func() {
-        if err := server.ListenAndServe(); err != http.ErrServerClosed {
+        if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
             log.Fatal(err)
         }
     }()
 
-    // Wait for interrupt signal
-    quit := make(chan os.Signal, 1)
-    signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-    <-quit
+    <-ctx.Done()
+    log.Println("SIGTERM received; draining in-flight requests...")
 
-    log.Println("Shutting down server...")
-
-    // Give existing requests 30 seconds to complete
-    ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+    // Keep shutdown timeout <= terminationGracePeriodSeconds - preStop.sleep
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
     defer cancel()
 
-    if err := server.Shutdown(ctx); err != nil {
-        log.Fatal("Server forced to shutdown:", err)
+    if err := server.Shutdown(shutdownCtx); err != nil {
+        log.Printf("forced shutdown: %v", err)
     }
-
+    _ = db.Close()
     log.Println("Server exited gracefully")
 }
 ```
@@ -289,14 +324,13 @@ Set up alerts that automatically pause or rollback deployments if these metrics 
 
 **Problem**: New code expects new schema, but rolling update means old and new code run simultaneously.
 
-**Solution**: Use backward-compatible migrations:
+**Solution**: Use the **expand-contract** pattern in strict order:
 
-1. Deploy code that works with both old and new schema
-2. Run migration to add new columns/tables (don't remove old ones yet)
-3. Deploy code that uses only new schema
-4. Run migration to remove old columns/tables
-
-This "expand-contract" pattern ensures compatibility during rollout.
+1. **Expand (DB first):** run a backward-compatible migration adding new nullable columns/tables (don't drop or rename old ones yet).
+2. **Deploy dual-write/dual-read code:** reads from new or old, writes to both.
+3. **Backfill** historical rows in small batches so you don't lock tables.
+4. **Deploy new-only code** (reads and writes only the new column/table).
+5. **Contract (DB last):** drop the old column/table once the previous release is past your rollback window.
 
 ### Pitfall 2: Incorrect Health Checks
 
@@ -328,16 +362,16 @@ This "expand-contract" pattern ensures compatibility during rollout.
 
 ```yaml
 spec:
-  terminationGracePeriodSeconds: 60
+  terminationGracePeriodSeconds: 60 # Must exceed preStop.sleep + app drain timeout
   containers:
   - name: app
     lifecycle:
       preStop:
-        exec:
-          command: ["/bin/sh", "-c", "sleep 10"]
+        sleep:
+          seconds: 10 # Prefer over exec ["/bin/sh","-c","sleep 10"] — works in distroless
 ```
 
-The sleep gives load balancer time to deregister the pod before shutdown starts.
+Because Kubernetes sends `SIGTERM` and updates Service EndpointSlices **concurrently**, the `preStop` sleep keeps the app accepting straggler requests while kube-proxy, Cilium, and ingress controllers drop the pod IP from rotation.
 
 ### Pitfall 5: Too Aggressive Rollout
 
@@ -359,7 +393,7 @@ Rolling updates aren't always the right choice:
 
 ### Use Canary Instead When:
 - **High-risk changes**: Want to test with small percentage of users first
-- **Need gradual exposure**: Progressive rollout based on metrics
+- **Need gradual exposure**: Progressive rollout based on metrics (use **Argo Rollouts** or **Flagger** on Kubernetes — native `Deployment` has no metric-gated auto-rollback)
 - **A/B testing features**: Want controlled comparison between versions
 
 ### Use Recreate Strategy When:
@@ -373,26 +407,29 @@ Successful rolling updates require robust monitoring:
 
 ### Pre-Deployment Checks
 ```bash
-# Verify image exists
-docker pull myapp:v2
+# Verify image tag/digest exists without downloading the full image
+docker manifest inspect myapp:v2
 
 # Check resource quotas
 kubectl describe quota
 
-# Verify configuration
+# Verify manifest diff
 kubectl diff -f deployment.yaml
 ```
 
-### During Deployment
+### During Deployment (and Instant Rollback)
 ```bash
-# Watch rollout status
+# Watch rollout status (exits non-zero if progressDeadlineSeconds fires)
 kubectl rollout status deployment/web-app
 
 # Monitor pod events
-kubectl get events --watch
+kubectl get events --sort-by=.lastTimestamp --watch
 
-# Check logs of new pods
-kubectl logs -f deployment/web-app
+# Tail logs across ALL matching pods (not just one)
+kubectl logs -l app=web-app -f --prefix
+
+# Roll back immediately to the previous ReplicaSet if error rates spike
+kubectl rollout undo deployment/web-app
 ```
 
 ### Post-Deployment Validation

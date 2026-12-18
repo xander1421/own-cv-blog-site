@@ -1,17 +1,25 @@
 ---
-title: "So You Want to Learn DevOps: A Practical Roadmap from Zero to Hired"
-seoTitle: "Learn DevOps: Roadmap from Zero to Hired"
+title: "So You Want to Learn DevOps: A Practical Roadmap from Zero to Hired (2026)"
+seoTitle: "Learn DevOps: Roadmap (2026 Guide)"
 date: "2025-10-30"
-description: "A no-nonsense guide to learning DevOps fundamentals: Linux, AWS, Docker, Python, and everything you need to land your first permanent DevOps role"
+updated: "2026-12-18"
+description: "A 12-month DevOps roadmap: Linux, Python, AWS Free Plan ($200 credits), Docker, Terraform (use_lockfile), OIDC CI/CD, Kubernetes, and OpenTelemetry."
 tags: ["DevOps", "Career", "Learning", "Linux", "AWS", "Docker", "Python"]
 image: "./so-you-want-to-learn-devops.webp"
+faqs:
+  - q: "How long does it take to learn DevOps from scratch?"
+    a: "Plan for 6–12 months of focused, hands-on practice building real projects (Linux, Python, one cloud, Docker, Terraform, CI/CD, and observability). Most 'junior' DevOps roles expect adjacent experience, so many engineers land in cloud/systems/support or backend first."
+  - q: "Is the AWS Free Tier still 12 months free?"
+    a: "AWS replaced the legacy 12-month per-service allowance with a credit-based Free Account Plan: up to $200 in credits ($100 at sign-up plus up to $100 for onboarding tasks) valid for up to 6 months with no surprise overage charges, plus 30+ Always Free services with monthly limits."
+  - q: "Do I need Kubernetes to get my first DevOps job?"
+    a: "Not always — plenty of teams run Docker, AWS ECS/Fargate, or managed PaaS — but learning core Kubernetes concepts (Pods, Deployments, Services, probes, Ingress/Gateway API) on kind or k3d significantly widens your job pool."
 ---
 
 A friend recently asked me to help guide someone into DevOps. They're doing junior freelance work but want a permanent DevOps position. The problem? They need to learn the fundamentals.
 
 I can't personally mentor everyone who wants to break into DevOps. But I can write down the exact learning path I'd recommend - the skills that actually matter, the courses worth taking, and the hands-on practice that'll get you hired.
 
-This isn't theory. This is the stack you need to know to be useful on day one.
+This isn't theory. This is the stack you need to know to be useful on day one. *(Updated December 2026: updated for AWS's credit-based Free Plan, Ubuntu 24.04, Python 3.13 / `uv`, Compose v2 + Postgres 17, Terraform native S3 locking, OIDC GitHub Actions, OpenTelemetry, SSM Session Manager, and Trivy.)*
 
 ## The Hard Truth About Learning DevOps
 
@@ -90,7 +98,7 @@ Everything I recommend will work on WSL2. You don't need to dual-boot Linux or b
 1. **Set up WSL2 on Windows 11:**
 ```bash
 # Open PowerShell as Administrator
-wsl --install -d Ubuntu-22.04
+wsl --install -d Ubuntu-24.04
 ```
 
 2. **Daily Linux challenges:**
@@ -232,7 +240,7 @@ wsl --install -d Ubuntu-22.04
 ### Recommended Learning Path
 
 **Free Resources:**
-1. **AWS Free Tier** - You get 12 months free (sign up immediately)
+1. **AWS Free Tier (Free Account Plan)** - New accounts get up to **$200 in AWS credits** (`$100` on sign-up + up to `$100` completing onboarding tasks) for up to **6 months** with zero surprise overage charges (plus 30+ Always Free services like Lambda and DynamoDB monthly tiers)
 2. **AWS Skill Builder** - Official AWS training (free tier available)
 3. **AWS Documentation** - Surprisingly well-written
 
@@ -287,10 +295,9 @@ wsl --install -d Ubuntu-22.04
 ```
 
 **Cost Management:**
-- Use AWS Free Tier wisely
-- Set up billing alerts immediately
+- Pick the **Free Account Plan** while learning so you can't get hit with surprise bills, and still set up an AWS Budget alert
 - Destroy resources when done practicing
-- Use `t2.micro` or `t3.micro` instances
+- Use `t3.micro` / `t4g.micro` (or `t3.small`) instances
 
 **You're ready for Phase 4 when:**
 - You can launch and configure EC2 instances without tutorials
@@ -338,7 +345,7 @@ wsl --install -d Ubuntu-22.04
 
 **Project 1: Containerize a Python App**
 ```dockerfile
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -346,34 +353,42 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN useradd --create-home appuser
+USER appuser
 
 EXPOSE 8000
 
 CMD ["python", "app.py"]
 ```
+*(Tip: `uv` is now the fastest drop-in replacement for `pip` + `venv` in modern Python projects and CI.)*
 
 **Project 2: Multi-Container App with Docker Compose**
 ```yaml
-# Web app + PostgreSQL + Redis
-version: '3.8'
-
+# Web app + PostgreSQL + Redis (Compose v2 — no obsolete `version:` field)
 services:
   web:
     build: .
     ports:
       - "8000:8000"
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     environment:
-      DATABASE_URL: postgresql://postgres:password@db:5432/myapp
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-devonly}@db:5432/myapp
 
   db:
-    image: postgres:15
+    image: postgres:17-alpine
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine
@@ -408,7 +423,7 @@ volumes:
 - Resources, data sources, variables
 - Modules
 - State management
-- Remote backends (S3 + DynamoDB)
+- Remote backends (native S3 locking via `use_lockfile = true`, replacing the deprecated DynamoDB lock table)
 - Workspaces vs separate directories (use directories)
 
 **Recommended Courses:**
@@ -442,7 +457,7 @@ resource "aws_instance" "web" {
 5. Auto Scaling Group
 6. Full production environment
 
-**Pro Tip:** Read my article "Terraform Best Practices for Production in 2025" for production patterns.
+**Pro Tip:** Read [Terraform Best Practices for Production in 2026](/blog/terraform-best-practices-2025/) and [Production-Grade AWS Infrastructure (2026)](/blog/aws-production-grade-infrastructure-2025/) for full production patterns (including OpenTofu).
 
 ## Phase 6: CI/CD Pipelines (Month 7-8)
 
@@ -471,27 +486,32 @@ on:
   push:
     branches: [main]
 
+permissions:
+  id-token: write # Required for keyless AWS OIDC (no static access keys!)
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Login to Amazon ECR
-        run: aws ecr get-login-password | docker login --username AWS --password-stdin $ECR_REGISTRY
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push Docker image
+      - name: Build and push Docker image (tagged by git SHA, never :latest)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          docker build -t myapp .
-          docker tag myapp:latest $ECR_REGISTRY/myapp:latest
-          docker push $ECR_REGISTRY/myapp:latest
+          docker build -t $REGISTRY/myapp:${{ github.sha }} .
+          docker push $REGISTRY/myapp:${{ github.sha }}
 
       - name: Deploy to ECS
         run: aws ecs update-service --cluster production --service myapp --force-new-deployment
@@ -518,7 +538,7 @@ jobs:
 - Pods, Deployments, Services
 - ConfigMaps and Secrets
 - Namespaces
-- Ingress controllers
+- Ingress controllers and **Gateway API**
 - Persistent volumes
 
 **Managed Kubernetes:**
@@ -538,7 +558,7 @@ jobs:
 
 ### Hands-On Practice
 
-**Start with Minikube:**
+**Start with `kind` / `k3d` (fast on WSL2) or Minikube:**
 ```bash
 # Install Minikube on WSL2
 curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
@@ -558,8 +578,8 @@ kubectl get services
 1. Create EKS cluster with Terraform
 2. Deploy multi-tier application
 3. Set up monitoring with Prometheus
-4. Implement auto-scaling
-5. Blue-green deployments
+4. Implement auto-scaling (HPA + Karpenter)
+5. Zero-downtime rolling updates (see [Kubernetes Production Best Practices](/blog/kubernetes-best-practices/) and the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/))
 
 ## Phase 8: Monitoring & Observability (Month 10-11)
 
@@ -568,7 +588,7 @@ kubectl get services
 ### What You Need to Learn
 
 **Logging:**
-- Centralized logging (ELK stack, CloudWatch Logs)
+- Centralized logging (Grafana Loki, ELK/OpenSearch, CloudWatch Logs)
 - Log aggregation
 - Search and analysis
 
@@ -577,9 +597,9 @@ kubectl get services
 - Grafana dashboards
 - CloudWatch metrics
 
-**Tracing:**
-- Understanding distributed tracing
-- AWS X-Ray
+**Tracing & Instrumentation:**
+- **OpenTelemetry** (the vendor-neutral standard for traces, metrics, and logs)
+- Grafana Tempo / Jaeger / AWS CloudWatch & X-Ray
 
 **Alerting:**
 - Alert rules
@@ -610,7 +630,7 @@ kubectl get services
 - Security groups and NACLs
 - Encryption at rest and in transit
 - Secrets management (AWS Secrets Manager, Vault)
-- VPN and bastion hosts
+- Zero-trust access: **AWS SSM Session Manager** or Tailscale (instead of public SSH bastion hosts)
 
 **Application Security:**
 - Container scanning (Trivy, Snyk)
@@ -621,7 +641,7 @@ kubectl get services
 **Compliance:**
 - Audit logging
 - Compliance as code
-- Infrastructure scanning (Checkov, tfsec)
+- Infrastructure scanning (**Trivy** `trivy config` — which absorbed `tfsec` — and Checkov)
 
 ## The Complete Learning Timeline
 
@@ -709,7 +729,7 @@ Don't just learn. Build things and show them off.
 Don't watch 10 Docker courses. Watch one, then build something.
 
 **2. Not Using the Free Tier**
-AWS Free Tier gives you 12 months of resources. Use it immediately.
+AWS's Free Account Plan gives up to $200 in credits (6 months) with no surprise bills, plus Always Free tiers. Use it immediately.
 
 **3. Only Learning, Never Building**
 Employers want to see what you've built, not what courses you've completed.
@@ -733,7 +753,7 @@ Better to know 5 tools deeply than 20 tools superficially.
 - WSL2 on Windows 11
 - Linux learning resources
 - Python learning resources
-- AWS Free Tier (12 months)
+- AWS Free Account Plan (up to $200 credits / 6 months + Always Free tiers)
 - GitHub (public repositories)
 - Docker Desktop
 - Terraform
@@ -767,7 +787,7 @@ You won't be architecting infrastructure day one. You'll be:
 - Writing documentation
 - Learning from senior engineers
 
-**Salary expectations (US, 2025):**
+**Approximate US salary ranges (varies widely by city and company):**
 - Junior/Entry: $70k-90k
 - Mid-level (2-4 years): $100k-130k
 - Senior (5+ years): $130k-180k+
