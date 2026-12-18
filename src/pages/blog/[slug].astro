@@ -578,6 +578,11 @@ const faqSchema = faqs && faqs.length > 0 ? {
     font-variant-numeric: tabular-nums;
   }
 
+  .post-content :global(table code:not(.shiki code)) {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
   .post-content :global(th),
   .post-content :global(td) {
     padding: 0.85rem 1.15rem;
