@@ -1,0 +1,315 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import '../../styles/tools.css';
+
+const title = 'AWS NAT Gateway Cost Calculator';
+const description =
+  'Compare AWS NAT Gateway monthly cost against free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints, and fck-nat instances with exact break-even GB.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AWS NAT Gateway Cost Calculator',
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/nat-gateway-calculator/',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const [, audit, sponsor] = ACTIVE_PARTNERS;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'NAT Gateway Calculator' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">AWS FinOps · Published us-east-1 Defaults (Editable)</p>
+      <h1>AWS NAT Gateway Cost Calculator</h1>
+      <p class="tool-lead">
+        Estimate monthly NAT Gateway spend vs free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints (ECR,
+        CloudWatch, Secrets Manager, SSM), and self-managed <code>fck-nat</code> instances. See the exact break-even GB
+        so you never add an Interface Endpoint that costs <em>more</em> than NAT.
+      </p>
+    </header>
+
+    <div class="tool-split">
+      <section class="tool-card" aria-label="Traffic and pricing inputs">
+        <h2>Workload Inputs</h2>
+        <div class="tool-presets" aria-label="Quick presets">
+          <button type="button" class="tool-btn" data-preset="startup">Startup (1 TB · 2 AZ)</button>
+          <button type="button" class="tool-btn tool-btn--active" data-preset="eks">EKS Prod (5 TB · 3 AZ)</button>
+          <button type="button" class="tool-btn" data-preset="heavy">Data Heavy (25 TB · 3 AZ)</button>
+        </div>
+
+        <div class="tool-field">
+          <label for="nat-az">Availability Zones (NAT Gateways) <span class="val" id="v-az">3 AZs</span></label>
+          <input type="range" id="nat-az" min="1" max="6" step="1" value="3" />
+        </div>
+
+        <div class="tool-field">
+          <label for="nat-gb">Total NAT processed GB / month <span class="val" id="v-gb">5,000 GB</span></label>
+          <input type="number" id="nat-gb" min="0" max="10000000" step="100" value="5000" />
+        </div>
+
+        <div class="tool-field">
+          <label for="nat-gw-pct">Traffic to S3 / DynamoDB (free Gateway EP) <span class="val" id="v-gw-pct">40%</span></label>
+          <input type="range" id="nat-gw-pct" min="0" max="100" step="1" value="40" />
+        </div>
+
+        <div class="tool-field">
+          <label for="nat-if-pct">Traffic to AWS APIs (ECR, Logs, SSM, etc.) <span class="val" id="v-if-pct">30%</span></label>
+          <input type="range" id="nat-if-pct" min="0" max="100" step="1" value="30" />
+        </div>
+
+        <div class="tool-field">
+          <label for="nat-if-n">Interface VPC Endpoint services <span class="val" id="v-if-n">4 services</span></label>
+          <input type="number" id="nat-if-n" min="0" max="40" step="1" value="4" />
+        </div>
+
+        <div class="tool-field">
+          <label for="nat-inst">NAT instance comparison (<code>fck-nat</code>)</label>
+          <select id="nat-inst">
+            <option value="0.0042">t4g.nano — $0.0042/hr (up to 5 Gbps burst)</option>
+            <option value="0.0084" selected>t4g.micro — $0.0084/hr (up to 5 Gbps burst)</option>
+            <option value="0.0168">t4g.small — $0.0168/hr (up to 5 Gbps burst)</option>
+          </select>
+        </div>
+
+        <details class="tool-details">
+          <summary>Edit regional unit rates (730 hrs/mo)</summary>
+          <div class="tool-row-2">
+            <div class="tool-field">
+              <label for="r-nat-hr">NAT $/hr</label>
+              <input type="number" id="r-nat-hr" min="0" step="0.001" value="0.045" />
+            </div>
+            <div class="tool-field">
+              <label for="r-nat-gb">NAT $/GB</label>
+              <input type="number" id="r-nat-gb" min="0" step="0.001" value="0.045" />
+            </div>
+            <div class="tool-field">
+              <label for="r-if-hr">Interface EP $/hr/AZ</label>
+              <input type="number" id="r-if-hr" min="0" step="0.001" value="0.01" />
+            </div>
+            <div class="tool-field">
+              <label for="r-if-gb">Interface EP $/GB</label>
+              <input type="number" id="r-if-gb" min="0" step="0.001" value="0.01" />
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="tool-card" aria-label="Monthly cost comparison">
+        <h2>Monthly Cost Comparison</h2>
+        <div class="tool-stats">
+          <div class="tool-stat">
+            <span class="tool-stat-label">All NAT Gateway</span>
+            <span class="tool-stat-value tool-stat-value--bad" id="o-all">—</span>
+            <span class="tool-stat-sub" id="o-all-yr">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Best managed</span>
+            <span class="tool-stat-value tool-stat-value--good" id="o-best">—</span>
+            <span class="tool-stat-sub" id="o-best-save">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">IF EP break-even</span>
+            <span class="tool-stat-value" id="o-be">—</span>
+            <span class="tool-stat-sub" id="o-be-az">—</span>
+          </div>
+        </div>
+
+        <div class="tool-bars">
+          <div>
+            <div class="tool-bar-head"><span>1. All NAT Gateway (baseline)</span><strong id="b-all">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill tool-bar-fill--coral" id="bar-all" style="width: 100%;"></div></div>
+          </div>
+          <div>
+            <div class="tool-bar-head"><span>2. NAT GW + free S3/DynamoDB Gateway EPs</span><strong id="b-gw">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill" id="bar-gw" style="width: 0%;"></div></div>
+          </div>
+          <div>
+            <div class="tool-bar-head"><span>3. NAT GW + Gateway EPs + Interface EPs</span><strong id="b-hyb">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill tool-bar-fill--sand" id="bar-hyb" style="width: 0%;"></div></div>
+          </div>
+          <div>
+            <div class="tool-bar-head"><span>4. Self-managed NAT instances (compute only)</span><strong id="b-inst">—</strong></div>
+            <div class="tool-bar-track"><div class="tool-bar-fill tool-bar-fill--plum" id="bar-inst" style="width: 0%;"></div></div>
+          </div>
+        </div>
+
+        <div class="tool-callout" id="o-verdict">Calculating…</div>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="nat-copy">Copy share link</button>
+          <a class="tool-btn" href="/blog/reduce-eks-aws-costs-2026/">Read EKS cost guide →</a>
+          <span class="tool-status" id="nat-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="tool-note">
+          <strong>Scope:</strong> Standard public internet data transfer out (e.g. <code>$0.09/GB</code>) and cross-AZ
+          transfer apply identically to egress paths and are excluded from all four rows. Interface EP hourly cost is
+          <code>AZs × services × 730 × $/hr</code>; remember ECR requires 3 endpoints (<code>ecr.api</code>,
+          <code>ecr.dkr</code>, plus free S3 Gateway EP). Self-managed NAT excludes EBS volume, EIP, and failover ops
+          time. Want a hands-on audit? See <a href="/services/cost-optimization">Cloud Cost Optimization</a> or
+          <a href="/blog/karpenter-vs-cluster-autoscaler-cost/">Karpenter vs Cluster Autoscaler</a>.
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-faq" aria-label="NAT Gateway cost FAQ">
+      <div>
+        <h3>Why do Interface Endpoints sometimes raise your bill?</h3>
+        <p>At default <code>us-east-1</code> rates, each Interface Endpoint costs <code>$7.30/mo</code> per AZ and only saves <code>$0.035/GB</code> over NAT Gateway. Below <strong>209 GB/mo per AZ</strong> (<code>626 GB/mo</code> across 3 AZs), keeping that service on NAT Gateway is cheaper.</p>
+      </div>
+      <div>
+        <h3>Should I always enable S3 &amp; DynamoDB Gateway Endpoints?</h3>
+        <p>Yes. Gateway VPC Endpoints have zero hourly fee and zero per-GB charge — every gigabyte of S3 (including ECR image layers) and DynamoDB traffic immediately drops off your NAT processing line item.</p>
+      </div>
+      <div>
+        <h3>When is fck-nat worth the tradeoff?</h3>
+        <p>When your NAT bill is dominated by public internet/third-party API traffic (which VPC endpoints can't bypass) and you're comfortable owning Auto Scaling Group failover, patching, and bandwidth ceilings on <code>t4g</code> instances.</p>
+      </div>
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[audit, sponsor]} />
+  </div>
+
+  <script>
+    import { calcNatGateway, formatUsd } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+    const sel = (id: string) => $(id) as HTMLSelectElement;
+
+    const PRESETS: Record<string, { az: number; gb: number; gw: number; ifp: number; ifn: number }> = {
+      startup: { az: 2, gb: 1000, gw: 50, ifp: 20, ifn: 3 },
+      eks: { az: 3, gb: 5000, gw: 40, ifp: 30, ifn: 4 },
+      heavy: { az: 3, gb: 25000, gw: 45, ifp: 40, ifn: 4 },
+    };
+
+    const params = new URLSearchParams(location.search);
+    const loadParam = (k: string, id: string) => {
+      const v = params.get(k);
+      if (v !== null && Number.isFinite(Number(v))) inp(id).value = v;
+    };
+    loadParam('az', 'nat-az');
+    loadParam('gb', 'nat-gb');
+    loadParam('gw', 'nat-gw-pct');
+    loadParam('ifp', 'nat-if-pct');
+    loadParam('ifn', 'nat-if-n');
+    loadParam('nh', 'r-nat-hr');
+    loadParam('ng', 'r-nat-gb');
+    loadParam('ih', 'r-if-hr');
+    loadParam('ig', 'r-if-gb');
+    if (params.get('inst')) sel('nat-inst').value = params.get('inst')!;
+
+    function render() {
+      const r = calcNatGateway({
+        azs: Number(inp('nat-az').value),
+        totalGb: Number(inp('nat-gb').value),
+        gatewayPct: Number(inp('nat-gw-pct').value),
+        interfacePct: Number(inp('nat-if-pct').value),
+        interfaceServices: Number(inp('nat-if-n').value),
+        natHourly: Number(inp('r-nat-hr').value),
+        natPerGb: Number(inp('r-nat-gb').value),
+        interfaceHourly: Number(inp('r-if-hr').value),
+        interfacePerGb: Number(inp('r-if-gb').value),
+        instanceHourly: Number(sel('nat-inst').value),
+      });
+
+      $('v-az').textContent = `${r.azs} AZ${r.azs === 1 ? '' : 's'}`;
+      $('v-gb').textContent = `${Math.round(r.totalGb).toLocaleString('en-US')} GB`;
+      $('v-gw-pct').textContent = `${r.gwPct}% (${Math.round(r.gwGb).toLocaleString('en-US')} GB)`;
+      $('v-if-pct').textContent = `${r.ifPct}% (${Math.round(r.ifGb).toLocaleString('en-US')} GB)`;
+      if (Number(inp('nat-if-pct').value) !== r.ifPct) inp('nat-if-pct').value = String(r.ifPct);
+      $('v-if-n').textContent = `${r.interfaceServices} service${r.interfaceServices === 1 ? '' : 's'}`;
+
+      $('o-all').textContent = formatUsd(r.allNat);
+      $('o-all-yr').textContent = `${formatUsd(r.allNat * 12)} / yr`;
+
+      $('o-best').textContent = formatUsd(r.recommended.cost);
+      const pct = r.allNat > 0 ? Math.round((r.recommended.savings / r.allNat) * 100) : 0;
+      $('o-best-save').textContent = `saves ${formatUsd(r.recommended.savings)}/mo (${pct}%)`;
+
+      if (Number.isFinite(r.breakEvenGbPerService)) {
+        $('o-be').textContent = `${Math.ceil(r.breakEvenGbPerService).toLocaleString('en-US')} GB`;
+        $('o-be-az').textContent = `per service (${Math.ceil(r.breakEvenGbPerAz)} GB/AZ)`;
+      } else {
+        $('o-be').textContent = 'Never';
+        $('o-be-az').textContent = 'NAT $/GB ≤ EP $/GB';
+      }
+
+      const max = Math.max(r.allNat, r.gwOnly, r.hybrid, r.natInstance, 1);
+      const w = (v: number) => `${Math.max(1, (v / max) * 100).toFixed(1)}%`;
+      $('b-all').textContent = `${formatUsd(r.allNat)}/mo`;
+      $('b-gw').textContent = `${formatUsd(r.gwOnly)}/mo`;
+      $('b-hyb').textContent = `${formatUsd(r.hybrid)}/mo`;
+      $('b-inst').textContent = `${formatUsd(r.natInstance)}/mo`;
+      $('bar-all').style.width = w(r.allNat);
+      $('bar-gw').style.width = w(r.gwOnly);
+      $('bar-hyb').style.width = w(r.hybrid);
+      $('bar-inst').style.width = w(r.natInstance);
+
+      const v = $('o-verdict');
+      if (r.interfaceServices > 0 && !r.interfaceSaves) {
+        v.className = 'tool-callout tool-callout--warn';
+        const extra = r.hybrid - r.gwOnly;
+        v.textContent = `Watch out: your ${r.interfaceServices} Interface Endpoints average ${Math.round(r.avgGbPerService).toLocaleString('en-US')} GB/mo each — below the ${Math.ceil(r.breakEvenGbPerService).toLocaleString('en-US')} GB/mo break-even. They add +${formatUsd(extra)}/mo vs free Gateway Endpoints alone.`;
+      } else if (r.interfaceServices > 0 && r.interfaceSaves) {
+        v.className = 'tool-callout';
+        v.textContent = `Hybrid wins: free Gateway EPs + ${r.interfaceServices} Interface EPs cut your managed bill by ${formatUsd(r.savingsHybrid)}/mo (${formatUsd(r.savingsHybrid * 12)}/yr). Remaining internet traffic: ${Math.round(r.remGb).toLocaleString('en-US')} GB/mo.`;
+      } else {
+        v.className = 'tool-callout';
+        v.textContent = `Free S3/DynamoDB Gateway Endpoints alone save ${formatUsd(r.savingsGwOnly)}/mo (${formatUsd(r.savingsGwOnly * 12)}/yr) with zero hourly charge.`;
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset!];
+        inp('nat-az').value = String(p.az);
+        inp('nat-gb').value = String(p.gb);
+        inp('nat-gw-pct').value = String(p.gw);
+        inp('nat-if-pct').value = String(p.ifp);
+        inp('nat-if-n').value = String(p.ifn);
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('tool-btn--active'));
+        btn.classList.add('tool-btn--active');
+        render();
+      });
+    });
+
+    ['nat-az', 'nat-gb', 'nat-gw-pct', 'nat-if-pct', 'nat-if-n', 'r-nat-hr', 'r-nat-gb', 'r-if-hr', 'r-if-gb', 'nat-inst'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('tool-btn--active'));
+        render();
+      });
+    });
+
+    $('nat-copy').addEventListener('click', async () => {
+      const q = new URLSearchParams({
+        az: inp('nat-az').value,
+        gb: inp('nat-gb').value,
+        gw: inp('nat-gw-pct').value,
+        ifp: inp('nat-if-pct').value,
+        ifn: inp('nat-if-n').value,
+        inst: sel('nat-inst').value,
+      });
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      history.replaceState(null, '', url);
+      try {
+        await navigator.clipboard.writeText(url);
+        $('nat-status').textContent = 'Share link copied.';
+      } catch {
+        $('nat-status').textContent = url;
+      }
+    });
+
+    render();
+  </script>
+</BaseLayout>

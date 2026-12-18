@@ -28,6 +28,13 @@
 - [Chatter — Private Native Messenger](https://www.alexpruteanu.cloud/projects/chatter): Shared Rust/Slint client, Go/Protobuf/Connect RPC/HTTP3/Temporal backend, Signal Protocol E2EE, optional Tor Shield metadata protection.
 - [Hindsight RS — Rust Agent Memory Server](https://github.com/xander1421/hindsight-rs): Independent Rust implementation of the Hindsight coding-agent memory API.
 
+## Free Interactive Tools & Calculators
+
+- [All Tools](https://www.alexpruteanu.cloud/tools/): Zero-login, client-side utilities for AWS FinOps, networking, and mechanical keyboards.
+- [Keyboard NKRO, Polling & Chatter Tester](https://www.alexpruteanu.cloud/tools/keyboard-tester/): Physical `KeyboardEvent.code` TKL tester with peak rollover, live polling-rate estimate, and adjustable switch chatter detection.
+- [AWS NAT Gateway Cost Calculator](https://www.alexpruteanu.cloud/tools/nat-gateway-calculator/): Compares NAT Gateway spend vs free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints (with exact break-even GB/AZ), and `fck-nat` instances.
+- [WebSocket & QUIC Server RAM Calculator](https://www.alexpruteanu.cloud/tools/websocket-quic-ram-calculator/): Estimates userspace RSS, Linux kernel TCP slab, `nf_conntrack`, bandwidth, and 1-KiB regional histogram fanout from measured 100k-player benchmarks.
+
 ## Featured Technical Writing
 
 - [100,000 Encrypted QUIC & WebSocket Players in 64 MiB Total RAM on One Desktop](https://www.alexpruteanu.cloud/blog/100k-player-quic-rust-64mb-ram)

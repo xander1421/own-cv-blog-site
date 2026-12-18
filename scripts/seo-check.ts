@@ -64,8 +64,15 @@ for (const page of pages) {
   }
 }
 
-for (const f of ['robots.txt', 'sitemap-index.xml', 'llms.txt', 'llms-full.txt', 'services.json', '.well-known/agent-card.json']) {
+for (const f of ['robots.txt', 'sitemap-index.xml', 'sitemap-0.xml', 'af7ebd0a052bb9089fcb1972e468eac3.txt', 'llms.txt', 'llms-full.txt', 'services.json', '.well-known/agent-card.json']) {
   if (!existsSync(DIST + f)) issues.push({ page: '(site)', problem: `missing ${f}` });
+}
+
+if (existsSync(DIST + 'sitemap-0.xml')) {
+  const sm = readFileSync(DIST + 'sitemap-0.xml', 'utf8');
+  if (!sm.includes('<loc>https://www.alexpruteanu.cloud/kayber/</loc>')) {
+    issues.push({ page: 'sitemap-0.xml', problem: 'missing /kayber/ custom page' });
+  }
 }
 
 if (issues.length) {

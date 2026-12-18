@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS } from '../../data/monetization';
+import '../../styles/tools.css';
+
+const title = 'Free DevOps, Rust & Keyboard Tools';
+const description =
+  'Free browser-based developer tools: keyboard NKRO and chatter tester, AWS NAT Gateway cost calculator, and WebSocket vs QUIC server RAM estimator.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/',
+  hasPart: [
+    { '@type': 'WebApplication', name: 'Keyboard NKRO, Polling & Chatter Tester', url: 'https://www.alexpruteanu.cloud/tools/keyboard-tester/' },
+    { '@type': 'WebApplication', name: 'AWS NAT Gateway Cost Calculator', url: 'https://www.alexpruteanu.cloud/tools/nat-gateway-calculator/' },
+    { '@type': 'WebApplication', name: 'WebSocket & QUIC Server RAM Calculator', url: 'https://www.alexpruteanu.cloud/tools/websocket-quic-ram-calculator/' },
+  ],
+};
+
+const [, audit, sponsor, kayberPro] = ACTIVE_PARTNERS;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">Free Browser Utilities · Zero Login · Runs Locally</p>
+      <h1>Developer, Cloud &amp; Keyboard Tools</h1>
+      <p class="tool-lead">
+        Small, fast, single-purpose utilities built alongside my production Rust and AWS work. Every calculation runs
+        strictly in your browser with editable inputs, shareable links, and zero tracking payloads sent to a backend.
+      </p>
+    </header>
+
+    <section class="tool-grid" aria-label="Interactive tools">
+      <a class="tool-card tool-link-card" href="/tools/keyboard-tester/">
+        <span class="tool-badge tool-badge--coral">Hardware · Live Events</span>
+        <h2>Keyboard NKRO, Polling &amp; Chatter Test</h2>
+        <p>
+          Verify every key on an interactive ANSI TKL layout, measure peak simultaneous rollover (NKRO), estimate live
+          polling rate from event deltas, and catch double-pressing mechanical switch chatter.
+        </p>
+        <span class="tool-cta">Open keyboard tester →</span>
+      </a>
+
+      <a class="tool-card tool-link-card" href="/tools/nat-gateway-calculator/">
+        <span class="tool-badge tool-badge--sand">AWS · FinOps</span>
+        <h2>AWS NAT Gateway Cost Calculator</h2>
+        <p>
+          Compare AWS NAT Gateway monthly spend against free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints
+          (with exact break-even GB per AZ), and self-managed <code>fck-nat</code> instances.
+        </p>
+        <span class="tool-cta">Open NAT calculator →</span>
+      </a>
+
+      <a class="tool-card tool-link-card" href="/tools/websocket-quic-ram-calculator/">
+        <span class="tool-badge">Rust · Networking</span>
+        <h2>WebSocket &amp; QUIC RAM Calculator</h2>
+        <p>
+          Estimate userspace RSS, Linux kernel TCP socket slab, <code>nf_conntrack</code>, bandwidth, and multi-region
+          histogram fanout — preloaded with real 100k-player benchmark presets.
+        </p>
+        <span class="tool-cta">Open RAM estimator →</span>
+      </a>
+    </section>
+
+    <section style="margin-top: 2.25rem;" aria-label="Interactive Rust WebGL2 apps">
+      <p class="tool-kicker">Also on this site</p>
+      <div class="tool-grid">
+        <a class="tool-card tool-link-card" href="/kayber/">
+          <span class="tool-badge">Rust · WebGL2</span>
+          <h2>Kayber 3D Typing Studio</h2>
+          <p>Precision touch-typing engine with a 3D mechanical keyboard, adaptive drills, and online multiplayer rooms.</p>
+          <span class="tool-cta">Launch Kayber →</span>
+        </a>
+        <a class="tool-card tool-link-card" href="/benchmarks/">
+          <span class="tool-badge">AI · Open Dataset</span>
+          <h2>AI Agent Arcade Benchmark</h2>
+          <p>Live Top 100 Humans vs AI Agents leaderboard across Tetris, Racing, Snake, and 3D Bowling in pure Rust.</p>
+          <span class="tool-cta">View standings →</span>
+        </a>
+      </div>
+    </section>
+
+    <MonetizeSlot offers={[audit, kayberPro, sponsor]} />
+  </div>
+</BaseLayout>

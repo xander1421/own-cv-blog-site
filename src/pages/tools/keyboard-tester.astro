@@ -1,0 +1,537 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import '../../styles/tools.css';
+
+const title = 'Keyboard NKRO, Polling & Chatter Test';
+const description =
+  'Free online keyboard tester: check NKRO key rollover, live polling rate in Hz, key hold time, and mechanical switch chatter or double-pressing in real time.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Keyboard NKRO, Polling & Chatter Tester',
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/keyboard-tester/',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const MAIN_ROWS = [
+  [
+    ['Escape', 'Esc', 1], ['_g1', '', 1],
+    ['F1', 'F1', 1], ['F2', 'F2', 1], ['F3', 'F3', 1], ['F4', 'F4', 1], ['_g2', '', 0.5],
+    ['F5', 'F5', 1], ['F6', 'F6', 1], ['F7', 'F7', 1], ['F8', 'F8', 1], ['_g3', '', 0.5],
+    ['F9', 'F9', 1], ['F10', 'F10', 1], ['F11', 'F11', 1], ['F12', 'F12', 1],
+  ],
+  [
+    ['Backquote', '`', 1], ['Digit1', '1', 1], ['Digit2', '2', 1], ['Digit3', '3', 1], ['Digit4', '4', 1],
+    ['Digit5', '5', 1], ['Digit6', '6', 1], ['Digit7', '7', 1], ['Digit8', '8', 1], ['Digit9', '9', 1],
+    ['Digit0', '0', 1], ['Minus', '-', 1], ['Equal', '=', 1], ['Backspace', 'Bksp', 2],
+  ],
+  [
+    ['Tab', 'Tab', 1.5], ['KeyQ', 'Q', 1], ['KeyW', 'W', 1], ['KeyE', 'E', 1], ['KeyR', 'R', 1],
+    ['KeyT', 'T', 1], ['KeyY', 'Y', 1], ['KeyU', 'U', 1], ['KeyI', 'I', 1], ['KeyO', 'O', 1],
+    ['KeyP', 'P', 1], ['BracketLeft', '[', 1], ['BracketRight', ']', 1], ['Backslash', '\\', 1.5],
+  ],
+  [
+    ['CapsLock', 'Caps', 1.75], ['KeyA', 'A', 1], ['KeyS', 'S', 1], ['KeyD', 'D', 1], ['KeyF', 'F', 1],
+    ['KeyG', 'G', 1], ['KeyH', 'H', 1], ['KeyJ', 'J', 1], ['KeyK', 'K', 1], ['KeyL', 'L', 1],
+    ['Semicolon', ';', 1], ['Quote', "'", 1], ['Enter', 'Enter', 2.25],
+  ],
+  [
+    ['ShiftLeft', 'Shift', 2.25], ['KeyZ', 'Z', 1], ['KeyX', 'X', 1], ['KeyC', 'C', 1], ['KeyV', 'V', 1],
+    ['KeyB', 'B', 1], ['KeyN', 'N', 1], ['KeyM', 'M', 1], ['Comma', ',', 1], ['Period', '.', 1],
+    ['Slash', '/', 1], ['ShiftRight', 'Shift', 2.75],
+  ],
+  [
+    ['ControlLeft', 'Ctrl', 1.25], ['MetaLeft', 'Super', 1.25], ['AltLeft', 'Alt', 1.25],
+    ['Space', 'Space', 6.25],
+    ['AltRight', 'Alt', 1.25], ['MetaRight', 'Meta', 1.25], ['ContextMenu', 'Menu', 1.25], ['ControlRight', 'Ctrl', 1.25],
+  ],
+] as const;
+
+const NAV_ROWS = [
+  [['PrintScreen', 'Prt'], ['ScrollLock', 'Scr'], ['Pause', 'Pau']],
+  [['Insert', 'Ins'], ['Home', 'Hom'], ['PageUp', 'PgU']],
+  [['Delete', 'Del'], ['End', 'End'], ['PageDown', 'PgD']],
+  [['_n1', ''], ['_n2', ''], ['_n3', '']],
+  [['_n4', ''], ['ArrowUp', '↑'], ['_n5', '']],
+  [['ArrowLeft', '←'], ['ArrowDown', '↓'], ['ArrowRight', '→']],
+] as const;
+
+const totalKeys =
+  MAIN_ROWS.flat().filter(([c]) => !c.startsWith('_')).length +
+  NAV_ROWS.flat().filter(([c]) => !c.startsWith('_')).length;
+
+const [keychron, , , kayberPro] = ACTIVE_PARTNERS;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'Keyboard Tester' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">Hardware Diagnostics · Uses Physical Key Codes</p>
+      <h1>Keyboard NKRO, Polling &amp; Chatter Tester</h1>
+      <p class="tool-lead">
+        Press any key or hold several keys at once. Highlights active keys, tested keys, peak rollover (NKRO),
+        estimated polling rate, and mechanical switch chatter (unintended double presses). Want to drill speed next?
+        Jump into <a href="/kayber/">Kayber 3D Typing Studio</a>.
+      </p>
+    </header>
+
+    <section class="tool-stats" aria-label="Live keyboard metrics">
+      <div class="tool-stat">
+        <span class="tool-stat-label">Held now</span>
+        <span class="tool-stat-value" id="kb-held">0</span>
+        <span class="tool-stat-sub">simultaneous</span>
+      </div>
+      <div class="tool-stat">
+        <span class="tool-stat-label">Max NKRO</span>
+        <span class="tool-stat-value tool-stat-value--good" id="kb-nkro">0</span>
+        <span class="tool-stat-sub">peak keys held</span>
+      </div>
+      <div class="tool-stat">
+        <span class="tool-stat-label">Tested</span>
+        <span class="tool-stat-value" id="kb-tested">0 / {totalKeys}</span>
+        <span class="tool-stat-sub">unique TKL keys</span>
+      </div>
+      <div class="tool-stat">
+        <span class="tool-stat-label">Est. polling</span>
+        <span class="tool-stat-value" id="kb-hz">—</span>
+        <span class="tool-stat-sub" id="kb-delta">press keys to sample</span>
+      </div>
+      <div class="tool-stat">
+        <span class="tool-stat-label">Chatter</span>
+        <span class="tool-stat-value" id="kb-chatter">0</span>
+        <span class="tool-stat-sub" id="kb-chatter-sub">&lt; 35 ms re-press</span>
+      </div>
+      <div class="tool-stat">
+        <span class="tool-stat-label">Last key</span>
+        <span class="tool-stat-value" id="kb-last" style="font-size: 1rem;">—</span>
+        <span class="tool-stat-sub" id="kb-hold">hold: —</span>
+      </div>
+    </section>
+
+    <section class="tool-card kb-wrap" aria-label="Visual TKL keyboard">
+      <div class="kb-board">
+        <div class="kb-main">
+          {MAIN_ROWS.map((row) => (
+            <div class="kb-row">
+              {row.map(([code, label, u]) =>
+                code.startsWith('_') ? (
+                  <span class="kb-gap" style={`flex: ${u} 0 0;`} aria-hidden="true"></span>
+                ) : (
+                  <span class="kb-key" data-code={code} style={`flex: ${u} 0 0;`}>{label}</span>
+                )
+              )}
+            </div>
+          ))}
+        </div>
+        <div class="kb-nav">
+          {NAV_ROWS.map((row) => (
+            <div class="kb-row">
+              {row.map(([code, label]) =>
+                code.startsWith('_') ? (
+                  <span class="kb-gap" style="flex: 1 0 0;" aria-hidden="true"></span>
+                ) : (
+                  <span class="kb-key" data-code={code} style="flex: 1 0 0;">{label}</span>
+                )
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="kb-legend">
+        <span><i class="dot dot--idle"></i>Untested</span>
+        <span><i class="dot dot--down"></i>Held</span>
+        <span><i class="dot dot--ok"></i>Tested</span>
+        <span><i class="dot dot--chatter"></i>Chatter detected</span>
+      </div>
+
+      <div class="tool-actions">
+        <button type="button" class="tool-btn tool-btn--primary" id="kb-reset">Reset test</button>
+        <button type="button" class="tool-btn" id="kb-copy">Copy result</button>
+        <label class="kb-thresh">
+          Chatter threshold: <strong id="kb-thresh-val">35 ms</strong>
+          <input type="range" id="kb-thresh" min="10" max="80" step="1" value="35" />
+        </label>
+        <span class="tool-status" id="kb-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="tool-card" style="margin-top: 1.1rem;" aria-label="Recent key event log">
+      <h2>Recent Key Events</h2>
+      <div class="kb-log" id="kb-log">
+        <p class="kb-empty">Start typing anywhere on this page to record key-down, hold, and chatter timings.</p>
+      </div>
+      <p class="tool-note">
+        <strong>Timer accuracy note:</strong> Browsers clamp <code>KeyboardEvent.timeStamp</code> to prevent
+        fingerprinting (typically 0.1–1 ms in Chromium, 1–2 ms in Firefox, or higher under strict privacy modes) and
+        may batch input at display refresh rate. Because of this, 4000–8000 Hz gaming keyboards cannot be verified
+        above the browser's timer resolution here — use this page for 125–1000 Hz sanity checks, rollover, and chatter.
+      </p>
+    </section>
+
+    <section class="tool-faq" aria-label="Frequently asked questions">
+      <div>
+        <h3>How do I test NKRO / key ghosting?</h3>
+        <p>Hold both Shift keys and type a full sentence, or press 8–10 keys at once. Standard office boards cap at 2KRO or 6KRO (6 non-modifier keys over USB HID boot protocol); full NKRO registers every key.</p>
+      </div>
+      <div>
+        <h3>What is mechanical switch chatter?</h3>
+        <p>Chatter happens when oxidized or worn metal switch leaves bounce on release/press and emit two <code>keydown</code> events from one tap, usually 2–30 ms apart. Adjust the slider above to match your switch.</p>
+      </div>
+      <div>
+        <h3>Does it work with Colemak, Dvorak, or ISO?</h3>
+        <p>Yes — matching uses physical <code>KeyboardEvent.code</code> values, and extra keys outside ANSI TKL (numpad, ISO <code>IntlBackslash</code>, media keys) still show up in the stats and event log.</p>
+      </div>
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[keychron, kayberPro]} />
+  </div>
+
+  <script>
+    import { estimatePolling, isChatter } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const keyEls = new Map<string, HTMLElement>();
+    document.querySelectorAll<HTMLElement>('.kb-key[data-code]').forEach((el) => {
+      keyEls.set(el.dataset.code!, el);
+    });
+    const totalTkl = keyEls.size;
+
+    const held = new Set<string>();
+    const tested = new Set<string>();
+    const chattered = new Set<string>();
+    const downAt = new Map<string, number>();
+    const upAt = new Map<string, number>();
+    const deltas: number[] = [];
+    let lastEventTs: number | null = null;
+    let maxNkro = 0;
+    let chatterCount = 0;
+    let thresholdMs = 35;
+
+    const logEl = $('kb-log');
+    const threshInput = $('kb-thresh') as HTMLInputElement;
+    const statusEl = $('kb-status');
+
+    function isModalOpen() {
+      const m = document.getElementById('search-modal');
+      return m && getComputedStyle(m).display !== 'none';
+    }
+
+    function shouldCapture(e: KeyboardEvent) {
+      if (isModalOpen()) return false;
+      const t = e.target as HTMLElement | null;
+      if (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) && t.id !== 'kb-thresh') return false;
+      return true;
+    }
+
+    function shouldPrevent(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (['Escape', 'F5', 'F11', 'F12'].includes(e.code)) return false;
+      return (
+        ['Space', 'Tab', 'Slash', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'ContextMenu'].includes(e.code) ||
+        e.code.startsWith('Arrow') ||
+        /^F\d+$/.test(e.code)
+      );
+    }
+
+    function updateStats(lastCode?: string, lastKey?: string, holdMs?: number) {
+      $('kb-held').textContent = String(held.size);
+      $('kb-nkro').textContent = String(maxNkro);
+      let tklHit = 0;
+      for (const c of tested) if (keyEls.has(c)) tklHit++;
+      $('kb-tested').textContent = `${tklHit} / ${totalTkl}`;
+
+      const poll = estimatePolling(deltas);
+      if (poll.estHz !== null && poll.minMs !== null && poll.medianMs !== null) {
+        $('kb-hz').textContent = `~${poll.estHz} Hz`;
+        $('kb-delta').textContent = `min ${poll.minMs.toFixed(1)} ms · med ${poll.medianMs.toFixed(1)} ms (${poll.samples})`;
+      } else {
+        $('kb-hz').textContent = '—';
+        $('kb-delta').textContent = 'press keys to sample';
+      }
+
+      const chEl = $('kb-chatter');
+      chEl.textContent = String(chatterCount);
+      chEl.className = 'tool-stat-value' + (chatterCount > 0 ? ' tool-stat-value--bad' : '');
+      $('kb-chatter-sub').textContent = `< ${thresholdMs} ms re-press`;
+
+      if (lastCode) {
+        const pretty = lastKey === ' ' ? 'Space' : lastKey || lastCode;
+        $('kb-last').textContent = `${lastCode}${pretty !== lastCode ? ` (${pretty})` : ''}`;
+      }
+      if (holdMs !== undefined) {
+        $('kb-hold').textContent = `hold: ${holdMs.toFixed(1)} ms`;
+      }
+    }
+
+    function appendLog(text: string, warn = false) {
+      const empty = logEl.querySelector('.kb-empty');
+      if (empty) empty.remove();
+      const row = document.createElement('div');
+      row.className = 'kb-log-row' + (warn ? ' kb-log-row--warn' : '');
+      row.textContent = text;
+      logEl.prepend(row);
+      while (logEl.children.length > 40) logEl.lastElementChild?.remove();
+    }
+
+    function recordDelta(ts: number) {
+      if (lastEventTs !== null) {
+        const d = ts - lastEventTs;
+        if (d >= 0.1 && d <= 250) {
+          deltas.push(d);
+          if (deltas.length > 200) deltas.shift();
+        }
+      }
+      lastEventTs = ts;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!shouldCapture(e)) return;
+      if (shouldPrevent(e)) {
+        e.preventDefault();
+        if (e.code === 'Slash') e.stopImmediatePropagation();
+      }
+      if (e.repeat) return;
+
+      const ts = e.timeStamp || performance.now();
+      recordDelta(ts);
+
+      const prevUp = upAt.get(e.code);
+      const gap = prevUp !== undefined ? ts - prevUp : NaN;
+      const bounce = isChatter(gap, thresholdMs);
+      if (bounce) {
+        chatterCount++;
+        chattered.add(e.code);
+      }
+
+      held.add(e.code);
+      tested.add(e.code);
+      downAt.set(e.code, ts);
+      if (held.size > maxNkro) maxNkro = held.size;
+
+      const el = keyEls.get(e.code);
+      if (el) {
+        el.classList.add('is-down', 'is-ok');
+        if (bounce) el.classList.add('is-chatter');
+      }
+
+      const label = e.key === ' ' ? 'Space' : e.key;
+      const msg = bounce
+        ? `CHATTER ${e.code} (${label}) — re-pressed ${gap.toFixed(1)} ms after release`
+        : `DOWN    ${e.code} (${label})${Number.isFinite(gap) && gap < 2000 ? ` · ${gap.toFixed(0)} ms since last up` : ''}`;
+      appendLog(msg, bounce);
+      updateStats(e.code, e.key);
+    }, true);
+
+    window.addEventListener('keyup', (e) => {
+      if (!held.has(e.code)) return;
+      const ts = e.timeStamp || performance.now();
+      recordDelta(ts);
+      const started = downAt.get(e.code);
+      const hold = started !== undefined ? Math.max(0, ts - started) : undefined;
+      held.delete(e.code);
+      upAt.set(e.code, ts);
+      keyEls.get(e.code)?.classList.remove('is-down');
+      if (hold !== undefined) updateStats(undefined, undefined, hold);
+      else updateStats();
+    }, true);
+
+    window.addEventListener('blur', () => {
+      for (const c of held) keyEls.get(c)?.classList.remove('is-down');
+      held.clear();
+      updateStats();
+    });
+
+    threshInput.addEventListener('input', () => {
+      thresholdMs = Number(threshInput.value);
+      $('kb-thresh-val').textContent = `${thresholdMs} ms`;
+      updateStats();
+    });
+
+    $('kb-reset').addEventListener('click', () => {
+      held.clear();
+      tested.clear();
+      chattered.clear();
+      downAt.clear();
+      upAt.clear();
+      deltas.length = 0;
+      lastEventTs = null;
+      maxNkro = 0;
+      chatterCount = 0;
+      for (const el of keyEls.values()) el.classList.remove('is-down', 'is-ok', 'is-chatter');
+      logEl.replaceChildren();
+      const p = document.createElement('p');
+      p.className = 'kb-empty';
+      p.textContent = 'Reset. Start typing to test again.';
+      logEl.append(p);
+      $('kb-last').textContent = '—';
+      $('kb-hold').textContent = 'hold: —';
+      statusEl.textContent = '';
+      updateStats();
+      (document.activeElement as HTMLElement)?.blur();
+    });
+
+    $('kb-copy').addEventListener('click', async () => {
+      const poll = estimatePolling(deltas);
+      let tklHit = 0;
+      for (const c of tested) if (keyEls.has(c)) tklHit++;
+      const hzPart = poll.estHz !== null && poll.minMs !== null ? `~${poll.estHz} Hz est (min ${poll.minMs.toFixed(1)} ms)` : 'no Hz sample';
+      const summary = `Keyboard Test (https://www.alexpruteanu.cloud/tools/keyboard-tester/): ${maxNkro}-key NKRO · ${hzPart} · ${tklHit}/${totalTkl} TKL keys · ${chatterCount} chatter (<${thresholdMs} ms)`;
+      try {
+        await navigator.clipboard.writeText(summary);
+        statusEl.textContent = 'Copied summary to clipboard.';
+      } catch {
+        statusEl.textContent = summary;
+      }
+      (document.activeElement as HTMLElement)?.blur();
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .kb-wrap {
+    overflow-x: auto;
+  }
+
+  .kb-board {
+    display: flex;
+    gap: 14px;
+    min-width: 720px;
+    user-select: none;
+  }
+
+  .kb-main {
+    flex: 15 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kb-nav {
+    flex: 3 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kb-row {
+    display: flex;
+    gap: 5px;
+    height: 44px;
+  }
+
+  .kb-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-inset);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    transition: background-color 0.06s ease, border-color 0.06s ease, transform 0.05s ease, color 0.06s ease;
+  }
+
+  .kb-key.is-ok {
+    background: var(--color-primary-soft);
+    border-color: rgba(114, 190, 192, 0.48);
+    color: var(--color-primary-hover);
+  }
+
+  .kb-key.is-chatter {
+    background: var(--color-amber-soft);
+    border-color: var(--color-amber);
+    color: var(--color-amber);
+  }
+
+  .kb-key.is-down {
+    background: var(--color-coral);
+    border-color: var(--color-coral-hover);
+    color: var(--color-primary-ink);
+    font-weight: 700;
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  .kb-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.95rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-text-dim);
+  }
+
+  .kb-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid var(--color-border);
+  }
+  .dot--idle { background: var(--color-bg-inset); }
+  .dot--down { background: var(--color-coral); border-color: var(--color-coral); }
+  .dot--ok { background: var(--color-primary-soft); border-color: var(--color-primary); }
+  .dot--chatter { background: var(--color-amber-soft); border-color: var(--color-amber); }
+
+  .kb-thresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    margin-left: auto;
+  }
+
+  .kb-thresh input {
+    width: 110px;
+    accent-color: var(--color-primary);
+  }
+
+  .kb-log {
+    max-height: 190px;
+    overflow-y: auto;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+  }
+
+  .kb-log-row {
+    color: var(--color-text-secondary);
+    white-space: pre;
+  }
+
+  .kb-log-row--warn {
+    color: var(--color-amber);
+    font-weight: 600;
+  }
+
+  .kb-empty {
+    color: var(--color-text-dim);
+  }
+</style>

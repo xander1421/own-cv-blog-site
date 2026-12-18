@@ -51,6 +51,11 @@ const switchBase = localized ? basePath : '/';
 // Build the search index: blog posts + service pages
 const allPosts = await getCollection('blog');
 const searchData = [
+  { title: 'Kayber — 3D Typing Practice & 100k Multiplayer', description: 'Pure-Rust WebGL2 mechanical-keyboard trainer with adaptive drills, online rooms, and free desktop app.', url: '/kayber/', tags: ['Kayber', 'Typing', 'Keyboard', 'Rust', 'WebGL2', '100k'] },
+  { title: 'Free DevOps, Rust & Keyboard Tools', description: 'Browser-based developer utilities: keyboard NKRO tester, AWS NAT Gateway cost calculator, and WebSocket vs QUIC RAM estimator.', url: '/tools/', tags: ['Tools', 'Calculators', 'DevOps', 'AWS', 'Rust', 'Keyboard'] },
+  { title: 'Keyboard NKRO, Polling & Chatter Tester', description: 'Test key rollover (NKRO), live polling rate in Hz, key hold time, and mechanical switch chatter online.', url: '/tools/keyboard-tester/', tags: ['Keyboard', 'NKRO', 'Polling Rate', 'Chatter', 'Hardware', 'Tools'] },
+  { title: 'AWS NAT Gateway Cost Calculator', description: 'Compare NAT Gateway monthly cost against free S3/DynamoDB Gateway Endpoints, Interface VPC Endpoints, and fck-nat.', url: '/tools/nat-gateway-calculator/', tags: ['AWS', 'NAT Gateway', 'VPC', 'FinOps', 'EKS', 'Calculator', 'Tools'] },
+  { title: 'WebSocket & QUIC Server RAM Calculator', description: 'Estimate userspace RSS, Linux kernel TCP slab, nf_conntrack, bandwidth, and multi-region fanout for 10k–1M connections.', url: '/tools/websocket-quic-ram-calculator/', tags: ['WebSocket', 'QUIC', 'Rust', 'RAM', 'Networking', 'Calculator', 'Tools'] },
   { title: 'Brick Game 9999-in-1 — 3D Classic Console', description: 'Play classic Tetris, Car Racing, and Snake in a pure-Rust WebGL2 3D console.', url: '/classic', tags: ['Games', 'Rust', 'WebGL2', '3D', 'Classic'] },
   { title: 'Brick Tetris 3D — 100k Multiplayer', description: 'Pure-Rust 3D Tetris with 100,000-player Battle Royale, password rooms, and kick/ban.', url: '/tetris', tags: ['Tetris', 'Multiplayer', 'Rust', '100k'] },
   { title: 'Brick Racing 3D — Classic Highway', description: '3-lane Brick Game Car Racing in Rust and WebGL2 with Sculta 3D F1 cars.', url: '/racing', tags: ['Racing', 'Games', 'Rust', '3D'] },
@@ -249,6 +254,7 @@ const keywords = [
               <a href={getLocalizedPath('/blog', lang)} data-localizable="/blog">{t('nav.blog')}</a>
               <a href={getLocalizedPath('/projects', lang)} data-localizable="/projects">{t('nav.projects')}</a>
               <a href="/classic">Classic</a>
+              <a href="/tools/">Tools</a>
               <a href="/benchmarks">Benchmarks</a>
               <a href={getLocalizedPath('/about', lang)} data-localizable="/about">{t('nav.about')}</a>
             </div>
@@ -352,9 +358,13 @@ const keywords = [
       <p class="footer-meta">
         &copy; {currentYear} Alexandru Pruteanu | {t('footer.role')}
         <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/tools/">Tools</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
         <a href="/pro">Pro</a>
         <span class="footer-sep" aria-hidden="true">·</span>
         <a href="/sponsor">Sponsor</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/rss.xml">RSS</a>
         <span class="footer-sep" aria-hidden="true">·</span>
         <a href="/privacy">Privacy</a>
       </p>

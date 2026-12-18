@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "seo": "bun scripts/seo-check.ts",
+    "test:tools": "node --test src/lib/tool-math.test.mjs",
     "seo:lighthouse": "bunx lighthouse http://localhost:4321/about/ --only-categories=seo,performance,accessibility --view",
     "check:pilot": "bun scripts/check-chatter-pilot.ts"
   },

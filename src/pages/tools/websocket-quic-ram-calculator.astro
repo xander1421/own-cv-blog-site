@@ -1,0 +1,299 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import '../../styles/tools.css';
+
+const title = 'WebSocket & QUIC RAM Calculator';
+const description =
+  'Estimate server userspace RAM, Linux kernel TCP socket slab, bandwidth, and multi-region fanout for 10k–1M concurrent WebSocket or QUIC connections.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'WebSocket & QUIC Server RAM Calculator',
+  description,
+  url: 'https://www.alexpruteanu.cloud/tools/websocket-quic-ram-calculator/',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const [, , sponsor, kayberPro] = ACTIVE_PARTNERS;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'WebSocket & QUIC RAM' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">Systems Sizing · Grounded in Measured 100k Benchmarks</p>
+      <h1>WebSocket &amp; QUIC Server RAM Calculator</h1>
+      <p class="tool-lead">
+        Estimate total machine RAM (userspace RSS + Linux kernel TCP socket slab + optional <code>nf_conntrack</code>),
+        wire bandwidth, and multi-region histogram backbone traffic. Presets use exact per-connection figures measured
+        in <a href="/blog/100k-player-quic-rust-64mb-ram/">100,000 Encrypted QUIC &amp; WebSocket Players in 64 MiB RAM</a>.
+      </p>
+    </header>
+
+    <div class="tool-split">
+      <section class="tool-card" aria-label="Connection and protocol parameters">
+        <h2>Stack &amp; Traffic</h2>
+        <div class="tool-presets" aria-label="Measured engine presets">
+          <button type="button" class="tool-btn tool-btn--active" data-preset="slim-quic">SlimQuicConn</button>
+          <button type="button" class="tool-btn" data-preset="wss-iouring">io_uring WSS</button>
+          <button type="button" class="tool-btn" data-preset="quinn-proto">quinn-proto</button>
+          <button type="button" class="tool-btn" data-preset="tokio-wtransport">Tokio + wtransport</button>
+        </div>
+
+        <div class="tool-field">
+          <label for="s-conn">Concurrent connections <span class="val" id="v-conn">100,000</span></label>
+          <input type="number" id="s-conn" min="100" max="10000000" step="10000" value="100000" />
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="s-user">Userspace B / conn</label>
+            <input type="number" id="s-user" min="0" step="16" value="675" />
+          </div>
+          <div class="tool-field">
+            <label for="s-kern">Kernel slab B / conn</label>
+            <input type="number" id="s-kern" min="0" step="16" value="0" />
+          </div>
+        </div>
+
+        <label class="tool-check">
+          <input type="checkbox" id="s-ct" />
+          <span>Include Linux <code>nf_conntrack</code> (+320 B / flow; omit if <code>NOTRACK</code> is set)</span>
+        </label>
+
+        <div class="tool-row-2" style="margin-top: 0.75rem;">
+          <div class="tool-field">
+            <label for="s-hz">Updates / sec / client</label>
+            <input type="number" id="s-hz" min="0" max="240" step="0.5" value="1" />
+          </div>
+          <div class="tool-field">
+            <label for="s-reg">Edge regions (fanout)</label>
+            <input type="number" id="s-reg" min="1" max="32" step="1" value="4" />
+          </div>
+          <div class="tool-field">
+            <label for="s-pin">Payload in (B)</label>
+            <input type="number" id="s-pin" min="0" max="65535" step="1" value="12" />
+          </div>
+          <div class="tool-field">
+            <label for="s-pout">Payload out (B)</label>
+            <input type="number" id="s-pout" min="0" max="65535" step="1" value="16" />
+          </div>
+        </div>
+
+        <details class="tool-details">
+          <summary>Wire framing &amp; regional histogram sync</summary>
+          <div class="tool-row-2">
+            <div class="tool-field">
+              <label for="s-oh">Framing overhead (B/pkt)</label>
+              <input type="number" id="s-oh" min="0" max="500" step="2" value="48" />
+            </div>
+            <div class="tool-field">
+              <label for="s-shz">Region sync rate (Hz)</label>
+              <input type="number" id="s-shz" min="0" max="120" step="1" value="20" />
+            </div>
+          </div>
+        </details>
+
+        <p class="tool-note" id="s-preset-note"></p>
+      </section>
+
+      <section class="tool-card" aria-label="Estimated RAM and bandwidth">
+        <h2>Estimated Footprint</h2>
+        <div class="tool-stats tool-stats--2">
+          <div class="tool-stat">
+            <span class="tool-stat-label">Total RAM</span>
+            <span class="tool-stat-value tool-stat-value--good" id="o-total">—</span>
+            <span class="tool-stat-sub" id="o-per">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Userspace RSS</span>
+            <span class="tool-stat-value" id="o-user">—</span>
+            <span class="tool-stat-sub">heap + tables</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Kernel slab</span>
+            <span class="tool-stat-value" id="o-kern">—</span>
+            <span class="tool-stat-sub" id="o-ct">conntrack: off</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Wire bandwidth</span>
+            <span class="tool-stat-value" id="o-bw">—</span>
+            <span class="tool-stat-sub" id="o-pps">—</span>
+          </div>
+        </div>
+
+        <h2 style="margin-top: 1.25rem;">All 4 Measured Stacks at This Scale</h2>
+        <div class="tool-bars" id="o-compare"></div>
+
+        <div class="tool-callout" id="o-backbone">—</div>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="s-copy">Copy share link</button>
+          <a class="tool-btn" href="/blog/100k-player-quic-rust-64mb-ram/">Read benchmark →</a>
+          <a class="tool-btn" href="/tetris/">Try Tetris 100k →</a>
+          <span class="tool-status" id="s-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="tool-note">
+          Linear extrapolation from the 100k (or 50k for Tokio/<code>wtransport</code>) Linux Ryzen 7 5800X runs.
+          Real totals also include fixed process overhead, transient TLS handshake spikes during join storms, and
+          NIC ring / socket buffers (e.g. 8 × 4 MiB RX/TX for <code>SO_REUSEPORT</code>).
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-faq" aria-label="Networking sizing FAQ">
+      <div>
+        <h3>Why does 80-byte WebSocket take more total RAM than 376-byte QUIC?</h3>
+        <p>Linux allocates kernel TCP socket slab per TCP connection (~286 MiB at 100k in our benchmark). Multiplexing 100k QUIC sessions over 8 shared <code>SO_REUSEPORT</code> UDP sockets eliminates per-player kernel TCP slab completely.</p>
+      </div>
+      <div>
+        <h3>Where does 44.0 KB/s per region come from?</h3>
+        <p>Our cluster protocol compresses a region's full 100k-player ranking state into a 1,084-byte HMAC-SHA256-signed delta frame plus a 1,116-byte global snapshot reply at 20 Hz: <code>(1084 + 1116) × 20 = 44,000 B/s</code>.</p>
+      </div>
+      <div>
+        <h3>Does nf_conntrack really add ~320 bytes per flow?</h3>
+        <p>Yes, plus hash-bucket contention during SYN storms. Adding <code>iptables -t raw ... -j NOTRACK</code> on the game port bypasses conntrack tracking for those flows.</p>
+      </div>
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[kayberPro, sponsor]} />
+  </div>
+
+  <script>
+    import { SERVER_PRESETS, calcServerFootprint, formatBytes } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+
+    let activePreset = 'slim-quic';
+    const cmpEl = $('o-compare');
+
+    function applyPreset(id: string) {
+      const p = SERVER_PRESETS[id as keyof typeof SERVER_PRESETS];
+      if (!p) return;
+      activePreset = id;
+      inp('s-user').value = String(p.userspaceBytesPerConn);
+      inp('s-kern').value = String(p.kernelBytesPerConn);
+      inp('s-oh').value = String(p.wireOverheadIn);
+      $('s-preset-note').textContent = p.note;
+      document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
+        b.classList.toggle('tool-btn--active', b.dataset.preset === id);
+      });
+      render();
+    }
+
+    function render() {
+      const n = Number(inp('s-conn').value);
+      const ct = inp('s-ct').checked;
+      const oh = Number(inp('s-oh').value);
+      const r = calcServerFootprint({
+        connections: n,
+        userspaceBytesPerConn: Number(inp('s-user').value),
+        kernelBytesPerConn: Number(inp('s-kern').value),
+        includeConntrack: ct,
+        tickHz: Number(inp('s-hz').value),
+        payloadIn: Number(inp('s-pin').value),
+        payloadOut: Number(inp('s-pout').value),
+        wireOverheadIn: oh,
+        wireOverheadOut: oh,
+        regions: Number(inp('s-reg').value),
+        syncHz: Number(inp('s-shz').value),
+      });
+
+      $('v-conn').textContent = r.connections.toLocaleString('en-US');
+      $('o-total').textContent = formatBytes(r.totalBytes);
+      $('o-per').textContent = r.connections > 0 ? `${Math.round(r.totalBytes / r.connections).toLocaleString('en-US')} B / conn` : '—';
+      $('o-user').textContent = formatBytes(r.userspaceBytes);
+      $('o-kern').textContent = formatBytes(r.kernelBytes + r.conntrackBytes);
+      $('o-ct').textContent = ct ? `incl. ${formatBytes(r.conntrackBytes)} conntrack` : 'conntrack: bypassed';
+      $('o-bw').textContent = `${r.totalMbps.toFixed(1)} Mbps`;
+      $('o-pps').textContent = `in ${r.ingressMbps.toFixed(1)} · out ${r.egressMbps.toFixed(1)} Mbps · ${Math.round(r.updatesPerSec).toLocaleString('en-US')} msg/s`;
+
+      $('o-backbone').textContent = `1-KiB histogram fanout across ${r.regions} region${r.regions === 1 ? '' : 's'}: ${r.backboneKbPerSecPerRegion.toFixed(1)} KB/s per region (${r.backboneKbPerSecTotal.toFixed(1)} KB/s total coordinator backbone traffic), regardless of player count.`;
+
+      const rows = Object.values(SERVER_PRESETS).map((p) => {
+        const res = calcServerFootprint({ connections: n, ...p, includeConntrack: ct });
+        return { p, total: res.totalBytes };
+      });
+      const max = Math.max(...rows.map((x) => x.total), 1);
+      const colors = ['', 'tool-bar-fill--sand', 'tool-bar-fill--plum', 'tool-bar-fill--coral'];
+      cmpEl.replaceChildren();
+      rows.forEach(({ p, total }, i) => {
+        const wrap = document.createElement('div');
+        const head = document.createElement('div');
+        head.className = 'tool-bar-head';
+        const label = document.createElement('span');
+        label.textContent = p.short;
+        const strong = document.createElement('strong');
+        strong.textContent = formatBytes(total);
+        head.append(label, strong);
+        const track = document.createElement('div');
+        track.className = 'tool-bar-track';
+        const fill = document.createElement('div');
+        fill.className = `tool-bar-fill ${colors[i]}`.trim();
+        fill.style.width = `${Math.max(1.5, (total / max) * 100).toFixed(1)}%`;
+        track.append(fill);
+        wrap.append(head, track);
+        cmpEl.append(wrap);
+      });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => applyPreset(b.dataset.preset!));
+    });
+
+    ['s-user', 's-kern', 's-oh'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        activePreset = 'custom';
+        $('s-preset-note').textContent = 'Custom per-connection values.';
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('tool-btn--active'));
+        render();
+      });
+    });
+
+    ['s-conn', 's-ct', 's-hz', 's-reg', 's-pin', 's-pout', 's-shz'].forEach((id) => {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    });
+
+    $('s-copy').addEventListener('click', async () => {
+      const q = new URLSearchParams({
+        p: activePreset,
+        n: inp('s-conn').value,
+        u: inp('s-user').value,
+        k: inp('s-kern').value,
+        ct: inp('s-ct').checked ? '1' : '0',
+        hz: inp('s-hz').value,
+        reg: inp('s-reg').value,
+      });
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      history.replaceState(null, '', url);
+      try {
+        await navigator.clipboard.writeText(url);
+        $('s-status').textContent = 'Share link copied.';
+      } catch {
+        $('s-status').textContent = url;
+      }
+    });
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('p') && params.get('p')! in SERVER_PRESETS) applyPreset(params.get('p')!);
+    else applyPreset('slim-quic');
+    if (params.get('n')) inp('s-conn').value = params.get('n')!;
+    if (params.get('u')) inp('s-user').value = params.get('u')!;
+    if (params.get('k')) inp('s-kern').value = params.get('k')!;
+    if (params.get('ct') === '1') inp('s-ct').checked = true;
+    if (params.get('hz')) inp('s-hz').value = params.get('hz')!;
+    if (params.get('reg')) inp('s-reg').value = params.get('reg')!;
+    render();
+  </script>
+</BaseLayout>
