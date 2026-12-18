@@ -210,7 +210,7 @@ const en: Record<string, ServiceContent> = {
       'CI/CD pipelines (GitHub Actions, GitLab, or Jenkins) that build, test, scan, and deploy on push — with Trivy failing the build on critical CVEs before anything reaches production.',
       'Zero-downtime rolling deploys done properly: maxSurge/maxUnavailable tuned, connection draining, and graceful SIGTERM handling — so instances cycle out without dropping requests, even under load.',
       'Safe schema changes with the expand-contract pattern, so database migrations never break the version still running mid-rollout.',
-      'All infrastructure as Terraform — remote state in S3 with DynamoDB locking, a separate directory per environment (never workspaces), plan on every PR, and a manual approval to apply.',
+      'All infrastructure as Terraform — remote state in S3 with native locking (use_lockfile), a separate directory per environment (never workspaces), plan on every PR, and a manual approval to apply.',
       'OIDC instead of long-lived cloud keys, secrets in Secrets Manager (never committed), and least-privilege IAM so the pipeline can not nuke production.',
       'Docs and handover so any engineer can ship — not just the one who built it.',
     ],

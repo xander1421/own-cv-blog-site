@@ -7,7 +7,7 @@ import '../../styles/tools.css';
 
 const title = 'Free DevOps, AI & Keyboard Tools';
 const description =
-  'Free browser developer tools: EKS max pods calculator, LLM VRAM estimator, AI robots.txt & llms.txt generator, NAT Gateway cost, QUIC RAM, and keyboard tester.';
+  'Eight free browser developer tools: EKS cost & max-pods calculators, AI app security checklist, LLM VRAM estimator, AI robots.txt generator, NAT cost, and more.';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -16,6 +16,8 @@ const jsonLd = {
   description,
   url: 'https://www.alexpruteanu.cloud/tools/',
   hasPart: [
+    { '@type': 'WebApplication', name: 'AWS EKS Cost & Auto Mode Savings Calculator', url: 'https://www.alexpruteanu.cloud/tools/eks-cost-calculator/' },
+    { '@type': 'WebApplication', name: 'AI-Built App 20-Point Security & Launch Checklist', url: 'https://www.alexpruteanu.cloud/tools/ai-app-readiness-check/' },
     { '@type': 'WebApplication', name: 'AWS EKS Max Pods & ENI Prefix Delegation Calculator', url: 'https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/' },
     { '@type': 'WebApplication', name: 'LLM VRAM, GQA KV Cache & Quantization Calculator', url: 'https://www.alexpruteanu.cloud/tools/llm-vram-calculator/' },
     { '@type': 'WebApplication', name: 'AI robots.txt Generator & llms.txt Validator', url: 'https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/' },
@@ -43,6 +45,26 @@ const [, audit, sponsor, kayberPro] = ACTIVE_PARTNERS;
     </header>
 
     <section class="tool-grid" aria-label="Interactive tools">
+      <a class="tool-card tool-link-card" href="/tools/eks-cost-calculator/">
+        <span class="tool-badge tool-badge--sand">AWS · FinOps</span>
+        <h2>AWS EKS Cost &amp; Savings Calculator</h2>
+        <p>
+          Model EKS control plane, extended-support tax (<code>$438/mo</code>), Karpenter vs EKS Auto Mode's 12% fee,
+          Spot, Graviton, and <code>gp2</code> → <code>gp3</code> — export a ready-to-send FinOps brief.
+        </p>
+        <span class="tool-cta">Open EKS cost calculator →</span>
+      </a>
+
+      <a class="tool-card tool-link-card" href="/tools/ai-app-readiness-check/">
+        <span class="tool-badge tool-badge--coral">Security · Pre-Launch</span>
+        <h2>AI-Built App Security Checklist</h2>
+        <p>
+          20-point launch audit for apps built with Cursor, Claude Code, Copilot, or Lovable — instant severity score,
+          prioritized remediation list, and copyable Markdown / PDF report.
+        </p>
+        <span class="tool-cta">Run 20-point audit →</span>
+      </a>
+
       <a class="tool-card tool-link-card" href="/tools/eks-max-pods-calculator/">
         <span class="tool-badge tool-badge--sand">AWS · EKS</span>
         <h2>EKS Max Pods &amp; ENI Calculator</h2>

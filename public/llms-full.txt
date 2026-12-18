@@ -118,6 +118,8 @@ Highlights: Independent Rust implementation of the Hindsight coding-agent memory
 
 ### Free Browser Tools & Calculators
 URL: https://www.alexpruteanu.cloud/tools/
+- AWS EKS Cost & Savings Calculator: https://www.alexpruteanu.cloud/tools/eks-cost-calculator/ (editable `us-east-1` defaults for standard vs extended-support control planes, compounding right-sizing/Karpenter/Spot/Graviton/Savings Plan/`gp2`→`gp3` levers, EKS Auto Mode ~12% surcharge comparison, and Markdown FinOps brief export).
+- AI-Built App Security Checklist: https://www.alexpruteanu.cloud/tools/ai-app-readiness-check/ (20-check Pass/Unsure/Fail scorecard across Auth, Secrets, Input/Payments, Data/Backups, and Deploy/Ops with `localStorage` persistence, prioritized remediation, and Markdown/PDF export).
 - EKS Max Pods & ENI Calculator: https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/ (AWS VPC CNI standard ENI vs `/28` prefix delegation across 13 Nitro EC2 presets or custom specs, `kube-reserved` CPU/RAM, bottleneck detection, subnet CIDR IP check, `kubectl` command, shareable URL params).
 - LLM VRAM & KV Cache Calculator: https://www.alexpruteanu.cloud/tools/llm-vram-calculator/ (Llama 3.1/3.3 and Qwen 2.5 Hugging Face `config.json` GQA presets + custom/MoE overrides, GGUF/FP16/FP8 weights, FP16/FP8/Q4 KV cache, layer offload, 9-GPU fit table, theoretical bandwidth-bound decode estimate).
 - AI robots.txt & llms.txt Generator: https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/ (RFC 9309 `robots.txt` builder separating 20 search, AI-search, and AI-training crawlers into standalone blocks, plus offline `llms.txt` and `robots.txt` validator).

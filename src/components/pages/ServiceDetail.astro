@@ -16,6 +16,13 @@ const all = getServices(lang);
 const siteUrl = 'https://www.alexpruteanu.cloud';
 const related = all.filter((s) => s.slug !== service.slug);
 
+const SERVICE_TOOL: Partial<Record<string, { href: string; label: string }>> = {
+  'cost-optimization': { href: '/tools/eks-cost-calculator/', label: 'Estimate EKS savings first →' },
+  kubernetes: { href: '/tools/eks-max-pods-calculator/', label: 'Open EKS Max Pods calculator →' },
+  'ai-app-audit': { href: '/tools/ai-app-readiness-check/', label: 'Run free 20-point self-audit →' },
+};
+const toolLink = SERVICE_TOOL[service.slug];
+
 const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
@@ -54,7 +61,10 @@ const faqSchema = {
       <div class="svc-hero-text">
         <h1>{service.h1}</h1>
         <p class="svc-lead">{service.lead}</p>
-        <a href="https://cal.eu/alexpruteanu" class="cta-primary">{t('svc.bookDiscovery')}</a>
+        <div class="svc-cta-row">
+          <a href="https://cal.eu/alexpruteanu" class="cta-primary">{t('svc.bookDiscovery')}</a>
+          {toolLink && <a href={toolLink.href} class="cta-secondary">{toolLink.label}</a>}
+        </div>
       </div>
       <div class="svc-hero-art" aria-hidden="true">
         <svg viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -196,6 +206,32 @@ const faqSchema = {
   .cta-primary:active {
     transform: translateY(2px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 var(--color-coral-shadow);
+  }
+
+  .svc-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .cta-secondary {
+    display: inline-block;
+    padding: 0.85rem 1.25rem;
+    border-radius: 9px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+  }
+
+  .cta-secondary:hover {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    transform: translateY(-1px);
   }
 
   .svc-block {

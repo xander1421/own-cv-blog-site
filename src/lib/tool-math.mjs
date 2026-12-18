@@ -605,3 +605,236 @@ export function validateRobotsTxt(raw) {
 
   return { issues, stats: { groups, sitemaps, disallows, allows } };
 }
+
+// --- AWS EKS Cost, Extended Support & Auto Mode Savings Calculator ---
+// Published us-east-1 defaults (730 hrs/mo).
+export const EKS_CP_STANDARD_HR = 0.10;
+export const EKS_CP_EXTENDED_HR = 0.60;
+export const EBS_GP2_PER_GIB = 0.10;
+export const EBS_GP3_PER_GIB = 0.08;
+
+export function calcEksCost({
+  standardClusters = 2,
+  extendedClusters = 1,
+  monthlyCompute = 25_000,
+  gp2GiB = 10_000,
+  rightSizePct = 20,
+  spotSharePct = 35,
+  spotDiscountPct = 60,
+  gravitonSharePct = 50,
+  gravitonDiscountPct = 18,
+  spSharePct = 60,
+  spDiscountPct = 22,
+  autoModeSurchargePct = 12,
+} = {}) {
+  const std = Math.round(clamp(standardClusters, 0, 500));
+  const ext = Math.round(clamp(extendedClusters, 0, 500));
+  const compute = clamp(monthlyCompute, 0, 1e8);
+  const gp2 = clamp(gp2GiB, 0, 1e9);
+
+  const rsPct = clamp(rightSizePct, 0, 80);
+  const spSh = clamp(spotSharePct, 0, 100);
+  const spDisc = clamp(spotDiscountPct, 0, 90);
+  const gravSh = clamp(gravitonSharePct, 0, 100);
+  const gravDisc = clamp(gravitonDiscountPct, 0, 60);
+  const planSh = clamp(spSharePct, 0, 100);
+  const planDisc = clamp(spDiscountPct, 0, 75);
+  const amPct = clamp(autoModeSurchargePct, 0, 30);
+
+  const cpCurrent = std * HOURS_PER_MONTH * EKS_CP_STANDARD_HR + ext * HOURS_PER_MONTH * EKS_CP_EXTENDED_HR;
+  const cpAfterUpgrade = (std + ext) * HOURS_PER_MONTH * EKS_CP_STANDARD_HR;
+  const cpSavings = cpCurrent - cpAfterUpgrade;
+
+  const storageCurrent = gp2 * EBS_GP2_PER_GIB;
+  const storageAfter = gp2 * EBS_GP3_PER_GIB;
+  const storageSavings = storageCurrent - storageAfter;
+
+  const rightSizeSavings = compute * (rsPct / 100);
+  const afterRightSize = compute - rightSizeSavings;
+
+  const spotBase = afterRightSize * (spSh / 100);
+  const spotSavings = spotBase * (spDisc / 100);
+
+  const onDemandRem = afterRightSize - spotBase;
+  const gravitonSavings = onDemandRem * (gravSh / 100) * (gravDisc / 100);
+
+  const afterGravitonOd = onDemandRem - gravitonSavings;
+  const spSavings = afterGravitonOd * (planSh / 100) * (planDisc / 100);
+
+  const computeAfter = afterRightSize - spotSavings - gravitonSavings - spSavings;
+  const currentTotal = cpCurrent + compute + storageCurrent;
+  const karpenterTotal = cpAfterUpgrade + computeAfter + storageAfter;
+  const totalSavings = currentTotal - karpenterTotal;
+  const savingsPct = currentTotal > 0 ? (totalSavings / currentTotal) * 100 : 0;
+
+  // Auto Mode fee applies to On-Demand instance price (Savings Plans do not discount the surcharge).
+  const autoModeBaseOd = afterRightSize - gravitonSavings;
+  const autoModeSurcharge = autoModeBaseOd * (amPct / 100);
+  const autoModeTotal = karpenterTotal + autoModeSurcharge;
+
+  return {
+    standardClusters: std,
+    extendedClusters: ext,
+    monthlyCompute: compute,
+    gp2GiB: gp2,
+    cpCurrent,
+    cpAfterUpgrade,
+    cpSavings,
+    storageCurrent,
+    storageAfter,
+    storageSavings,
+    rightSizeSavings,
+    spotSavings,
+    gravitonSavings,
+    spSavings,
+    computeAfter,
+    currentTotal,
+    karpenterTotal,
+    totalSavings,
+    annualSavings: totalSavings * 12,
+    savingsPct,
+    autoModeSurcharge,
+    autoModeAnnual: autoModeSurcharge * 12,
+    autoModeTotal,
+  };
+}
+
+export function formatEksBrief(r) {
+  return [
+    '# AWS EKS Cost Optimization Estimate',
+    '',
+    `- Clusters: ${r.standardClusters} standard + ${r.extendedClusters} extended support`,
+    `- Current monthly spend (control plane + compute + gp2): ${formatUsd(r.currentTotal)} (${formatUsd(r.currentTotal * 12)}/yr)`,
+    `- Optimized (self-managed Karpenter): ${formatUsd(r.karpenterTotal)}/mo`,
+    `- Estimated savings: ${formatUsd(r.totalSavings)}/mo (${formatUsd(r.annualSavings)}/yr, ${r.savingsPct.toFixed(1)}%)`,
+    '',
+    '## Breakdown (monthly)',
+    `- Upgrade extended-support clusters ($0.60 -> $0.10/hr): -${formatUsd(r.cpSavings)}`,
+    `- Right-sizing + Karpenter consolidation: -${formatUsd(r.rightSizeSavings)}`,
+    `- Spot for interruptible workloads: -${formatUsd(r.spotSavings)}`,
+    `- Graviton (ARM64) on eligible On-Demand: -${formatUsd(r.gravitonSavings)}`,
+    `- Compute Savings Plan on stable baseline: -${formatUsd(r.spSavings)}`,
+    `- EBS gp2 -> gp3 migration: -${formatUsd(r.storageSavings)}`,
+    '',
+    `## EKS Auto Mode comparison`,
+    `- Estimated management surcharge (not discounted by Savings Plans): +${formatUsd(r.autoModeSurcharge)}/mo (+${formatUsd(r.autoModeAnnual)}/yr)`,
+    `- Total with EKS Auto Mode: ${formatUsd(r.autoModeTotal)}/mo`,
+    '',
+    '_Estimate based on user-supplied editable assumptions via https://www.alexpruteanu.cloud/tools/eks-cost-calculator/_',
+  ].join('\n');
+}
+
+// --- AI-Built App 20-Point Security & Launch Readiness Checklist ---
+// 5 categories × (1 critical=10, 2 high=4, 1 medium=2) = 20 pts/category = 100 exact.
+export const AI_CHECK_WEIGHTS = { critical: 10, high: 4, medium: 2 };
+
+export const AI_APP_CHECKS = [
+  { id: 'auth-server', cat: 'Auth & Access', sev: 'critical', title: 'Server-side auth on every private route & mutation', fix: 'Enforce session/JWT checks in API middleware or server handlers, not only in hidden frontend buttons or client routers.' },
+  { id: 'auth-idor', cat: 'Auth & Access', sev: 'high', title: 'Row-level ownership / IDOR checks on every record read & write', fix: 'Scope every query by the authenticated user/tenant ID (or enable and test Postgres RLS policies) so changing an ID in the URL never returns another user\'s row.' },
+  { id: 'auth-role', cat: 'Auth & Access', sev: 'high', title: 'Client-supplied userId, role, or isAdmin fields ignored', fix: 'Derive identity and roles exclusively from the verified server session or DB record — never from JSON request bodies.' },
+  { id: 'auth-webhook', cat: 'Auth & Access', sev: 'medium', title: 'Webhook HMAC signatures verified before processing', fix: 'Verify raw-body HMAC signatures (Stripe, Dodo, GitHub, Slack) using constant-time comparison and reject unsigned/replayed requests.' },
+
+  { id: 'sec-bundle', cat: 'Secrets & Data', sev: 'critical', title: 'Zero secret API or service-role keys in frontend bundle or Git', fix: 'Move service-role/secret keys strictly server-side, scan git history with gitleaks/trufflehog, and rotate any key that was ever committed or prefixed with NEXT_PUBLIC_/VITE_.' },
+  { id: 'sec-prompt', cat: 'Secrets & Data', sev: 'high', title: 'Credentials pasted into AI chats or logs have been rotated', fix: 'Rotate DB passwords, API tokens, and signing secrets that appeared in chat transcripts, screenshots, or console.log output.' },
+  { id: 'sec-cookie', cat: 'Secrets & Data', sev: 'high', title: 'HTTPS enforced + HttpOnly, Secure, SameSite session cookies', fix: 'Avoid storing long-lived auth tokens in localStorage where any XSS can steal them; set HttpOnly, Secure, and SameSite=Lax/Strict.' },
+  { id: 'sec-fields', cat: 'Secrets & Data', sev: 'medium', title: 'API responses use explicit field allowlists (no SELECT *)', fix: 'Return explicit DTO projections so password hashes, reset tokens, internal flags, or other users\' emails never leak into JSON.' },
+
+  { id: 'inp-pay', cat: 'Input & Payments', sev: 'critical', title: 'Prices, quotas & paid entitlements verified server-side', fix: 'Look up prices from your backend/payment provider catalog and unlock features only from verified webhooks — never trust client `price`, `plan`, or `?paid=true`.' },
+  { id: 'inp-sqli', cat: 'Input & Payments', sev: 'high', title: 'Parameterized SQL queries & schema-validated inputs', fix: 'Validate every payload with Zod/Pydantic/Protovalidate and pass all variables as bound query parameters (zero string concatenation in SQL/shell).' },
+  { id: 'inp-rate', cat: 'Input & Payments', sev: 'high', title: 'Rate limits + hard spend caps on AI/LLM & auth endpoints', fix: 'Apply per-IP/per-user rate limiting on login, signup, and LLM endpoints, and configure hard monthly provider billing caps so a bot can\'t drain your API key.' },
+  { id: 'inp-xss', cat: 'Input & Payments', sev: 'medium', title: 'No raw HTML injection, eval(), or unvalidated SSRF fetches', fix: 'Remove dangerouslySetInnerHTML/eval on user input and block private/metadata IP ranges (127.0.0.0/8, 169.254.169.254) on server-side URL fetches.' },
+
+  { id: 'db-backup', cat: 'Data & Backups', sev: 'critical', title: 'Automated encrypted backups + at least one verified restore', fix: 'Enable daily automated encrypted backups (plus PITR if available) and run an actual restore into a staging DB — untested backups fail silently.' },
+  { id: 'db-tx', cat: 'Data & Backups', sev: 'high', title: 'Atomic transactions, unique keys & foreign keys on writes', fix: 'Wrap credit/balance/inventory mutations in DB transactions with unique idempotency keys so double-clicks or webhook retries cannot double-grant.' },
+  { id: 'db-mig', cat: 'Data & Backups', sev: 'high', title: 'Versioned, backward-compatible database migrations', fix: 'Track schema changes in versioned SQL/ORM migrations (never ad-hoc console edits) and follow expand-contract so deploys stay zero-downtime.' },
+  { id: 'db-pii', cat: 'Data & Backups', sev: 'medium', title: 'Account deletion path & accurate privacy policy published', fix: 'Implement cascading user deletion/export and document every sub-processor (hosting, analytics, LLM APIs, payments) in /privacy.' },
+
+  { id: 'ops-ci', cat: 'Deploy & Ops', sev: 'critical', title: 'Automated CI builds, tests & dependency/CVE scans before deploy', fix: 'Block merges to main on failing tests, typecheck, and vulnerability scans (npm audit / trivy) — never deploy straight from a dirty laptop.' },
+  { id: 'ops-img', cat: 'Deploy & Ops', sev: 'high', title: 'Non-root, pinned runtime/container versions (no :latest)', fix: 'Pin exact base image tags/digests, run as a non-root user on a minimal/distroless image, and drop unnecessary Linux capabilities.' },
+  { id: 'ops-roll', cat: 'Deploy & Ops', sev: 'high', title: 'Health checks, zero-downtime deploy & tested rollback', fix: 'Add readiness/liveness probes, graceful SIGTERM shutdown, and practice rolling back one release before launch day.' },
+  { id: 'ops-obs', cat: 'Deploy & Ops', sev: 'medium', title: 'Structured logs (no secrets), error tracking & 5xx alerts', fix: 'Redact auth headers/tokens from logs, ship exceptions to Sentry/OpenTelemetry, and alert on 5xx spikes or downtime.' },
+];
+
+const SEV_RANK = { critical: 0, high: 1, medium: 2 };
+
+export function scoreAiAppAudit(answers = {}) {
+  let score = 0;
+  let maxScore = 0;
+  let passed = 0;
+  let failed = 0;
+  let unsure = 0;
+  let criticalGaps = 0;
+  let highGaps = 0;
+  let mediumGaps = 0;
+  const catMap = new Map();
+  const gaps = [];
+
+  for (const item of AI_APP_CHECKS) {
+    const w = AI_CHECK_WEIGHTS[item.sev];
+    maxScore += w;
+    if (!catMap.has(item.cat)) catMap.set(item.cat, { name: item.cat, score: 0, max: 0, passed: 0, total: 0 });
+    const c = catMap.get(item.cat);
+    c.max += w;
+    c.total += 1;
+
+    const st = answers[item.id] === 'pass' ? 'pass' : answers[item.id] === 'fail' ? 'fail' : 'unsure';
+    if (st === 'pass') {
+      score += w;
+      c.score += w;
+      c.passed += 1;
+      passed += 1;
+    } else {
+      if (st === 'fail') failed += 1;
+      else unsure += 1;
+      if (item.sev === 'critical') criticalGaps += 1;
+      else if (item.sev === 'high') highGaps += 1;
+      else mediumGaps += 1;
+      gaps.push({ ...item, state: st, weight: w });
+    }
+  }
+
+  gaps.sort((a, b) => SEV_RANK[a.sev] - SEV_RANK[b.sev] || (a.state === 'fail' ? -1 : 1) - (b.state === 'fail' ? -1 : 1));
+  const verdict = criticalGaps > 0 ? 'block' : score < 80 ? 'caution' : 'ready';
+
+  return {
+    score,
+    maxScore,
+    passed,
+    failed,
+    unsure,
+    criticalGaps,
+    highGaps,
+    mediumGaps,
+    verdict,
+    categories: Array.from(catMap.values()),
+    gaps,
+  };
+}
+
+export function formatAiAuditReport(appName, r) {
+  const name = (appName || 'Untitled App').trim() || 'Untitled App';
+  const verdictLabel =
+    r.verdict === 'block'
+      ? 'DO NOT LAUNCH — unresolved CRITICAL gaps'
+      : r.verdict === 'caution'
+        ? 'CAUTION — fix high-risk gaps before scaling'
+        : 'READY — all critical checks passed';
+  const lines = [
+    `# AI-Built App Launch Audit: ${name}`,
+    '',
+    `- Verified score: **${r.score} / ${r.maxScore}**`,
+    `- Verdict: ${verdictLabel}`,
+    `- Checks: ${r.passed} pass · ${r.failed} fail · ${r.unsure} unverified (${r.criticalGaps} critical, ${r.highGaps} high, ${r.mediumGaps} medium open)`,
+    '',
+  ];
+  if (r.gaps.length > 0) {
+    lines.push('## Open Findings (Prioritized)');
+    for (const g of r.gaps) {
+      lines.push(`- [${g.sev.toUpperCase()} · ${g.state.toUpperCase()}] **${g.title}** (${g.cat}) — ${g.fix}`);
+    }
+  } else {
+    lines.push('All 20 launch-readiness checks marked Pass.');
+  }
+  lines.push('', '_Generated via https://www.alexpruteanu.cloud/tools/ai-app-readiness-check/_');
+  return lines.join('\n');
+}

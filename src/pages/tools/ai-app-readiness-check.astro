@@ -1,0 +1,342 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { AI_APP_CHECKS, AI_CHECK_WEIGHTS } from '../../lib/tool-math.mjs';
+import '../../styles/tools.css';
+
+const title = 'AI-Built App Security Checklist';
+const description =
+  'Free 20-point launch readiness & security audit for apps built with Cursor, Claude Code, Copilot, or Lovable. Get a severity score and copyable Markdown report.';
+
+const faqs = [
+  {
+    q: 'Why do Unsure checks count as open gaps instead of partial credit?',
+    a: 'If you have not verified a control — like row-level ownership or a real database restore — treating it as passing creates false confidence. Unsure items are flagged separately from confirmed failures so you know exactly what to inspect before launch.',
+  },
+  {
+    q: 'What are the most common security bugs in AI-built apps?',
+    a: 'Missing server-side authorization checks (relying on hidden UI routes), client-supplied userId/price/role fields trusted by the backend, service-role API keys leaked via NEXT_PUBLIC_ or Git history, missing rate limits on LLM endpoints, and untested database backups.',
+  },
+  {
+    q: 'Does this checklist upload or scan my source code?',
+    a: 'No. Every toggle and score calculation runs strictly inside your browser with zero backend requests. You can export the resulting Markdown report or print it to PDF.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'AI-Built App 20-Point Security & Launch Checklist',
+    description,
+    url: 'https://www.alexpruteanu.cloud/tools/ai-app-readiness-check/',
+    applicationCategory: 'SecurityApplication',
+    operatingSystem: 'Any (Web Browser)',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const categories = Array.from(new Set(AI_APP_CHECKS.map((c) => c.cat)));
+const [, audit, sponsor] = ACTIVE_PARTNERS;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'AI-Built App Checklist' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">Pre-Launch Audit · Cursor, Claude Code, Copilot &amp; Lovable</p>
+      <h1>AI-Built App Security Checklist</h1>
+      <p class="tool-lead">
+        Score your app against the 20 production checks AI coding assistants most often skip — authZ, secrets, payments,
+        backups, and deploys. Every item starts <strong>Unsure</strong> until you verify it; get an instant severity
+        score (out of 100) and a prioritized, copyable remediation report.
+      </p>
+    </header>
+
+    <div class="tool-split">
+      <section class="tool-card" aria-label="20 security and readiness checks">
+        <h2>20-Point Self-Audit</h2>
+        <div class="tool-field">
+          <label for="a-name">App / project name (for exported report)</label>
+          <input type="text" id="a-name" placeholder="My SaaS MVP" maxlength="80" />
+        </div>
+
+        <div class="tool-presets" aria-label="Bulk actions">
+          <button type="button" class="tool-btn" id="a-reset">Reset all to Unsure</button>
+          <button type="button" class="tool-btn" id="a-all-pass">Mark all Pass</button>
+        </div>
+
+        {categories.map((cat) => (
+          <div class="tool-bot-group">
+            <h3>{cat} (20 pts)</h3>
+            {AI_APP_CHECKS.filter((c) => c.cat === cat).map((c) => (
+              <div class="tool-check-row" data-check={c.id}>
+                <div class="tool-check-head">
+                  <span class="tool-check-title">{c.title}</span>
+                  <span class={`tool-pill ${c.sev === 'critical' ? 'tool-pill--bad' : c.sev === 'high' ? 'tool-pill--warn' : 'tool-pill--good'}`}>
+                    {c.sev} · {AI_CHECK_WEIGHTS[c.sev as keyof typeof AI_CHECK_WEIGHTS]}pt
+                  </span>
+                </div>
+                <div class="tool-tri" role="group" aria-label={c.title}>
+                  <button type="button" data-val="pass">Pass</button>
+                  <button type="button" data-val="unsure" data-on="unsure">Unsure</button>
+                  <button type="button" data-val="fail">Fail</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+
+      <section class="tool-card tool-sticky" aria-label="Audit score and remediation">
+        <h2>Readiness Score</h2>
+
+        <div class="tool-stats tool-stats--2">
+          <div class="tool-stat">
+            <span class="tool-stat-label">Verified score</span>
+            <span class="tool-stat-value" id="ao-score">0 / 100</span>
+            <span class="tool-stat-sub" id="ao-counts">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Launch verdict</span>
+            <span class="tool-stat-value" id="ao-verdict-val">—</span>
+            <span class="tool-stat-sub" id="ao-sev">—</span>
+          </div>
+        </div>
+
+        <div class="tool-callout" id="ao-verdict">Review checks on the left to score your app.</div>
+
+        <h2 style="margin-top: 1.2rem;">Score by Category</h2>
+        <div class="tool-bars" id="ao-cats"></div>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="a-copy">Copy Markdown report</button>
+          <button type="button" class="tool-btn" id="a-print">Print / Save PDF</button>
+          <span class="tool-status" id="a-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <h2 style="margin-top: 1.25rem;">Prioritized Open Findings</h2>
+        <ul class="tool-issues" id="ao-gaps" aria-live="polite"></ul>
+
+        <p class="tool-note">
+          Progress stays strictly in your browser (saved locally via <code>localStorage</code> so you can return as you
+          fix items). Need deeper reference guides? See{' '}<a href="/blog/your-app-got-hacked-now-what/">Distroless Containers &amp; RCE Containment</a> and{' '}<a href="/blog/mastering-rolling-updates-zero-downtime-deployments/">Zero-Downtime Rolling Updates</a>.
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-convert" aria-label="Book an AI-built app audit">
+      <div>
+        <h2 id="ac-title">Want a senior engineer to audit &amp; fix these gaps before launch?</h2>
+        <p>
+          Full codebase, auth, payment, data-model, and cloud-security audit for Cursor/Claude/Copilot/Lovable apps —
+          prioritized findings report plus optional direct remediation and clean handover.
+        </p>
+      </div>
+      <div class="tool-actions" style="margin-top: 0;">
+        <a class="tool-btn tool-btn--primary" href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener">Book free 30-min call →</a>
+        <a class="tool-btn" id="ac-mail" href="mailto:alexpruteanu@hotmail.com">Email me this report</a>
+        <a class="tool-btn" href="/services/ai-app-audit">See audit deliverables</a>
+      </div>
+    </section>
+
+    <section class="tool-faq" aria-label="AI app security checklist FAQ">
+      {faqs.map((f) => (
+        <div>
+          <h3>{f.q}</h3>
+          <p>{f.a}</p>
+        </div>
+      ))}
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[audit, sponsor]} />
+  </div>
+
+  <script>
+    import { AI_APP_CHECKS, scoreAiAppAudit, formatAiAuditReport } from '../../lib/tool-math.mjs';
+
+    const STORAGE_KEY = 'ai-app-audit-v1';
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+
+    let answers: Record<string, string> = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved && typeof saved === 'object') answers = saved;
+    } catch {
+      answers = {};
+    }
+
+    let lastResult = scoreAiAppAudit(answers);
+
+    function syncButtons() {
+      document.querySelectorAll<HTMLElement>('[data-check]').forEach((row) => {
+        const id = row.dataset.check!;
+        const st = answers[id] === 'pass' ? 'pass' : answers[id] === 'fail' ? 'fail' : 'unsure';
+        row.querySelectorAll<HTMLButtonElement>('button[data-val]').forEach((btn) => {
+          if (btn.dataset.val === st) btn.dataset.on = st;
+          else delete btn.dataset.on;
+        });
+      });
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+      } catch {}
+    }
+
+    function render() {
+      const r = scoreAiAppAudit(answers);
+      lastResult = r;
+
+      const scoreEl = $('ao-score');
+      scoreEl.textContent = `${r.score} / ${r.maxScore}`;
+      scoreEl.className = `tool-stat-value ${r.verdict === 'ready' ? 'tool-stat-value--good' : r.verdict === 'caution' ? 'tool-stat-value--warn' : 'tool-stat-value--bad'}`;
+      $('ao-counts').textContent = `${r.passed} pass · ${r.failed} fail · ${r.unsure} unsure`;
+
+      const vVal = $('ao-verdict-val');
+      const vBox = $('ao-verdict');
+      if (r.verdict === 'block') {
+        vVal.textContent = 'Hold launch';
+        vVal.className = 'tool-stat-value tool-stat-value--bad';
+        vBox.className = 'tool-callout tool-callout--bad';
+        vBox.textContent = `Do not launch publicly yet: ${r.criticalGaps} critical check${r.criticalGaps === 1 ? '' : 's'} remain failed or unverified. Close every CRITICAL item below before taking real users or payments.`;
+      } else if (r.verdict === 'caution') {
+        vVal.textContent = 'Caution';
+        vVal.className = 'tool-stat-value tool-stat-value--warn';
+        vBox.className = 'tool-callout tool-callout--warn';
+        vBox.textContent = `All critical gates passed, but ${r.gaps.length} high/medium items are still open (${r.score}/100). Resolve HIGH items before scaling traffic or onboarding paid teams.`;
+      } else {
+        vVal.textContent = 'Ready';
+        vVal.className = 'tool-stat-value tool-stat-value--good';
+        vBox.className = 'tool-callout';
+        vBox.textContent = r.gaps.length === 0
+          ? 'All 20 checks marked Pass (100/100). Re-run after major refactors or new integrations.'
+          : `All critical gates passed and score is ${r.score}/100. Keep the ${r.gaps.length} remaining item${r.gaps.length === 1 ? '' : 's'} tracked for your next sprint.`;
+      }
+      $('ao-sev').textContent = `${r.criticalGaps} crit · ${r.highGaps} high · ${r.mediumGaps} med open`;
+
+      const cats = $('ao-cats');
+      cats.replaceChildren();
+      for (const c of r.categories) {
+        const pct = c.max > 0 ? Math.round((c.score / c.max) * 100) : 0;
+        const row = document.createElement('div');
+        const head = document.createElement('div');
+        head.className = 'tool-bar-head';
+        const sp = document.createElement('span');
+        sp.textContent = c.name;
+        const st = document.createElement('strong');
+        st.textContent = `${c.score}/${c.max} (${c.passed}/${c.total})`;
+        head.append(sp, st);
+        const track = document.createElement('div');
+        track.className = 'tool-bar-track';
+        const fill = document.createElement('div');
+        fill.className = `tool-bar-fill ${pct === 100 ? '' : pct >= 50 ? 'tool-bar-fill--sand' : 'tool-bar-fill--coral'}`.trim();
+        fill.style.width = `${pct}%`;
+        track.append(fill);
+        row.append(head, track);
+        cats.append(row);
+      }
+
+      const list = $('ao-gaps');
+      list.replaceChildren();
+      if (r.gaps.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'tool-issue tool-issue--ok';
+        const pill = document.createElement('span');
+        pill.className = 'tool-pill tool-pill--good';
+        pill.textContent = 'Clear';
+        const msg = document.createElement('span');
+        msg.textContent = 'No open findings — all 20 launch-readiness checks are marked Pass.';
+        li.append(pill, msg);
+        list.append(li);
+      } else {
+        for (const g of r.gaps) {
+          const li = document.createElement('li');
+          li.className = `tool-issue ${g.sev === 'critical' ? 'tool-issue--error' : 'tool-issue--warn'}`;
+          const pill = document.createElement('span');
+          pill.className = `tool-pill ${g.sev === 'critical' ? 'tool-pill--bad' : g.sev === 'high' ? 'tool-pill--warn' : 'tool-pill--good'}`;
+          pill.textContent = `${g.sev.slice(0, 4)} · ${g.state}`;
+          const body = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = g.title;
+          strong.style.display = 'block';
+          const fix = document.createElement('span');
+          fix.textContent = g.fix;
+          fix.style.color = 'var(--color-text-secondary)';
+          body.append(strong, fix);
+          li.append(pill, body);
+          list.append(li);
+        }
+      }
+
+      const name = inp('a-name').value.trim() || 'My App';
+      $('ac-title').textContent =
+        r.gaps.length > 0
+          ? `Want help auditing & fixing these ${r.gaps.length} open item${r.gaps.length === 1 ? '' : 's'} (${r.score}/100)?`
+          : 'Want an independent senior sign-off before launch?';
+
+      const topLines = r.gaps.slice(0, 8).map((g) => `- [${g.sev.toUpperCase()}/${g.state.toUpperCase()}] ${g.title}`).join('\n');
+      const more = r.gaps.length > 8 ? `\n...plus ${r.gaps.length - 8} more (attach copied Markdown report).` : '';
+      const subj = encodeURIComponent(`AI App Security Audit — ${name} (${r.score}/100, ${r.criticalGaps} critical)`);
+      const body = encodeURIComponent(`Hi Alexandru,\n\nI ran ${name} through your 20-point AI-Built App Security Checklist:\nScore: ${r.score}/100 (${r.passed} pass, ${r.failed} fail, ${r.unsure} unsure)\n\nTop open items:\n${topLines || '(none)'}${more}\n\nCan we review these on a 30-min call?\n`);
+      ($('ac-mail') as HTMLAnchorElement).href = `mailto:alexpruteanu@hotmail.com?subject=${subj}&body=${body}`;
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-check]').forEach((row) => {
+      const id = row.dataset.check!;
+      row.querySelectorAll<HTMLButtonElement>('button[data-val]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          answers[id] = btn.dataset.val!;
+          syncButtons();
+          save();
+          render();
+        });
+      });
+    });
+
+    $('a-reset').addEventListener('click', () => {
+      answers = {};
+      syncButtons();
+      save();
+      render();
+      $('a-status').textContent = 'Reset to Unsure.';
+    });
+
+    $('a-all-pass').addEventListener('click', () => {
+      answers = Object.fromEntries(AI_APP_CHECKS.map((c) => [c.id, 'pass']));
+      syncButtons();
+      save();
+      render();
+    });
+
+    inp('a-name').addEventListener('input', render);
+    $('a-print').addEventListener('click', () => window.print());
+    $('a-copy').addEventListener('click', async () => {
+      const md = formatAiAuditReport(inp('a-name').value, lastResult);
+      try {
+        await navigator.clipboard.writeText(md);
+        $('a-status').textContent = 'Markdown audit report copied.';
+      } catch {
+        $('a-status').textContent = 'Copy blocked — use Print / Save PDF.';
+      }
+    });
+
+    syncButtons();
+    render();
+  </script>
+</BaseLayout>

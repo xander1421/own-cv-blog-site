@@ -187,6 +187,6 @@ When your cluster's Kubernetes version leaves standard support, EKS automaticall
 
 ---
 
-**Try the numbers on your own cluster:** [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/) (check standard ENI limits vs `/28` prefix delegation and subnet IP exhaustion) and [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/) (exact break-even GB for Gateway vs Interface VPC Endpoints and `fck-nat`).
+**Try the numbers on your own cluster:** [AWS EKS Cost & Savings Calculator](/tools/eks-cost-calculator/) (plug in your spend, extended-support clusters, and Auto Mode's 12% fee for a copyable FinOps brief), [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/), and [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/).
 
 *I'm a DevOps and cloud cost engineer who does exactly this for a living: fixed-scope EKS and AWS cost audits that cut the bill 30–50% without touching reliability — and I hand you the runbook so it stays cut. If your AWS bill is growing faster than your revenue, [book a free 30-minute discovery call](https://cal.eu/alexpruteanu) and we'll find the waste together.*

@@ -31,6 +31,8 @@
 ## Free Interactive Tools & Calculators
 
 - [All Tools](https://www.alexpruteanu.cloud/tools/): Zero-login, client-side utilities for AWS FinOps/EKS, local LLMs, technical SEO, networking, and mechanical keyboards.
+- [AWS EKS Cost & Savings Calculator](https://www.alexpruteanu.cloud/tools/eks-cost-calculator/): Models EKS control plane, extended-support surcharge (`$438/mo`), Karpenter vs EKS Auto Mode 12% fee, Spot, Graviton, Savings Plans, and `gp2` → `gp3`, exporting a Markdown FinOps brief.
+- [AI-Built App Security Checklist](https://www.alexpruteanu.cloud/tools/ai-app-readiness-check/): 20-point pre-launch security & readiness scorecard (out of 100) for Cursor, Claude Code, Copilot, and Lovable apps with prioritized remediation and Markdown/PDF export.
 - [EKS Max Pods & ENI Calculator](https://www.alexpruteanu.cloud/tools/eks-max-pods-calculator/): AWS VPC CNI standard ENI vs `/28` prefix delegation calculator with `kube-reserved` CPU/RAM, bottleneck detection, subnet CIDR IP exhaustion check, and ready-to-copy `kubectl` snippet.
 - [LLM VRAM & KV Cache Calculator](https://www.alexpruteanu.cloud/tools/llm-vram-calculator/): Computes GGUF/FP16/FP8 weights, exact GQA KV cache (2K–128K context, FP16/FP8/Q4), runtime overhead, partial layer offload, theoretical bandwidth-bound decode ceilings, and fit across 9 GPUs.
 - [AI robots.txt & llms.txt Generator](https://www.alexpruteanu.cloud/tools/ai-robots-llms-generator/): Builds RFC 9309 `robots.txt` separating classic search, AI search, and AI training crawlers (`GPTBot`, `ClaudeBot`, `OAI-SearchBot`, etc.), plus an offline `llms.txt` and `robots.txt` validator.

@@ -1,0 +1,362 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import MonetizeSlot from '../../components/MonetizeSlot.astro';
+import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import '../../styles/tools.css';
+
+const title = 'AWS EKS Cost & Savings Calculator';
+const description =
+  'Estimate AWS EKS monthly spend: control plane, extended support ($438/mo), Karpenter vs EKS Auto Mode 12% surcharge, Spot, Graviton, gp2 to gp3, and savings.';
+
+const faqs = [
+  {
+    q: 'How much does EKS extended support cost per cluster?',
+    a: 'Standard EKS control planes cost $0.10/hr ($73/mo at 730 hours). Once a Kubernetes version enters extended support, AWS bills $0.60/hr ($438/mo) — a $365/mo ($4,380/yr) surcharge per legacy cluster.',
+  },
+  {
+    q: 'Do Savings Plans discount the EKS Auto Mode fee?',
+    a: 'No. AWS bills the EKS Auto Mode management fee (~12% on standard CPU instances) on top of EC2, and Savings Plans or Reserved Instances discount only the underlying EC2 compute portion, not the surcharge.',
+  },
+  {
+    q: 'Why do the optimization levers compound instead of adding up?',
+    a: 'Each lever trims what the previous lever left behind: right-sizing and Karpenter shrink your total compute first, Spot discounts the interruptible slice of that smaller base, Graviton lowers the remaining On-Demand slice, and Savings Plans cover the steady baseline.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'AWS EKS Cost & Auto Mode Savings Calculator',
+    description,
+    url: 'https://www.alexpruteanu.cloud/tools/eks-cost-calculator/',
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any (Web Browser)',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const [, audit, sponsor] = ACTIVE_PARTNERS;
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="tool-page">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: 'EKS Cost Calculator' }]} />
+
+    <header class="tool-hero">
+      <p class="tool-kicker">AWS FinOps · Control Plane, Karpenter &amp; Auto Mode</p>
+      <h1>AWS EKS Cost &amp; Savings Calculator</h1>
+      <p class="tool-lead">
+        Model your monthly EKS spend across standard vs extended-support control planes, compounding optimization levers
+        (right-sizing, Karpenter, Spot, Graviton, Compute Savings Plans, <code>gp2</code> → <code>gp3</code>), and the
+        exact dollar fee of <strong>EKS Auto Mode</strong> vs self-managed Karpenter. Every percentage is editable and
+        runs locally in your browser.
+      </p>
+    </header>
+
+    <div class="tool-split">
+      <section class="tool-card" aria-label="Cluster spend and optimization assumptions">
+        <h2>Current EKS Footprint</h2>
+        <div class="tool-presets" aria-label="Cluster size presets">
+          <button type="button" class="tool-btn" data-preset="startup">Startup ($5k/mo)</button>
+          <button type="button" class="tool-btn tool-btn--active" data-preset="growth">Growth ($25k/mo)</button>
+          <button type="button" class="tool-btn" data-preset="scale">Scale ($100k/mo)</button>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="c-std">Standard clusters ($73/mo)</label>
+            <input type="number" id="c-std" min="0" max="500" step="1" value="2" />
+          </div>
+          <div class="tool-field">
+            <label for="c-ext">Extended-support ($438/mo)</label>
+            <input type="number" id="c-ext" min="0" max="500" step="1" value="1" />
+          </div>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="c-comp">Worker EC2 spend ($/mo)</label>
+            <input type="number" id="c-comp" min="0" max="10000000" step="500" value="25000" />
+          </div>
+          <div class="tool-field">
+            <label for="c-gp2">EBS gp2 storage (GiB)</label>
+            <input type="number" id="c-gp2" min="0" max="100000000" step="1000" value="10000" />
+          </div>
+        </div>
+
+        <h2 style="margin-top: 1.15rem;">Optimization Assumptions (Editable)</h2>
+
+        <div class="tool-field">
+          <label for="c-rs">Right-size + Karpenter consolidation <span class="val" id="v-rs">20%</span></label>
+          <input type="range" id="c-rs" min="0" max="45" step="1" value="20" />
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="c-ss">Spot share <span class="val" id="v-ss">35%</span></label>
+            <input type="range" id="c-ss" min="0" max="80" step="5" value="35" />
+          </div>
+          <div class="tool-field">
+            <label for="c-sd">Spot discount <span class="val" id="v-sd">60%</span></label>
+            <input type="range" id="c-sd" min="20" max="80" step="5" value="60" />
+          </div>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="c-gs">Graviton share (of OD) <span class="val" id="v-gs">50%</span></label>
+            <input type="range" id="c-gs" min="0" max="100" step="5" value="50" />
+          </div>
+          <div class="tool-field">
+            <label for="c-gd">Graviton savings <span class="val" id="v-gd">18%</span></label>
+            <input type="range" id="c-gd" min="0" max="30" step="1" value="18" />
+          </div>
+        </div>
+
+        <div class="tool-row-2">
+          <div class="tool-field">
+            <label for="c-ps">Savings Plan share <span class="val" id="v-ps">60%</span></label>
+            <input type="range" id="c-ps" min="0" max="100" step="5" value="60" />
+          </div>
+          <div class="tool-field">
+            <label for="c-pd">Savings Plan discount <span class="val" id="v-pd">22%</span></label>
+            <input type="range" id="c-pd" min="0" max="45" step="1" value="22" />
+          </div>
+        </div>
+
+        <details class="tool-details">
+          <summary>EKS Auto Mode surcharge assumption</summary>
+          <div class="tool-field">
+            <label for="c-am">Auto Mode management fee (% of OD EC2) <span class="val" id="v-am">12%</span></label>
+            <input type="range" id="c-am" min="0" max="20" step="1" value="12" />
+          </div>
+        </details>
+      </section>
+
+      <section class="tool-card" aria-label="Estimated EKS savings">
+        <h2>Estimated Savings &amp; Auto Mode Cost</h2>
+
+        <div class="tool-stats tool-stats--2">
+          <div class="tool-stat">
+            <span class="tool-stat-label">Current spend</span>
+            <span class="tool-stat-value tool-stat-value--bad" id="o-cur">—</span>
+            <span class="tool-stat-sub" id="o-cur-yr">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Est. annual savings</span>
+            <span class="tool-stat-value tool-stat-value--good" id="o-save-yr">—</span>
+            <span class="tool-stat-sub" id="o-save-mo">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Extended-support tax</span>
+            <span class="tool-stat-value tool-stat-value--warn" id="o-ext">—</span>
+            <span class="tool-stat-sub" id="o-ext-yr">—</span>
+          </div>
+          <div class="tool-stat">
+            <span class="tool-stat-label">Auto Mode surcharge</span>
+            <span class="tool-stat-value" id="o-am">—</span>
+            <span class="tool-stat-sub" id="o-am-yr">—</span>
+          </div>
+        </div>
+
+        <h2 style="margin-top: 1.15rem;">Monthly Savings Breakdown</h2>
+        <div class="tool-bars" id="o-bars"></div>
+
+        <div class="tool-callout" id="o-verdict">Calculating…</div>
+
+        <div class="tool-actions">
+          <button type="button" class="tool-btn tool-btn--primary" id="c-brief">Copy FinOps brief (MD)</button>
+          <button type="button" class="tool-btn" id="c-link">Copy share link</button>
+          <button type="button" class="tool-btn" id="c-print">Print / PDF</button>
+          <span class="tool-status" id="c-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="tool-note">
+          <strong>Transparent estimate, not a guaranteed quote:</strong> uses published <code>us-east-1</code> control-plane
+          rates (<code>$0.10/hr</code> standard, <code>$0.60/hr</code> extended at 730 hrs/mo), EBS{' '}<code>$0.10 → $0.08/GiB-mo</code>, and your own editable percentages above. Excludes NAT Gateway &amp;
+          cross-AZ transfer (estimate those in the <a href="/tools/nat-gateway-calculator/">NAT Gateway Calculator</a>){' '}and check node pod density with the <a href="/tools/eks-max-pods-calculator/">EKS Max Pods Calculator</a>.
+          Read the full playbook: <a href="/blog/reduce-eks-aws-costs-2026/">Cut AWS EKS Costs 30–50%</a> and{' '}<a href="/blog/karpenter-vs-cluster-autoscaler-cost/">Karpenter vs Cluster Autoscaler</a>.
+        </p>
+      </section>
+    </div>
+
+    <section class="tool-convert" aria-label="Book an EKS cost audit">
+      <div>
+        <h2 id="conv-title">Want to validate these savings on your real AWS bill?</h2>
+        <p id="conv-body">
+          Fixed-scope 1–2 week EKS cost &amp; Karpenter audit with full runbook handover — no ongoing percentage skim
+          and no reliability regressions. Bring this estimate to a free 30-minute call.
+        </p>
+      </div>
+      <div class="tool-actions" style="margin-top: 0;">
+        <a class="tool-btn tool-btn--primary" href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener">Book free 30-min call →</a>
+        <a class="tool-btn" id="conv-mail" href="mailto:alexpruteanu@hotmail.com">Email me this brief</a>
+        <a class="tool-btn" href="/services/cost-optimization">See audit scope</a>
+      </div>
+    </section>
+
+    <section class="tool-faq" aria-label="EKS cost calculator FAQ">
+      {faqs.map((f) => (
+        <div>
+          <h3>{f.q}</h3>
+          <p>{f.a}</p>
+        </div>
+      ))}
+    </section>
+
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[audit, sponsor]} />
+  </div>
+
+  <script>
+    import { calcEksCost, formatEksBrief, formatUsd } from '../../lib/tool-math.mjs';
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const inp = (id: string) => $(id) as HTMLInputElement;
+
+    const PRESETS: Record<string, { std: number; ext: number; comp: number; gp2: number }> = {
+      startup: { std: 2, ext: 0, comp: 5000, gp2: 2000 },
+      growth: { std: 2, ext: 1, comp: 25000, gp2: 10000 },
+      scale: { std: 7, ext: 3, comp: 100000, gp2: 40000 },
+    };
+
+    const FIELDS = ['c-std', 'c-ext', 'c-comp', 'c-gp2', 'c-rs', 'c-ss', 'c-sd', 'c-gs', 'c-gd', 'c-ps', 'c-pd', 'c-am'];
+    let lastResult = calcEksCost();
+
+    function render() {
+      const r = calcEksCost({
+        standardClusters: Number(inp('c-std').value),
+        extendedClusters: Number(inp('c-ext').value),
+        monthlyCompute: Number(inp('c-comp').value),
+        gp2GiB: Number(inp('c-gp2').value),
+        rightSizePct: Number(inp('c-rs').value),
+        spotSharePct: Number(inp('c-ss').value),
+        spotDiscountPct: Number(inp('c-sd').value),
+        gravitonSharePct: Number(inp('c-gs').value),
+        gravitonDiscountPct: Number(inp('c-gd').value),
+        spSharePct: Number(inp('c-ps').value),
+        spDiscountPct: Number(inp('c-pd').value),
+        autoModeSurchargePct: Number(inp('c-am').value),
+      });
+      lastResult = r;
+
+      for (const k of ['rs', 'ss', 'sd', 'gs', 'gd', 'ps', 'pd', 'am']) {
+        $(`v-${k}`).textContent = `${inp(`c-${k}`).value}%`;
+      }
+
+      $('o-cur').textContent = `${formatUsd(r.currentTotal)}/mo`;
+      $('o-cur-yr').textContent = `${formatUsd(r.currentTotal * 12)} / yr`;
+      $('o-save-yr').textContent = `${formatUsd(r.annualSavings)}/yr`;
+      $('o-save-mo').textContent = `${formatUsd(r.totalSavings)}/mo (${r.savingsPct.toFixed(1)}%) → ${formatUsd(r.karpenterTotal)}/mo`;
+      $('o-ext').textContent = `${formatUsd(r.cpSavings)}/mo`;
+      $('o-ext-yr').textContent = r.extendedClusters > 0 ? `${formatUsd(r.cpSavings * 12)}/yr (${r.extendedClusters} legacy)` : 'none on extended support';
+      $('o-ext').className = `tool-stat-value ${r.extendedClusters > 0 ? 'tool-stat-value--warn' : 'tool-stat-value--good'}`;
+      $('o-am').textContent = `+${formatUsd(r.autoModeSurcharge)}/mo`;
+      $('o-am-yr').textContent = `+${formatUsd(r.autoModeAnnual)}/yr (${formatUsd(r.autoModeTotal)}/mo total)`;
+
+      const bars = [
+        { label: '1. Current baseline', val: r.currentTotal, cls: 'tool-bar-fill--coral', note: `${formatUsd(r.currentTotal)}/mo` },
+        { label: '2. Right-size + Karpenter savings', val: r.rightSizeSavings, cls: '', note: `-${formatUsd(r.rightSizeSavings)}/mo` },
+        { label: '3. Spot instance savings', val: r.spotSavings, cls: '', note: `-${formatUsd(r.spotSavings)}/mo` },
+        { label: '4. Graviton (ARM64) savings', val: r.gravitonSavings, cls: '', note: `-${formatUsd(r.gravitonSavings)}/mo` },
+        { label: '5. Compute Savings Plan savings', val: r.spSavings, cls: '', note: `-${formatUsd(r.spSavings)}/mo` },
+        { label: '6. Control plane upgrade + gp2 → gp3', val: r.cpSavings + r.storageSavings, cls: 'tool-bar-fill--sand', note: `-${formatUsd(r.cpSavings + r.storageSavings)}/mo` },
+        { label: '7. After optimization (self-managed Karpenter)', val: r.karpenterTotal, cls: 'tool-bar-fill--plum', note: `${formatUsd(r.karpenterTotal)}/mo` },
+        { label: '8. After optimization (EKS Auto Mode)', val: r.autoModeTotal, cls: 'tool-bar-fill--coral', note: `${formatUsd(r.autoModeTotal)}/mo` },
+      ];
+      const max = Math.max(r.currentTotal, r.autoModeTotal, 1);
+      const wrap = $('o-bars');
+      wrap.replaceChildren();
+      for (const b of bars) {
+        const row = document.createElement('div');
+        const head = document.createElement('div');
+        head.className = 'tool-bar-head';
+        const sp = document.createElement('span');
+        sp.textContent = b.label;
+        const st = document.createElement('strong');
+        st.textContent = b.note;
+        head.append(sp, st);
+        const track = document.createElement('div');
+        track.className = 'tool-bar-track';
+        const fill = document.createElement('div');
+        fill.className = `tool-bar-fill ${b.cls}`.trim();
+        fill.style.width = `${b.val > 0 ? Math.max(1.5, (b.val / max) * 100) : 0}%`;
+        track.append(fill);
+        row.append(head, track);
+        wrap.append(row);
+      }
+
+      const v = $('o-verdict');
+      if (r.autoModeAnnual >= 24_000) {
+        v.className = 'tool-callout';
+        v.textContent = `At this compute spend, EKS Auto Mode's ~${inp('c-am').value}% surcharge costs roughly ${formatUsd(r.autoModeAnnual)}/yr — self-managed Karpenter typically pays back its setup and maintenance fast. Upgrading ${r.extendedClusters} extended-support cluster${r.extendedClusters === 1 ? '' : 's'} recovers ${formatUsd(r.cpSavings * 12)}/yr with zero compute risk.`;
+      } else {
+        v.className = 'tool-callout tool-callout--warn';
+        v.textContent = `At smaller compute spend, EKS Auto Mode's estimated ${formatUsd(r.autoModeAnnual)}/yr fee can be cheaper than dedicated platform-engineer time running Karpenter yourself — weigh it against your team's capacity.`;
+      }
+
+      $('conv-title').textContent = `Verify up to ${formatUsd(r.annualSavings)}/yr in EKS savings on your real AWS bill`;
+      const subj = encodeURIComponent(`EKS Cost Audit — ~${formatUsd(r.annualSavings)}/yr est. savings (${formatUsd(r.currentTotal)}/mo)`);
+      const body = encodeURIComponent(`Hi Alexandru,\n\nI ran our numbers through your EKS Cost Calculator:\n\n${formatEksBrief(r)}\n\nCan we review these on a 30-min call?\n`);
+      ($('conv-mail') as HTMLAnchorElement).href = `mailto:alexpruteanu@hotmail.com?subject=${subj}&body=${body}`;
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = PRESETS[b.dataset.preset!];
+        inp('c-std').value = String(p.std);
+        inp('c-ext').value = String(p.ext);
+        inp('c-comp').value = String(p.comp);
+        inp('c-gp2').value = String(p.gp2);
+        document.querySelectorAll('[data-preset]').forEach((x) => x.classList.remove('tool-btn--active'));
+        b.classList.add('tool-btn--active');
+        render();
+      });
+    });
+
+    FIELDS.forEach((id) => {
+      $(id).addEventListener('input', () => {
+        if (['c-std', 'c-ext', 'c-comp', 'c-gp2'].includes(id)) {
+          document.querySelectorAll('[data-preset]').forEach((x) => x.classList.remove('tool-btn--active'));
+        }
+        render();
+      });
+    });
+
+    async function copy(text: string, msg: string) {
+      try {
+        await navigator.clipboard.writeText(text);
+        $('c-status').textContent = msg;
+      } catch {
+        $('c-status').textContent = 'Copy blocked — use Print / PDF or share URL.';
+      }
+    }
+
+    $('c-brief').addEventListener('click', () => copy(formatEksBrief(lastResult), 'FinOps Markdown brief copied.'));
+    $('c-print').addEventListener('click', () => window.print());
+    $('c-link').addEventListener('click', () => {
+      const q = new URLSearchParams(Object.fromEntries(FIELDS.map((id) => [id.slice(2), inp(id).value])));
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      history.replaceState(null, '', url);
+      copy(url, 'Share link copied.');
+    });
+
+    const params = new URLSearchParams(location.search);
+    for (const id of FIELDS) {
+      const v = params.get(id.slice(2));
+      if (v !== null && Number.isFinite(Number(v))) inp(id).value = v;
+    }
+    render();
+  </script>
+</BaseLayout>

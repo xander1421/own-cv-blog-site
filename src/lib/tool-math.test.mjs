@@ -8,6 +8,11 @@ import {
   calcNatGateway,
   calcServerFootprint,
   calcEksMaxPods,
+  calcEksCost,
+  formatEksBrief,
+  scoreAiAppAudit,
+  formatAiAuditReport,
+  AI_APP_CHECKS,
   calcLlmVram,
   generateRobotsTxt,
   validateLlmsTxt,
@@ -121,4 +126,55 @@ test('generateRobotsTxt and validators catch real errors and accept clean output
 
   const badL = validateLlmsTxt('No H1 here\n- [Rel](/foo)\n');
   assert.ok(badL.issues.filter((i) => i.level === 'error').length >= 2);
+});
+
+test('calcEksCost computes extended support penalty, compounding levers, and Auto Mode surcharge', () => {
+  const r = calcEksCost({
+    standardClusters: 2,
+    extendedClusters: 1,
+    monthlyCompute: 25_000,
+    gp2GiB: 10_000,
+    rightSizePct: 20,
+    spotSharePct: 35,
+    spotDiscountPct: 60,
+    gravitonSharePct: 50,
+    gravitonDiscountPct: 18,
+    spSharePct: 60,
+    spDiscountPct: 22,
+    autoModeSurchargePct: 12,
+  });
+  // 1 extended cluster saves 730 * 0.50 = 365/mo
+  assert.ok(Math.abs(r.cpSavings - 365) < 1e-6);
+  // 10,000 GiB gp2 -> gp3 saves 10,000 * 0.02 = 200/mo
+  assert.ok(Math.abs(r.storageSavings - 200) < 1e-6);
+  // right-size 20% of 25k = 5k -> 20k remaining
+  assert.ok(Math.abs(r.rightSizeSavings - 5000) < 1e-6);
+  // spot: 35% of 20k = 7k * 60% = 4200
+  assert.ok(Math.abs(r.spotSavings - 4200) < 1e-6);
+  // Auto Mode surcharge strictly positive and adds to karpenterTotal
+  assert.ok(r.autoModeSurcharge > 0);
+  assert.ok(Math.abs(r.autoModeTotal - (r.karpenterTotal + r.autoModeSurcharge)) < 1e-6);
+  assert.match(formatEksBrief(r), /AWS EKS Cost Optimization Estimate/);
+});
+
+test('scoreAiAppAudit sums to 100 exact, blocks on any critical gap, and sorts failures first', () => {
+  assert.equal(AI_APP_CHECKS.length, 20);
+  const empty = scoreAiAppAudit({});
+  assert.equal(empty.maxScore, 100);
+  assert.equal(empty.score, 0);
+  assert.equal(empty.criticalGaps, 5);
+  assert.equal(empty.verdict, 'block');
+
+  const allPass = Object.fromEntries(AI_APP_CHECKS.map((c) => [c.id, 'pass']));
+  const ready = scoreAiAppAudit(allPass);
+  assert.equal(ready.score, 100);
+  assert.equal(ready.verdict, 'ready');
+  assert.equal(ready.gaps.length, 0);
+
+  const oneCritFail = { ...allPass, 'inp-pay': 'fail' };
+  const blocked = scoreAiAppAudit(oneCritFail);
+  assert.equal(blocked.score, 90);
+  assert.equal(blocked.verdict, 'block');
+  assert.equal(blocked.gaps[0].id, 'inp-pay');
+  assert.match(formatAiAuditReport('Acme', blocked), /DO NOT LAUNCH/);
 });
