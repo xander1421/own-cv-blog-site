@@ -1,2 +1,0 @@
-horizon = sphere(1, segs=64)
-disk = revolve([(3,-0.018),(12,0),(3,0.018),(3,-0.018)], segs=128)

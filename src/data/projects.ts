@@ -10,7 +10,7 @@ export function getProjects(lang: Lang) {
       tech: ["Go", "Rust", "Slint", "Signal Protocol", "LiveKit"],
       live: "/projects/chatter",
       liveLabel: c.indexProject1LiveLabel,
-      icon: "blackhole"
+      icon: "chatter"
     },
     {
       title: "Hindsight RS",
