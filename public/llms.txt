@@ -1,6 +1,6 @@
-# Alexandru Pruteanu — DevOps, Cloud, Rust & Go Systems Consultant
+# Alexandru Pruteanu — Cloud Security, Reliability, AWS & Rust/Go Consultant
 
-> DevOps & cloud infrastructure consultant and Rust/Go systems engineer (6+ years AWS, Kubernetes/EKS, Terraform, zero-downtime cloud migrations, cloud cost optimization, AI-built app security/architecture audits, and self-hosted end-to-end encrypted software). Available for fixed-scope projects or day-rate consulting with handover so your team owns everything.
+> Cloud security, disaster recovery, and DevOps consultant and Rust/Go systems engineer (6+ years AWS, Kubernetes/EKS, Terraform/Terragrunt — owning a bank's multi-region AWS identity platform, threat modeling, zero-downtime stateful migrations, IMDSv2/IAM/WAF hardening, cloud cost optimization, AI-built app security audits, and self-hosted end-to-end encrypted software). Available for fixed-scope projects or day-rate consulting with handover so your team owns everything.
 
 - Full machine-readable dossier: https://www.alexpruteanu.cloud/llms-full.txt
 - Structured services JSON: https://www.alexpruteanu.cloud/services.json

@@ -1,0 +1,519 @@
+---
+// Full-page continuous Three.js GLSL + 3D Topographic Experience.
+// Fixed full-viewport canvas behind the entire homepage with smooth scroll-choreographed
+// 3D camera flight, shifting volumetric diagonal light beams, fwidth anti-aliased
+// topographic elevation contours, glowing horizon rim, and 3D depth-bokeh motes.
+---
+
+<div class="three-page-stage" id="three-page-stage" aria-hidden="true">
+  <div class="three-page-fallback"></div>
+  <canvas id="three-page-canvas"></canvas>
+  <div class="three-page-vignette"></div>
+</div>
+
+<script>
+  import * as THREE from 'three';
+
+  (() => {
+    const stage = document.getElementById('three-page-stage');
+    const canvas = document.getElementById('three-page-canvas') as HTMLCanvasElement | null;
+    if (!stage || !canvas) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = window.innerWidth < 768;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !isMobile,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
+    renderer.setClearColor(0x090a0e, 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 90);
+    camera.position.set(0, 2.35, 7.2);
+    camera.lookAt(0, 0.15, -4.0);
+
+    const SIMPLEX_GLSL = /* glsl */ `
+      vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+      vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+      float snoise(vec3 v) {
+        const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+        const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+        vec3 i  = floor(v + dot(v, C.yyy));
+        vec3 x0 = v - i + dot(i, C.xxx);
+        vec3 g = step(x0.yzx, x0.xyz);
+        vec3 l = 1.0 - g;
+        vec3 i1 = min(g.xyz, l.zxy);
+        vec3 i2 = max(g.xyz, l.zxy);
+        vec3 x1 = x0 - i1 + C.xxx;
+        vec3 x2 = x0 - i2 + C.yyy;
+        vec3 x3 = x0 - D.yyy;
+        i = mod289(i);
+        vec4 p = permute(permute(permute(
+                  i.z + vec4(0.0, i1.z, i2.z, 1.0))
+                + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+                + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+        float n_ = 0.142857142857;
+        vec3 ns = n_ * D.wyz - D.xzx;
+        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+        vec4 x_ = floor(j * ns.z);
+        vec4 y_ = floor(j - 7.0 * x_);
+        vec4 x = x_ * ns.x + ns.yyyy;
+        vec4 y = y_ * ns.x + ns.yyyy;
+        vec4 h = 1.0 - abs(x) - abs(y);
+        vec4 b0 = vec4(x.xy, y.xy);
+        vec4 b1 = vec4(x.zw, y.zw);
+        vec4 s0 = floor(b0) * 2.0 + 1.0;
+        vec4 s1 = floor(b1) * 2.0 + 1.0;
+        vec4 sh = -step(h, vec4(0.0));
+        vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+        vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+        vec3 p0 = vec3(a0.xy, h.x);
+        vec3 p1 = vec3(a0.zw, h.y);
+        vec3 p2 = vec3(a1.xy, h.z);
+        vec3 p3 = vec3(a1.zw, h.w);
+        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+        m = m * m;
+        return 42.0 * dot(m * m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+      }
+    `;
+
+    // -------------------------------------------------------------------------
+    // LAYER 1: Scroll-Choreographed Volumetric Beams + Horizon Rim + Film Grain
+    // -------------------------------------------------------------------------
+    const backdropUniforms = {
+      uTime: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uScroll: { value: 0 },
+      uRes: { value: new THREE.Vector2(1440, 900) },
+    };
+
+    const backdropMat = new THREE.ShaderMaterial({
+      uniforms: backdropUniforms,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.9999, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uScroll;
+        uniform vec2 uRes;
+        varying vec2 vUv;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+          p -= uMouse * vec2(0.06, 0.04);
+
+          vec3 col = vec3(0.035, 0.039, 0.055);
+          vec3 coral = vec3(0.875, 0.380, 0.310); // #df614f
+          vec3 teal  = vec3(0.447, 0.745, 0.753); // #72bec0
+          vec3 sand  = vec3(0.808, 0.769, 0.620); // #cec49e
+          vec3 plum  = vec3(0.460, 0.400, 0.620); // #75669e
+
+          // Diagonal light blades slowly pivot across the scroll journey
+          float ang = 0.64 - uScroll * 0.52;
+          mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+          vec2 rp = rot * p;
+
+          float blades = 0.0;
+          float tealMix = 0.0;
+          for (int i = 0; i < 6; i++) {
+            float fi = float(i) - 2.5;
+            float center = fi * 0.21 + sin(uTime * 0.26 + fi * 1.1 + uScroll * 3.1) * 0.03;
+            float dist = abs(rp.x - center);
+            float width = 0.046 + 0.015 * sin(fi * 1.7);
+            float beam = smoothstep(width * 2.25, 0.0, dist);
+            float wave = 0.62 + 0.38 * sin(rp.y * 2.4 - uTime * (0.62 + float(i) * 0.06) + fi * 1.6 + uScroll * 2.5);
+            float yFade = smoothstep(1.0, 0.12, abs(rp.y));
+            float cVal = beam * beam * wave * yFade;
+            blades += cVal * (1.0 - abs(fi) * 0.15);
+            if (i >= 3) tealMix += cVal * 0.95;
+          }
+
+          // Hero & Final CTA glow brightest; mid-page eases gently for reading comfort
+          float heroAndEnd = 1.0 - 0.38 * sin(uScroll * 3.14159);
+          // Shift color mood smoothly across acts: coral+teal -> teal+plum -> coral+teal crescendo
+          vec3 actTint = mix(coral, plum, smoothstep(0.25, 0.62, uScroll) * (1.0 - smoothstep(0.72, 0.96, uScroll)));
+          vec3 beamCol = mix(actTint, teal, clamp(tealMix / max(blades, 0.001), 0.0, 1.0));
+          beamCol = mix(beamCol, sand, 0.14 * smoothstep(0.6, 1.4, blades));
+          col += beamCol * blades * 0.40 * heroAndEnd;
+
+          // Curved atmospheric horizon rim rises slightly near top (hero) and bottom (CTA portal)
+          float horizonPresence = smoothstep(0.45, 0.0, uScroll) + smoothstep(0.62, 1.0, uScroll);
+          vec2 arcCenter = vec2(0.0, -1.80 + smoothstep(0.68, 1.0, uScroll) * 0.14);
+          float arcR = 1.60;
+          float dArc = length(p - arcCenter) - arcR;
+          float arcHalo = exp(-abs(dArc) * 14.0) * smoothstep(0.98, 0.0, abs(p.x));
+          float arcRim  = exp(-abs(dArc) * 135.0) * smoothstep(0.88, 0.0, abs(p.x));
+          float glide = sin(uTime * 0.42 + uScroll * 2.2) * 0.36;
+          float glideSpot = exp(-pow((p.x - glide) * 2.5, 2.0));
+
+          vec3 horizonCol = mix(teal, coral, smoothstep(-0.45, 0.55, p.x - glide * 0.5));
+          col += horizonCol * arcHalo * (0.20 + 0.22 * glideSpot) * clamp(horizonPresence, 0.22, 1.15);
+          col += mix(horizonCol, vec3(0.97, 0.99, 1.0), 0.52) * arcRim * (0.36 + 0.56 * glideSpot) * clamp(horizonPresence, 0.15, 1.15);
+
+          // Soft atmospheric vignette
+          float vig = smoothstep(1.30, 0.24, length(p * vec2(0.74, 1.02)));
+          col *= mix(0.36, 1.0, vig);
+
+          // Fine photographic film grain
+          col += (hash(gl_FragCoord.xy + fract(uTime) * 13.0) - 0.5) * 0.026;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
+    backdropMesh.frustumCulled = false;
+    backdropMesh.renderOrder = -10;
+    scene.add(backdropMesh);
+
+    // -------------------------------------------------------------------------
+    // LAYER 2: Infinite 3D Scroll-Flowing Topographic Ridge Field
+    // -------------------------------------------------------------------------
+    const segX = isMobile ? 76 : 148;
+    const segY = isMobile ? 52 : 96;
+    const terrainGeo = new THREE.PlaneGeometry(30, 22, segX, segY);
+    terrainGeo.rotateX(-Math.PI * 0.485);
+
+    const terrainUniforms = {
+      uTime: { value: 0 },
+      uScroll: { value: 0 },
+      uMouseWorld: { value: new THREE.Vector2(0, 0) },
+      uHover: { value: 0 },
+    };
+
+    const terrainMat = new THREE.ShaderMaterial({
+      uniforms: terrainUniforms,
+      transparent: true,
+      depthWrite: true,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uScroll;
+        uniform vec2 uMouseWorld;
+        uniform float uHover;
+        varying float vElev;
+        varying vec3 vWorldPos;
+        varying float vCursorProx;
+        ${SIMPLEX_GLSL}
+
+        void main() {
+          vec3 pos = position;
+
+          // Scrolling forward flies endlessly across the procedural 3D ridge landscape
+          float zFlow = pos.z * 0.21 - uTime * 0.12 - uScroll * 4.8;
+          float n1 = snoise(vec3(pos.x * 0.20, zFlow, uTime * 0.06));
+          float n2 = snoise(vec3(pos.x * 0.48 + 4.1, zFlow * 2.1 - uTime * 0.08, uTime * 0.10)) * 0.40;
+          float valley = smoothstep(0.0, 5.2, abs(pos.x));
+          float elev = (n1 + n2) * (0.70 + 0.58 * valley);
+
+          // Interactive 3D pointer gravity wave on terrain surface
+          float dMouse = length(pos.xz - uMouseWorld);
+          float ripple = exp(-dMouse * dMouse * 0.22) * uHover;
+          elev += ripple * (0.62 + 0.16 * sin(dMouse * 4.4 - uTime * 3.2));
+
+          float curve = dot(pos.xz, pos.xz) * 0.0095;
+          pos.y += elev - curve - 0.85;
+
+          vElev = elev;
+          vCursorProx = ripple;
+          vec4 wp = modelMatrix * vec4(pos, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform float uScroll;
+        varying float vElev;
+        varying vec3 vWorldPos;
+        varying float vCursorProx;
+
+        void main() {
+          float scale = 5.2;
+          float h = vElev * scale;
+          float fw = max(fwidth(h), 0.002);
+          float line = 1.0 - smoothstep(0.0, fw * 1.45, abs(fract(h - 0.5) - 0.5));
+
+          float hMaj = vElev * (scale / 3.0);
+          float fwMaj = max(fwidth(hMaj), 0.002);
+          float majLine = 1.0 - smoothstep(0.0, fwMaj * 1.75, abs(fract(hMaj - 0.5) - 0.5));
+
+          float wavePos = sin(uTime * 0.45 + uScroll * 3.2) * 8.0;
+          float scan = exp(-pow((vWorldPos.x - wavePos) * 0.30, 2.0));
+          float zPulse = exp(-pow((vWorldPos.z + mod(uTime * 2.6 + uScroll * 10.0, 18.0) - 9.0) * 0.50, 2.0));
+
+          vec3 baseDark = vec3(0.035, 0.040, 0.056);
+          vec3 teal     = vec3(0.447, 0.745, 0.753);
+          vec3 coral    = vec3(0.875, 0.380, 0.310);
+          vec3 sand     = vec3(0.808, 0.769, 0.620);
+
+          float peakMix = smoothstep(0.12, 0.92, vElev);
+          vec3 lineCol = mix(teal, coral, peakMix);
+          lineCol = mix(lineCol, sand, clamp(scan * 0.42 + vCursorProx * 0.78, 0.0, 1.0));
+
+          // Keep mid-page calm yet unmistakably alive behind frosted cards
+          float mood = 1.0 - 0.22 * sin(uScroll * 3.14159);
+          float intensity = (line * (0.28 + 0.45 * scan + 0.38 * zPulse + 0.80 * vCursorProx)
+                           + majLine * (0.34 + 0.34 * scan)) * mood;
+
+          vec3 color = baseDark + lineCol * intensity;
+
+          float edgeX = smoothstep(14.0, 4.8, abs(vWorldPos.x));
+          float edgeZ = smoothstep(10.5, 2.2, abs(vWorldPos.z + 1.5));
+          float alpha = clamp((0.64 + intensity * 0.52) * edgeX * edgeZ, 0.0, 0.95);
+
+          gl_FragColor = vec4(color, alpha);
+        }
+      `,
+    });
+
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.position.set(0, -0.78, -2.2);
+    scene.add(terrainMesh);
+
+    // -------------------------------------------------------------------------
+    // LAYER 3: 3D Floating Depth-Bokeh Particles Across Whole Journey
+    // -------------------------------------------------------------------------
+    const pCount = isMobile ? 160 : 380;
+    const pPos = new Float32Array(pCount * 3);
+    const pSeed = new Float32Array(pCount);
+    const pColor = new Float32Array(pCount * 3);
+    const palette = [
+      new THREE.Color('#72bec0'),
+      new THREE.Color('#df614f'),
+      new THREE.Color('#cec49e'),
+      new THREE.Color('#d6e4ea'),
+    ];
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3 + 0] = (Math.random() - 0.5) * 20;
+      pPos[i * 3 + 1] = (Math.random() - 0.2) * 8.5;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 16 - 2.0;
+      pSeed[i] = Math.random() * 6.28318;
+      const c = palette[i % palette.length];
+      pColor[i * 3 + 0] = c.r;
+      pColor[i * 3 + 1] = c.g;
+      pColor[i * 3 + 2] = c.b;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 1));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(pColor, 3));
+
+    const pUniforms = {
+      uTime: { value: 0 },
+      uScroll: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+    };
+    const pMat = new THREE.ShaderMaterial({
+      uniforms: pUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uScroll;
+        uniform float uPixelRatio;
+        attribute float aSeed;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          vColor = color;
+          vec3 p = position;
+          p.y += mod(uTime * 0.16 + aSeed + uScroll * 4.5, 7.0) - 3.5;
+          p.x += sin(uTime * 0.30 + aSeed * 2.0) * 0.32;
+          p.z += mod(uScroll * 7.5 + aSeed * 2.0, 14.0) - 7.0;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float dist = max(-mv.z, 1.0);
+          gl_PointSize = clamp((17.0 / dist) * uPixelRatio, 1.4, 5.4);
+          vAlpha = smoothstep(15.0, 3.8, dist) * (0.26 + 0.28 * sin(uTime * 1.1 + aSeed * 3.0));
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision mediump float;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float glow = smoothstep(0.5, 0.04, d);
+          gl_FragColor = vec4(vColor, glow * glow * vAlpha);
+        }
+      `,
+    });
+    scene.add(new THREE.Points(pGeo, pMat));
+
+    // -------------------------------------------------------------------------
+    // Resize, Pointer, Smooth Scroll Camera Choreography
+    // -------------------------------------------------------------------------
+    const resize = () => {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      backdropUniforms.uRes.value.set(w, h);
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    const mouseTarget = new THREE.Vector2(0, 0);
+    const mouseSmooth = new THREE.Vector2(0, 0);
+    let hoverTarget = 0;
+    let hoverSmooth = 0;
+    let scrollTarget = 0;
+    let scrollSmooth = 0;
+
+    const readScroll = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollTarget = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    };
+    readScroll();
+    window.addEventListener('scroll', readScroll, { passive: true });
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        mouseTarget.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseTarget.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        hoverTarget = 1;
+      },
+      { passive: true }
+    );
+    document.addEventListener('pointerleave', () => { hoverTarget = 0; }, { passive: true });
+
+    let lastNow = performance.now();
+    let elapsed = 0;
+    let raf = 0;
+
+    const renderFrame = (dt: number) => {
+      elapsed += dt;
+      mouseSmooth.lerp(mouseTarget, 0.055);
+      hoverSmooth += (hoverTarget - hoverSmooth) * 0.05;
+      scrollSmooth += (scrollTarget - scrollSmooth) * 0.07;
+
+      const s = scrollSmooth;
+      backdropUniforms.uTime.value = elapsed;
+      backdropUniforms.uMouse.value.copy(mouseSmooth);
+      backdropUniforms.uScroll.value = s;
+
+      terrainUniforms.uTime.value = elapsed;
+      terrainUniforms.uScroll.value = s;
+      terrainUniforms.uMouseWorld.value.set(mouseSmooth.x * 7.0, -mouseSmooth.y * 4.5 - 1.5);
+      terrainUniforms.uHover.value = hoverSmooth;
+
+      pUniforms.uTime.value = elapsed;
+      pUniforms.uScroll.value = s;
+
+      // Smooth multi-act 3D camera flight across scroll progress 0 -> 1
+      const bankX = Math.sin(s * Math.PI * 2.0) * 1.15;
+      const archY = Math.sin(s * Math.PI) * 1.25;
+      const diveZ = Math.sin(s * Math.PI) * 1.65;
+
+      camera.position.x = mouseSmooth.x * 0.7 + bankX;
+      camera.position.y = 2.35 + mouseSmooth.y * 0.25 + archY;
+      camera.position.z = 7.2 - diveZ;
+      camera.lookAt(mouseSmooth.x * 0.18 - bankX * 0.25, 0.16 - archY * 0.35, -4.2);
+
+      renderer.render(scene, camera);
+    };
+
+    const tick = () => {
+      if (document.hidden) {
+        raf = 0;
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.min((now - lastNow) * 0.001, 0.05);
+      lastNow = now;
+      renderFrame(dt);
+      raf = requestAnimationFrame(tick);
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !raf && !reducedMotion) {
+        lastNow = performance.now();
+        tick();
+      }
+    });
+
+    renderFrame(0.016);
+    stage.classList.add('is-gl-ready');
+    if (!reducedMotion) {
+      raf = requestAnimationFrame(tick);
+    }
+  })();
+</script>
+
+<style>
+  .three-page-stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 0;
+    overflow: hidden;
+    background: #090a0e;
+    pointer-events: none;
+  }
+
+  .three-page-fallback {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 64% 58% at 44% 46%, rgba(223, 97, 79, 0.24), transparent 68%),
+      radial-gradient(ellipse 68% 58% at 62% 58%, rgba(114, 190, 192, 0.22), transparent 68%),
+      #090a0e;
+    transition: opacity 0.6s ease;
+  }
+
+  .three-page-stage.is-gl-ready .three-page-fallback {
+    opacity: 0;
+  }
+
+  #three-page-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .three-page-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(9, 10, 14, 0.30) 0%, transparent 22%, transparent 78%, rgba(9, 10, 14, 0.45) 100%),
+      radial-gradient(ellipse 86% 80% at 50% 45%, transparent 44%, rgba(9, 10, 14, 0.66) 100%);
+  }
+</style>

@@ -13,32 +13,32 @@ import type { Lang } from '../ui';
 export const about = {
   en: {
     // ---- meta ----
-    metaTitle: 'About — Kubernetes & Cloud Cost Engineer',
+    metaTitle: 'About — Cloud Security, DR & AWS Engineer',
     metaDescription:
-      'DevOps engineer, 6+ years of AWS, GCP, and Kubernetes in production. I cut cloud bills without touching reliability — fixed-scope consulting for scaling teams.',
+      'Cloud security, disaster recovery, and DevOps engineer with 6+ years on AWS and Kubernetes — owning a bank’s multi-region identity platform and cutting cloud spend.',
 
     // ---- breadcrumb + header ----
     breadcrumbHome: 'Home',
     breadcrumbAbout: 'About',
-    h1: "Hi, I'm Alexandru",
+    h1: "Alexandru Pruteanu",
     headerSubtitle:
-      "I'm a DevOps engineer who cuts cloud and Kubernetes bills without touching reliability — six-plus years of AWS, GCP, and Kubernetes in production. Available for fixed-scope consulting, and worth a look if you're hiring.",
-    ctaBookCall: 'Book a free discovery call',
+      "Cloud security, reliability, and AWS platform engineer with 6+ years in production. I own a bank's multi-region identity platform — enforcing security and performance through threat modeling, disaster recovery, zero-downtime migrations, and Terraform — alongside fixed-scope consulting.",
+    ctaBookCall: 'Book a 30-min architecture audit',
     ctaBookNote: '30 minutes · no obligation',
     socialGithub: 'GitHub',
     socialLinkedin: 'LinkedIn',
 
     // ---- what I do ----
     doHeading: 'What I actually do',
-    doCard1Title: 'Cut the cloud bill',
+    doCard1Title: 'Harden cloud & identity platforms',
     doCard1Body:
-      'Right-sizing, autoscaling, bin-packing, killing idle spend. The waste is almost always there — I find it and remove it without making anything more fragile.',
-    doCard2Title: 'Make deploys boring',
+      'Threat modeling, IAM database auth, IMDSv2-by-default base images, WAF rules tuned with performance tests, non-root containers, SCIM/Keycloak/AD sync architecture, and Datadog access-anomaly monitors as code.',
+    doCard2Title: 'Disaster recovery & zero-downtime ops',
     doCard2Body:
-      "Terraform for everything, CI/CD where you push and it deploys, Kubernetes only when it's earned. Nobody gets paged at 3am for boring.",
-    doCard3Title: 'Migrate without drama',
+      'Zero-downtime, zero-data-loss major-version migrations of replicated stateful clusters via immutable node replacement with automated consistency gates, fleet-wide CVE patching, and lab-reproduced root-cause fixes.',
+    doCard3Title: 'Cut waste & automate delivery',
     doCard3Body:
-      "To AWS or GCP one piece at a time, production running the whole way. We move what's worth moving and skip what isn't.",
+      'Right-sizing AWS/EKS spend 20–40%, Terraform/Terragrunt with gated plan/apply and security groups as code, golden AMI pipelines, rolling replacements with safe resume, and clean end-to-end decommissions.',
     doServicesLink: 'See services & how I charge →',
 
     // ---- proof ----
@@ -47,9 +47,9 @@ export const about = {
     proofChatterBody:
       'Chatter is a privacy-first messenger I build solo — Rust client, Go backend, full Signal Protocol end-to-end encryption, running on Linux, Windows, and Android. Most consultants host systems like this; I build them.',
     proofChatterLink: 'See the project →',
-    proofNumbersTitle: 'Real numbers from real jobs',
+    proofNumbersTitle: 'Production security & reliability track record',
     proofNumbersBody:
-      'At my current role I cut environment provisioning time by 40% with Terraform and Helm. Before that, at Quorum, I locked IAM down to least privilege and improved EC2 cost efficiency across environments.',
+      'Owning a bank’s multi-region AWS identity platform serving every employee and hundreds of internal services: led a zero-downtime major-version migration of a replicated stateful DB cluster, reproduced a replication outage in a lab and shipped an OSS fork fix in under a day, fixed a TLS write race in a widely used OSS server with regression tests, rolled out IMDSv2 and zero-downtime fleet CVE patching, and cut Terraform environment provisioning time by 40%.',
     proofBlogTitle: 'I write about what I run',
     proofBlogBody:
       'Write-ups of things I have actually built and operated — no rewritten press releases.',

@@ -12,16 +12,16 @@ import type { Lang } from '../ui';
 export const home = {
   en: {
     // SEO / <head> (passed as props to BaseLayout — plain strings, not HTML)
-    meta: { title: "DevOps, AWS, K8s & Rust/Go Consultant", description: "Cut AWS/GCP bills 20–40%, harden AI-built apps, ship Rust/Go systems & Kubernetes with zero-downtime handover. Free 30-min audit call." },
-    heroTitle: "Cut cloud waste. Harden AI apps. Ship Rust & Go systems.",
-    heroSubhead: "DevOps & cloud consultant and systems engineer. I shrink AWS/EKS bills 20–40%, audit AI-built apps for production, and build encrypted Rust & Go software — with full team handover.",
+    meta: { title: "AWS, Cloud Security & DevOps Consultant", description: "Independent AWS, cloud security, and DevOps consultant. Cut cloud bills 20–40%, fix security gaps, plan disaster recovery, and stop outages. Free 30-min call." },
+    heroTitle: "Make your cloud faster, safer, and cheaper to run.",
+    heroSubhead: "Independent AWS, cloud security, and DevOps consultant with 6+ years running bank and SaaS cloud systems. I close security gaps, plan disaster recovery, prevent outages, and cut cloud bills 20\u201140%.",
     methodLink: "See services",
     projectsLink: "Benchmarks & projects",
     selectedWork: "Selected work",
     chatterShort: "Private messaging",
     kayberShort: "Typing practice",
     hindsightShort: "Memory for AI agents",
-    ctaBookCall: 'Book a free discovery call',
+    ctaBookCall: 'Book a free 30-min call',
 
     servicesKicker: 'What I do',
     servicesHeading: "Where I can help",
@@ -38,7 +38,7 @@ export const home = {
     serviceCard4Body:
       'Make shipping a non-event: you push, it deploys, everyone moves on. The whole setup lives in Terraform — reviewed, versioned, and rebuildable from scratch.',
     roadEndText:
-      'Where this leads: infrastructure you can stop thinking about — so your team gets back to building the product, not babysitting servers.',
+      'The goal: fast, secure cloud systems your own team can run with confidence — no lock-in and no surprise outages.',
     servicesMoreLead: 'Beyond ops, I also ',
     servicesMoreArchitecture: 'review architecture',
     servicesMoreAudit: ' audit AI-built apps',
@@ -78,14 +78,14 @@ export const home = {
 
     // About
     aboutKicker: "Who you'd work with",
-    aboutHeading: "Hi, I'm Alexandru",
-    aboutBody: "I started writing about deployments and infrastructure. Building Chatter gave me a reason to learn more about native clients, networking and where the two meet. I still like starting with a bug I can reproduce.",
+    aboutHeading: "Real production experience, zero jargon",
+    aboutBody: "For the past 6+ years I've kept high-stakes cloud systems running — including a bank's core login and access platform on AWS. I focus on cloud security, disaster recovery, performance, and cutting wasted spend, working hands-on until the root cause is fixed.",
 
     faqKicker: 'Questions',
     faqHeading: 'Before you book a call',
-    faq1Q: 'What does a DevOps consultant actually do for my team?',
+    faq1Q: 'What does a cloud security & DevOps consultant actually do for my team?',
     faq1A:
-      "I find what's slow, expensive, or fragile in your infrastructure and fix it — then set things up so your own team can run it after I leave. The goal is to make myself unnecessary, not to lock you into me.",
+      "I find what's insecure, slow, fragile, or overpriced in your cloud setup and fix it — from locking down access and planning disaster recovery to cutting monthly AWS bills 20–40%. Then I hand everything over so your own team can run it without depending on me.",
     faq2Q: 'Will migrating to the cloud cause downtime?',
     faq2A:
       'No scary big-bang weekend. We move one piece at a time, keep production running the whole way, and roll back the moment anything looks off. Most migrations finish without users noticing.',
@@ -101,7 +101,7 @@ export const home = {
 
     // Final CTA band
     ctaBandHeading: "What are you working on?",
-    ctaBandBody: "Tell me where you’re stuck. We can spend half an hour looking at it together.",
+    ctaBandBody: "Dealing with high AWS bills, security worries, fragile deployments, or a risky upgrade? Book a free 30-minute call and we’ll look at it together.",
 
     latestPosts: 'Latest Posts',
     viewAllPosts: 'View all posts →',

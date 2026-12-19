@@ -22,7 +22,11 @@
     "astro-mermaid": "^2.1.0",
     "marked": "^18.0.5",
     "shiki": "^4.3.0",
+    "three": "^0.187.0",
     "typescript": "^6.0.3",
     "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0"
   }
 }

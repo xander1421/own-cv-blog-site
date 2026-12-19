@@ -1,6 +1,6 @@
 {
-  "name": "Alexandru Pruteanu — DevOps, Cloud & Rust/Go Engineering",
-  "description": "Independent DevOps & cloud infrastructure consultant (AWS, GCP, Kubernetes/EKS, Terraform, cloud cost optimization) and Rust/Go systems engineer (AI-built app security hardening, self-hosted E2EE team chat, pure-Rust WebGL2 apps, open LLM arcade benchmark).",
+  "name": "Alexandru Pruteanu — Cloud Security, Reliability, AWS & Rust/Go Engineering",
+  "description": "Cloud security, disaster recovery, and AWS/Kubernetes consultant (owning a bank's multi-region AWS identity platform, threat modeling, zero-downtime stateful migrations, IAM/IMDSv2/WAF hardening, Terraform/Terragrunt, cloud cost optimization) and Rust/Go systems engineer (AI-built app security audits, self-hosted E2EE team chat, pure-Rust WebGL2 apps, open LLM arcade benchmark).",
   "url": "https://www.alexpruteanu.cloud/",
   "version": "1.0.0",
   "provider": {
