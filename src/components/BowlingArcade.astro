@@ -724,12 +724,22 @@ const pinRows = [
         window.bowlingConsole = bowl;
         bootEl.remove();
 
+        let finishDrawer = null;
         import('/brick/vault-client.js').then(async (vault) => {
           const cached = vault.getCachedEquippedSkin();
           if (cached.id && typeof bowl.set_skin === 'function') bowl.set_skin(cached.id);
           const pill = document.getElementById('vault-pill');
+          const applySkin = (id) => {
+            if (bowl && typeof bowl.set_skin === 'function') bowl.set_skin(id || 0);
+          };
+          finishDrawer = vault.mountFinishDrawer({
+            triggerEl: pill,
+            game: 'bowling',
+            applySkin,
+            onClose: () => glCanvas.focus(),
+          });
           const syncVault = (st) => {
-            if (bowl && typeof bowl.set_skin === 'function') bowl.set_skin(st?.equippedSkinId || 0);
+            if (!finishDrawer || !finishDrawer.isPreviewing()) applySkin(st?.equippedSkinId || 0);
             vault.updateVaultPill(pill, st);
           };
           const initSt = await vault.initVault();
@@ -842,6 +852,7 @@ const pinRows = [
           'KeyB', 'KeyO', 'KeyV', 'KeyP', 'KeyR', 'KeyM',
         ]);
         window.addEventListener('keydown', (e) => {
+          if (finishDrawer?.isOpen?.()) return;
           const tag = document.activeElement?.tagName;
           if (tag === 'TEXTAREA' || tag === 'SELECT') return;
           if (tag === 'INPUT' && document.activeElement.type !== 'range') return;
@@ -862,6 +873,7 @@ const pinRows = [
           bowl.key_down(e.code);
         });
         window.addEventListener('keyup', (e) => {
+          if (finishDrawer?.isOpen?.()) return;
           const tag = document.activeElement?.tagName;
           if (tag === 'TEXTAREA' || tag === 'SELECT') return;
           if (tag === 'INPUT' && document.activeElement.type !== 'range') return;

@@ -3,9 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
 import { DODO_CHECKOUT } from '../data/monetization';
 
-const title = 'Kayber Pro & Lifetime — Unlock Skins';
+const title = 'Kayber Pro & Lifetime — Unlock Finishes';
 const description =
-  'Unlock ad-free Kayber & 3D Arcade, encrypted cloud backups, exclusive 1-of-1 Genesis Patron & Eternal Founder Post-Quantum Mega Skins across all 5 games.';
+  'Unlock ad-free Kayber & 3D Arcade, encrypted cloud backups, and exclusive Imperial Platinum (1/1) & Astral Sapphire 3D hardware finishes across all 6 games.';
 
 const productSchema = {
   '@context': 'https://schema.org',
@@ -30,14 +30,14 @@ const productSchema = {
     <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Pro & Lifetime' }]} />
 
     <header class="pro-hero">
-      <h1 class="page-h1">Go Pro Across Kayber &amp; All 5 3D Games</h1>
+      <h1 class="page-h1">Go Pro Across Kayber &amp; All 6 3D Games</h1>
       <p class="pro-lead">
-        Zero ads, zero-knowledge AES-256-GCM cloud backups, exclusive color &amp; piezo sound packs, and direct-minted{' '}
-        <strong>NIST FIPS 204 ML-DSA-65</strong> Post-Quantum Mega Skins usable in Kayber, Tetris 100k, Racing 3D, Snake 3D, and Bowling 3D.
+        Zero ads, zero-knowledge AES-256-GCM cloud backups, exclusive color &amp; piezo sound packs, and studio-grade{' '}
+        <strong>WebGL2 3D hardware finishes</strong> usable in Classic 9999, Tetris 100k, Racing 3D, Snake 3D, Bowling 3D, and Kayber 3D.
       </p>
       <div class="pro-scarcity" id="genesis-banner">
         <span class="pro-dot" aria-hidden="true"></span>
-        <span id="genesis-banner-text">Checking live Genesis Patron #1/1 availability…</span>
+        <span id="genesis-banner-text">Checking live Imperial Platinum #1/1 availability…</span>
       </div>
     </header>
 
@@ -52,7 +52,7 @@ const productSchema = {
           <li>Ad-free practice &amp; arcade experience</li>
           <li>AES-256-GCM encrypted cloud backups</li>
           <li>Tidepool &amp; Cinder color + sound sets</li>
-          <li>Eligible for <strong>1-of-1 Genesis Patron</strong> Platinum/Gold PQ Skin (first subscriber ever)</li>
+          <li>Eligible for <strong>Edition 1/1 Imperial Platinum</strong> 3D finish (first Pro subscriber ever)</li>
         </ul>
         <a
           class="plan-cta plan-cta--ghost"
@@ -74,7 +74,7 @@ const productSchema = {
           <li>Everything in Pro Monthly ($2/mo effective)</li>
           <li>AES-256-GCM encrypted cloud backups</li>
           <li>Tidepool &amp; Cinder color + sound sets</li>
-          <li>Eligible for <strong>1-of-1 Genesis Patron</strong> Platinum/Gold PQ Skin (first subscriber ever)</li>
+          <li>Eligible for <strong>Edition 1/1 Imperial Platinum</strong> 3D finish (first Pro subscriber ever)</li>
         </ul>
         <a
           class="plan-cta plan-cta--ghost"
@@ -94,8 +94,8 @@ const productSchema = {
         </div>
         <ul class="plan-list">
           <li>All Kayber Pro features forever — zero recurring bills</li>
-          <li>Auto-mints exclusive <strong>Eternal Founder</strong> Sapphire-Titanium &amp; Gold PQ Mega Skin across all 5 games</li>
-          <li>Signed NIST FIPS 204 ML-DSA-65 + Ed25519 certificate in <a href="/vault">Vault</a></li>
+          <li>Unlocks exclusive <strong>Astral Sapphire</strong> midnight-sapphire &amp; 24K aventurine finish across all 6 games</li>
+          <li>Includes a verifiable FIPS 204 ML-DSA-65 ownership receipt in the <a href="/vault">Finish Studio</a></li>
           <li>Directly funds 100k multiplayer Rust servers &amp; AI benchmarks</li>
         </ul>
         <a
@@ -131,7 +131,7 @@ const productSchema = {
 
     <p class="pro-checkout-note" id="pro-status" role="status" aria-live="polite">
       Secure checkout via Dodo Payments (cards, Apple Pay, Google Pay). After checkout, link your receipt key in{' '}
-      <a href="/kayber/#support">Kayber Support</a> and hit <em>Verify License &amp; Mint</em> in the <a href="/vault">NFT Vault</a>.
+      <a href="/kayber/#support">Kayber Support</a> and click <em>Sync License</em> in the <a href="/vault">Finish Studio</a>.
     </p>
 
     <section class="pro-b2b">
@@ -167,9 +167,9 @@ const productSchema = {
           const genesis = (data.skins || []).find((s) => s.slug === 'genesis-patron');
           if (bannerText) {
             if (genesis && genesis.minted >= 1) {
-              bannerText.textContent = 'Genesis Patron #1/1 claimed — Eternal Founder Lifetime Edition ($39) is still open for every Lifetime Supporter.';
+              bannerText.textContent = 'Imperial Platinum #1/1 claimed — Astral Sapphire Lifetime Edition ($39) is open for every Lifetime Supporter.';
             } else {
-              bannerText.textContent = 'LIVE: Edition #1 / 1 Genesis Patron (Platinum & 24K Gold PQ Skin) is still UNCLAIMED — first Pro subscriber gets it forever.';
+              bannerText.textContent = 'LIVE: Edition 1/1 Imperial Platinum (950 Platinum & 24K Gold finish) is still unclaimed — first Pro subscriber gets it forever.';
             }
           }
           // If signed in with a Kayber account, route checkout through /kayber/api/billing for tracked auto-activation

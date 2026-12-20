@@ -69,9 +69,9 @@ const activeLabel = gameRoutes.find((r) => r.id === active)?.label ?? heading ??
           href="/vault"
           class:list={['arc-tab arc-tab--vault', { 'is-active': active === 'vault' }]}
           id="vault-pill"
-          title="Open 3D Mega Skin Vault"
+          title="Switch 3D hardware finishes live across all arcade games"
         >
-          Skin Vault
+          Finishes ▾
         </a>
         <a href="/pro" class="arc-tab arc-tab--pro" title="Kayber Pro & Lifetime">Pro</a>
       </nav>
@@ -94,7 +94,7 @@ const activeLabel = gameRoutes.find((r) => r.id === active)?.label ?? heading ??
       class:list={['arc-pill arc-pill--vault', { 'is-active': active === 'vault' }]}
       aria-current={active === 'vault' ? 'page' : undefined}
     >
-      Skin Vault
+      Finishes
     </a>
     <a href="/pro" class="arc-pill arc-pill--pro">Pro · $39</a>
   </nav>

@@ -58,7 +58,7 @@ const jsonLd = {
           <button type="button" class="b-seg" data-view="handheld" aria-pressed="false" title="Classic full-height 2D Brick Game LCD screen with on-screen HUD (V)">Console</button>
         </div>
         <button type="button" id="btn-fullscreen" class="b-btn" title="Toggle fullscreen (F)">Fullscreen</button>
-        <button type="button" id="btn-theme" class="b-btn" title="Toggle colorway (T)">Yellow</button>
+        <button type="button" id="btn-theme" class="b-btn" title="Toggle E-9999 console colorway (T)" hidden>Yellow</button>
         <button type="button" id="btn-sound" class="b-btn" title="Toggle piezo audio (M)">Sound</button>
         <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause <kbd class="btn-k">P</kbd></button>
         <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="Restart game anytime (R)">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
@@ -406,6 +406,7 @@ const jsonLd = {
     let brick = null;
     let mp = null;
     let lb = null;
+    let finishDrawer = null;
     let lastSnap = null;
     let lastTs = 0;
     let sentTopOutForRound = false;
@@ -579,7 +580,10 @@ const jsonLd = {
               ? 'Console · Classic full-height 2D LCD screen with on-screen HUD · T Yellow/Graphite · V switch view · F fullscreen'
               : '3D Arena · Drag to orbit · V switch Simple / POV / Console · F fullscreen';
       }
-      btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
+      if (btnTheme) {
+        btnTheme.hidden = viewKey !== 'handheld';
+        btnTheme.textContent = snap.theme === 'ClassicYellow' ? 'Graphite' : 'Yellow';
+      }
       btnSound.textContent = snap.muted ? 'Muted' : 'Sound';
       const pauseHtml = h.paused
         ? 'Resume <kbd class="btn-k">P</kbd>'
@@ -837,8 +841,17 @@ const jsonLd = {
           const cached = vault.getCachedEquippedSkin();
           if (cached.id && typeof brick.set_skin === 'function') brick.set_skin(cached.id);
           const pill = document.getElementById('vault-pill');
+          const applySkin = (id) => {
+            if (brick && typeof brick.set_skin === 'function') brick.set_skin(id || 0);
+          };
+          finishDrawer = vault.mountFinishDrawer({
+            triggerEl: pill,
+            game: mode === 'classic' ? 'tetris' : mode,
+            applySkin,
+            onClose: () => glCanvas.focus(),
+          });
           const syncVault = (st) => {
-            if (brick && typeof brick.set_skin === 'function') brick.set_skin(st?.equippedSkinId || 0);
+            if (!finishDrawer || !finishDrawer.isPreviewing()) applySkin(st?.equippedSkinId || 0);
             vault.updateVaultPill(pill, st);
           };
           const initSt = await vault.initVault();
@@ -934,6 +947,7 @@ const jsonLd = {
           'Digit1', 'Digit2', 'Digit3',
         ]);
         window.addEventListener('keydown', (e) => {
+          if (finishDrawer?.isOpen?.()) return;
           const tag = document.activeElement?.tagName;
           if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
           if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -953,6 +967,7 @@ const jsonLd = {
           brick.key_down(e.code);
         });
         window.addEventListener('keyup', (e) => {
+          if (finishDrawer?.isOpen?.()) return;
           const tag = document.activeElement?.tagName;
           if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
           brick.key_up(e.code);
