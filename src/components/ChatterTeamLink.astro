@@ -11,17 +11,16 @@ const text = {
   ro: ['Pentru echipa ta', 'Chatter pe infrastructura pe care o controlezi, cu instalare și mentenanță asigurate direct de dezvoltator.', 'Vezi programul pilot (în engleză)'],
 }[lang];
 ---
-<aside class:list={['team-link', { compact }]} aria-label={text[0]}>
+<aside class:list={['team-link surface-glass', { compact }]} aria-label={text[0]}>
   <div><h2>{text[0]}</h2>{!compact && <p>{text[1]}</p>}</div>
-  <a href="/chatter-teams/">{text[2]} <span aria-hidden="true">→</span></a>
+  <a href="/chatter-teams/" class="btn-glass team-btn">{text[2]} <span aria-hidden="true">→</span></a>
 </aside>
 <style>
-  .team-link { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; border-block: 1px solid var(--color-border); margin-block: 36px; }
-  h2 { font-size: 20px; font-weight: 600; color: var(--color-text); margin: 0 0 8px; }
-  p { max-width: 640px; color: var(--color-text-secondary); line-height: 1.7; margin: 0; }
-  a { flex-shrink: 0; color: var(--color-primary); font-family: var(--font-mono); font-size: 14px; text-underline-offset: 4px; }
-  a:hover { color: var(--color-coral-text); }
-  .compact { margin-block: 20px 0; padding-block: 16px; align-items: baseline; }
+  .team-link { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 1.4rem 1.65rem; margin-block: 2rem; }
+  h2 { font-size: 1.15rem; font-weight: 700; color: #f4f6fa; margin: 0 0 6px; }
+  p { max-width: 640px; color: var(--color-text-secondary); line-height: 1.65; margin: 0; font-size: 0.94rem; }
+  .team-btn { flex-shrink: 0; padding: 0.62rem 1.1rem; font-size: 0.85rem; }
+  .compact { margin-block: 20px 0; padding: 1rem 1.25rem; align-items: center; }
   .compact h2 { font-size: 15px; margin: 0; }
-  @media (max-width: 700px) { .team-link { align-items: flex-start; flex-direction: column; gap: 12px; } }
+  @media (max-width: 700px) { .team-link { align-items: flex-start; flex-direction: column; gap: 14px; } }
 </style>

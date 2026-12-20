@@ -1,1 +1,10 @@
 /sitemap.xml /sitemap-index.xml 200
+/chatter-waitlist /projects/chatter 301
+/chatter-waitlist/ /projects/chatter 301
+/de/chatter-waitlist /de/projects/chatter 301
+/es/chatter-waitlist /es/projects/chatter 301
+/pt/chatter-waitlist /pt/projects/chatter 301
+/fr/chatter-waitlist /fr/projects/chatter 301
+/ro/chatter-waitlist /ro/projects/chatter 301
+/chatter-teams/deployment /chatter-teams/#deployment 301
+/chatter-teams/deployment/ /chatter-teams/#deployment 301

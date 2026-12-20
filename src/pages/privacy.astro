@@ -7,13 +7,13 @@ const description =
   'Privacy policy, Google AdSense cookie disclosures, GDPR opt-out controls, local storage usage, and affiliate partner disclosures for alexpruteanu.cloud.';
 ---
 
-<BaseLayout title={title} description={description} ads={false}>
+<BaseLayout title={title} description={description} ads={false} quiet>
   <article class="legal-page">
     <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Privacy Policy' }]} />
 
+    <div class="legal-sheet surface-glass">
     <header class="legal-header">
-      <p class="legal-kicker">Legal · GDPR · AdSense Disclosure</p>
-      <h1>Privacy Policy &amp; Disclosures</h1>
+      <h1 class="page-h1">Privacy Policy &amp; Disclosures</h1>
       <p class="legal-updated">Effective date: December 2026 · Publisher ID: <code>ca-pub-9277515697591580</code></p>
     </header>
 
@@ -105,20 +105,26 @@ const description =
         <a href="mailto:alexpruteanu@hotmail.com">alexpruteanu@hotmail.com</a>.
       </p>
     </section>
+    </div>
   </article>
 </BaseLayout>
 
 <style>
   .legal-page {
-    max-width: 780px;
+    max-width: 820px;
     margin: 0 auto;
     padding: 0.5rem 0 3rem;
   }
 
+  .legal-sheet {
+    padding: clamp(1.5rem, 3.8vw, 2.75rem);
+    background: rgba(11, 13, 20, 0.84);
+  }
+
   .legal-header {
-    margin: 1.25rem 0 2.25rem;
+    margin: 0 0 2rem;
     padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid rgba(226, 230, 238, 0.1);
   }
 
   .legal-kicker {

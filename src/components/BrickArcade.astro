@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ArcadeNav from './ArcadeNav.astro';
 
 export interface Props {
   mode: 'classic' | 'tetris' | 'racing' | 'snake';
@@ -16,16 +17,6 @@ const {
   description,
   enableMultiplayer = false,
 } = Astro.props;
-
-const routes = [
-  { href: '/kayber/', id: 'kayber', label: 'Kayber' },
-  { href: '/classic', id: 'classic', label: 'Classic 9999' },
-  { href: '/tetris', id: 'tetris', label: 'Tetris 100k' },
-  { href: '/racing', id: 'racing', label: 'Racing' },
-  { href: '/snake', id: 'snake', label: 'Snake' },
-  { href: '/bowling', id: 'bowling', label: 'Bowling' },
-  { href: '/benchmarks', id: 'benchmarks', label: 'AI Bench' },
-] as const;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -58,28 +49,7 @@ const jsonLd = {
     data-mode={mode}
     data-mp={enableMultiplayer ? '1' : '0'}
   >
-    <header class="brick-bar">
-      <div class="brick-title-row">
-        <a href="/" class="studio-home" title="Back to alexpruteanu.cloud">
-          <span aria-hidden="true">←</span>
-          <span>alexpruteanu</span>
-        </a>
-        <span class="bar-sep" aria-hidden="true"></span>
-        <h1>{heading}</h1>
-        <nav class="brick-routes" aria-label="Classic 3D Games">
-          {routes.map((r) => (
-            <a
-              href={r.href}
-              class:list={['brick-tab', { active: r.id === mode }]}
-              aria-current={r.id === mode ? 'page' : undefined}
-            >
-              {r.label}
-            </a>
-          ))}
-          <a href="/vault" class="brick-tab brick-tab--vault" id="vault-pill" title="Open Mega Skin NFT Vault">Vault</a>
-          <a href="/pro" class="brick-tab brick-tab--pro" title="Kayber Pro ($2.99/mo) & Lifetime ($39) + Exclusive Post-Quantum Skins">Pro</a>
-        </nav>
-      </div>
+    <ArcadeNav active={mode} mode="shell" heading={heading}>
       <div class="brick-actions" role="toolbar" aria-label="Console controls">
         <div class="view-seg" role="group" aria-label="Camera view (V)">
           <button type="button" class="b-seg active" data-view="flat" aria-pressed="true" title="Simple full-height flat view — no 3D drag (V)">Simple</button>
@@ -93,7 +63,7 @@ const jsonLd = {
         <button type="button" id="btn-pause" class="b-btn" title="Pause or resume (P)">Pause <kbd class="btn-k">P</kbd></button>
         <button type="button" id="btn-reset" class="b-btn b-btn--accent" title="Restart game anytime (R)">Restart <kbd class="btn-k btn-k--dark">R</kbd></button>
       </div>
-    </header>
+    </ArcadeNav>
 
     <div class="studio-main">
       <aside class="studio-dock studio-dock--left" aria-label="Score and controls">
@@ -1050,8 +1020,8 @@ const jsonLd = {
     flex-direction: column;
     width: 100%;
     height: 100dvh;
-    background: #0c0d10;
-    color: #ededef;
+    background: #090a0e;
+    color: #f0f3f8;
     overflow: hidden;
   }
 
@@ -1204,9 +1174,9 @@ const jsonLd = {
   }
 
   .b-seg.active {
-    background: #f97316;
-    color: #0c0d10;
-    font-weight: 600;
+    background: #f4f6fa;
+    color: #090a0e;
+    font-weight: 700;
   }
 
   .view-seg--compact .b-seg {
@@ -1248,15 +1218,15 @@ const jsonLd = {
   }
 
   .b-btn--accent {
-    background: #f97316;
-    border-color: #f97316;
-    color: #0c0d10;
-    font-weight: 600;
+    background: #f4f6fa;
+    border-color: #f4f6fa;
+    color: #090a0e;
+    font-weight: 700;
   }
 
   .b-btn--accent:hover:not(:disabled) {
-    background: #fb8532;
-    border-color: #fb8532;
+    background: #ffffff;
+    border-color: #ffffff;
   }
 
   /* Full-viewport 3-pane Studio Workspace */

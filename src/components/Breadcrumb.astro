@@ -24,12 +24,18 @@ const schema = {
 ---
 
 <nav class="crumbs" aria-label="Breadcrumb">
-  {items.map((it, i) => (
-    <Fragment>
-      {i > 0 && <span class="sep">/</span>}
-      {it.href ? <a href={it.href}>{it.label}</a> : <span class="current">{it.label}</span>}
-    </Fragment>
-  ))}
+  <ol class="crumbs-list">
+    {items.map((it, i) => (
+      <li class="crumbs-item">
+        {i > 0 && <span class="sep" aria-hidden="true">›</span>}
+        {it.href ? (
+          <a href={it.href}>{it.label}</a>
+        ) : (
+          <span class="current" aria-current="page">{it.label}</span>
+        )}
+      </li>
+    ))}
+  </ol>
 </nav>
 
 <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
@@ -38,33 +44,56 @@ const schema = {
   .crumbs {
     display: block;
     max-width: none;
-    margin: 0 0 2rem;
+    margin: 0 0 1.65rem;
     padding: 0;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     letter-spacing: 0.02em;
     color: var(--color-text-dim);
   }
 
+  .crumbs-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .crumbs-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .crumbs a {
-    color: var(--color-primary);
+    color: var(--color-text-secondary);
     text-decoration: none;
-    transition: color 0.2s ease;
+    white-space: nowrap;
+    transition: color 0.16s ease;
   }
 
   .crumbs a:hover {
-    color: var(--color-sand);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    color: var(--color-primary);
   }
 
   .crumbs .sep {
-    margin: 0 0.5rem;
     color: var(--color-text-dim);
-    opacity: 0.5;
+    opacity: 0.48;
+    font-size: 0.92em;
+    user-select: none;
   }
 
   .crumbs .current {
-    color: var(--color-text-secondary);
+    color: var(--color-primary);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: min(52ch, 75vw);
   }
 </style>

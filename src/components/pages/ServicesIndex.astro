@@ -33,28 +33,66 @@ const itemListSchema = {
 
   <div class="services-index">
     <Breadcrumb items={[{ label: t('breadcrumb.home'), href: getLocalizedPath('/', lang) }, { label: t('svc.kicker') }]} />
-    <div class="svc-index-header">
-      <span class="kicker">{t('svc.kicker')}</span>
-      <h1>{t('svc.h1')}</h1>
-      <p>{t('svc.lead')}</p>
-      <a href="https://cal.eu/alexpruteanu" class="cta-primary">{t('svc.bookDiscovery')}</a>
-    </div>
+
+    <header class="svc-hero">
+      <div class="svc-hero-copy">
+        <h1 class="page-h1">{t('svc.h1')}</h1>
+        <p class="svc-hero-lead">{t('svc.lead')}</p>
+        <div class="svc-hero-actions">
+          <a href="https://cal.eu/alexpruteanu" class="btn-solid">
+            <span>{t('svc.bookDiscovery')}</span>
+            <span class="btn-arr" aria-hidden="true">→</span>
+          </a>
+          <a href={getLocalizedPath('/about', lang)} class="btn-glass">
+            {t('nav.about')} →
+          </a>
+        </div>
+      </div>
+
+      <aside class="svc-hero-specs surface-glass" aria-label="Engagement overview">
+        <div class="spec-head">
+          <span class="spec-dot" aria-hidden="true"></span>
+          <span>Direct consulting · zero agency layers</span>
+        </div>
+        <dl class="obsidian-specs">
+          <div>
+            <dt>First step</dt>
+            <dd>Free 30-min stack &amp; security check</dd>
+          </div>
+          <div>
+            <dt>Start window</dt>
+            <dd>Usually 1–2 weeks</dd>
+          </div>
+          <div>
+            <dt>Pricing</dt>
+            <dd>Fixed scope or day rate</dd>
+          </div>
+          <div>
+            <dt>Handover</dt>
+            <dd>Full code &amp; docs · no lock-in</dd>
+          </div>
+        </dl>
+      </aside>
+    </header>
 
     {[
-      { key: 'devops', label: t('svc.groupDevopsLabel'), blurb: t('svc.groupDevopsBlurb') },
-      { key: 'product', label: t('svc.groupProductLabel'), blurb: t('svc.groupProductBlurb') },
+      { key: 'devops', label: t('svc.groupDevopsLabel'), blurb: t('svc.groupDevopsBlurb'), index: '01' },
+      { key: 'product', label: t('svc.groupProductLabel'), blurb: t('svc.groupProductBlurb'), index: '02' },
     ].map((group) => (
       <section class="svc-group">
-        <div class="svc-group-head">
+        <div class="svc-group-head reveal">
+          <span class="section-eyebrow">{group.index} · {group.blurb}</span>
           <h2 class="svc-group-title">{group.label}</h2>
-          <p class="svc-group-blurb">{group.blurb}</p>
         </div>
         <div class="svc-cards">
-          {services.filter((s) => s.category === group.key).map((s) => (
-            <a class="svc-card" href={getLocalizedPath(`/services/${s.slug}`, lang)}>
-              <span class="svc-card-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={s.icon} />
-              </span>
+          {services.filter((s) => s.category === group.key).map((s, idx) => (
+            <a class="svc-card surface-glass spotlight reveal" href={getLocalizedPath(`/services/${s.slug}`, lang)}>
+              <div class="svc-card-top">
+                <span class="svc-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={s.icon} />
+                </span>
+                <span class="svc-card-num">0{idx + 1}</span>
+              </div>
               <strong>{s.nav}</strong>
               <span class="svc-card-h">{s.h1}</span>
               <span class="svc-card-lead">{s.lead}</span>
@@ -64,107 +102,135 @@ const itemListSchema = {
         </div>
       </section>
     ))}
+
+    <section class="svc-closing reveal">
+      <div class="obsidian-cta">
+        <div class="obsidian-cta-inner">
+          <div>
+            <span class="section-eyebrow">Direct line · No middlemen</span>
+            <h2>{t('svc.fitHeading')}</h2>
+            <p>{t('svc.fitBody')}</p>
+            <div class="obsidian-cta-actions">
+              <a href="https://cal.eu/alexpruteanu" class="btn-solid">
+                <span>{t('svc.bookDiscovery')}</span>
+                <span class="btn-arr" aria-hidden="true">→</span>
+              </a>
+              <a href="/tools/" class="btn-glass">Free cloud calculators</a>
+            </div>
+          </div>
+          <dl class="obsidian-specs" aria-label="Consulting terms">
+            <div>
+              <dt>AWS / GCP</dt>
+              <dd>20–40% typical bill reduction</dd>
+            </div>
+            <div>
+              <dt>Migrations</dt>
+              <dd>Zero-downtime rolling strategy</dd>
+            </div>
+            <div>
+              <dt>Security</dt>
+              <dd>Threat modeling &amp; IAM hardening</dd>
+            </div>
+            <div>
+              <dt>Availability</dt>
+              <dd>Remote · Worldwide (EU timezone)</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
   </div>
 </BaseLayout>
 
 <style>
   .services-index {
-    max-width: 1000px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 1.5rem 1rem 4rem;
+    padding: 0.75rem 0 3.5rem;
   }
 
-  .kicker {
-    display: inline-block;
+  .svc-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
+    gap: 2.5rem;
+    align-items: center;
+    padding: 0.5rem 0 3.5rem;
+    border-bottom: 1px solid rgba(226, 230, 238, 0.08);
+    margin-bottom: 3.5rem;
+  }
+
+  .svc-hero-copy {
+    min-width: 0;
+  }
+
+  .svc-hero-copy h1 {
+    margin: 0 0 1.2rem;
+    max-width: 19ch;
+  }
+
+  .svc-hero-lead {
+    font-size: clamp(1.02rem, 1.45vw, 1.16rem);
+    line-height: 1.68;
+    color: rgba(235, 240, 249, 0.82);
+    max-width: 58ch;
+    margin: 0 0 2rem;
+  }
+
+  .svc-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    align-items: center;
+  }
+
+  .svc-hero-specs {
+    padding: 1.25rem;
+    min-width: 0;
+  }
+
+  .spec-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
     font-family: var(--font-mono);
-    font-size: 0.76rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-primary);
-    background: var(--color-bg-inset);
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
-    padding: 0.32rem 0.75rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 0.9rem;
+    padding-left: 0.2rem;
   }
 
-  .svc-index-header {
-    max-width: 720px;
-    margin-bottom: 3.5rem;
+  .spec-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 10px rgba(114, 190, 192, 0.75);
+    flex-shrink: 0;
   }
 
   .svc-group {
-    margin-bottom: 3.5rem;
+    margin-bottom: 4rem;
   }
 
   .svc-group-head {
-    border-top: 1px solid var(--color-border);
-    padding-top: 1.5rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.75rem;
   }
 
   .svc-group-title {
     font-family: var(--font-heading);
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--color-text);
-    margin: 0 0 0.35rem;
-  }
-
-  .svc-group-blurb {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--color-text-dim);
-    margin: 0;
-  }
-
-  .svc-index-header h1 {
-    font-family: var(--font-heading);
-    font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+    font-size: clamp(1.5rem, 2.8vw, 2.15rem);
     font-weight: 800;
     letter-spacing: -0.03em;
-    line-height: 1.1;
-    margin: 0 0 1.25rem;
-    color: var(--color-text);
-  }
-
-  .svc-index-header p {
-    font-size: 1.15rem;
-    line-height: 1.68;
-    color: var(--color-text-secondary);
-    margin: 0 0 2rem;
-  }
-
-  .cta-primary {
-    display: inline-block;
-    padding: 0.9rem 1.85rem;
-    background: var(--color-coral);
-    color: var(--color-primary-ink);
-    font-weight: 600;
-    font-size: 1rem;
-    text-decoration: none;
-    border-radius: 9px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 0 var(--color-coral-shadow), 0 10px 24px rgba(0, 0, 0, 0.32);
-    transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.12s ease;
-  }
-
-  .cta-primary:hover {
-    background: var(--color-coral-hover);
-    color: var(--color-primary-ink);
-    transform: translateY(-1px);
-  }
-
-  .cta-primary:active {
-    transform: translateY(2px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 var(--color-coral-shadow);
+    color: #f4f6fa;
+    margin: 0;
   }
 
   .svc-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.4rem;
+    gap: 1.25rem;
   }
 
   .svc-card:last-child:nth-child(odd) {
@@ -174,62 +240,76 @@ const itemListSchema = {
   .svc-card {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.65rem;
     padding: 1.85rem;
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    background: var(--color-surface);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     text-decoration: none;
-    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .svc-card > * {
+    position: relative;
+    z-index: 2;
   }
 
   .svc-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--color-border-strong);
-    background: var(--color-surface-elevated);
+    transform: translateY(-3px);
+    border-color: rgba(114, 190, 192, 0.42);
+    background: rgba(18, 21, 31, 0.86);
+  }
+
+  .svc-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
   }
 
   .svc-card-icon {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 0.5rem;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
-    border: 1px solid var(--tag-0-border);
-    background: var(--tag-0-bg);
+    border: 1px solid rgba(114, 190, 192, 0.26);
+    background: rgba(114, 190, 192, 0.1);
     color: var(--color-primary);
     transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
   }
 
   .svc-card-icon svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
 
   .svc-card:hover .svc-card-icon {
-    border-color: var(--color-border-coral);
-    background: var(--tag-1-bg);
+    border-color: rgba(223, 97, 79, 0.45);
+    background: rgba(223, 97, 79, 0.14);
     color: var(--color-coral-text);
+  }
+
+  .svc-card-num {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-text-dim);
+    letter-spacing: 0.08em;
   }
 
   .svc-card strong {
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     color: var(--color-primary);
   }
 
   .svc-card-h {
     font-family: var(--font-heading);
-    font-size: 1.25rem;
+    font-size: 1.28rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: var(--color-text);
-    line-height: 1.25;
+    color: #f4f6fa;
+    line-height: 1.24;
   }
 
   .svc-card-lead {
@@ -242,21 +322,39 @@ const itemListSchema = {
   .svc-card-go {
     color: var(--color-primary);
     font-family: var(--font-mono);
-    font-size: 0.85rem;
-    margin-top: 0.5rem;
-    transition: color 0.18s ease;
+    font-size: 0.83rem;
+    margin-top: 0.55rem;
+    transition: color 0.18s ease, transform 0.18s ease;
   }
 
   .svc-card:hover .svc-card-go {
-    color: var(--color-coral-text);
+    color: #ffffff;
+    transform: translateX(3px);
   }
 
-  @media (max-width: 768px) {
-    .services-index { padding: 1rem 0.25rem 3rem; }
+  .svc-closing {
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 920px) {
+    .svc-hero {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      padding-bottom: 2.5rem;
+    }
   }
 
   @media (max-width: 680px) {
-    .svc-cards { grid-template-columns: 1fr; }
-    .svc-card:last-child:nth-child(odd) { grid-column: auto; }
+    .svc-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .svc-card:last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+
+    .svc-card {
+      padding: 1.45rem;
+    }
   }
 </style>

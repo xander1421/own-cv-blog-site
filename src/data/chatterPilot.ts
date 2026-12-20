@@ -1,7 +1,7 @@
 export const chatterPilot = {
   email: 'alexpruteanu@hotmail.com',
   path: '/chatter-teams/',
-  briefPath: '/chatter-teams/deployment/',
+  briefPath: '/chatter-teams/#deployment',
   releases: 'https://github.com/xander1421/chatter-linux-client/releases',
   currentRelease: 'https://github.com/xander1421/chatter-linux-client/releases/latest',
   subject: 'Chatter team pilot',

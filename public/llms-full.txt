@@ -82,7 +82,7 @@ Target buyers: Teams wanting battle-tested authentication, user management, and 
 
 ### 9. Chatter for Teams — Self-Hosted Encrypted Team Chat Pilot
 URL: https://www.alexpruteanu.cloud/chatter-teams/
-Deployment brief: https://www.alexpruteanu.cloud/chatter-teams/deployment/
+Deployment brief: https://www.alexpruteanu.cloud/chatter-teams/#deployment
 Target buyers: Security-conscious teams, European organizations, and technical companies needing Slack/Teams-style communication on their own infrastructure with Signal Protocol end-to-end encryption.
 Architecture: Shared Rust + Slint native clients; Go + Protobuf/Connect RPC + HTTP/3 QUIC + PostgreSQL + Redis + Temporal backend; optional Tor Shield metadata protection.
 

@@ -1,11 +1,17 @@
 ---
 // Full-page continuous Three.js GLSL + 3D Topographic Experience.
-// Fixed full-viewport canvas behind the entire homepage with smooth scroll-choreographed
+// Fixed full-viewport canvas behind all non-app pages with smooth scroll-choreographed
 // 3D camera flight, shifting volumetric diagonal light beams, fwidth anti-aliased
 // topographic elevation contours, glowing horizon rim, and 3D depth-bokeh motes.
+// `mode="read"` softens luminance and camera motion for effortless long-form reading.
+interface Props {
+  mode?: 'full' | 'read';
+}
+
+const { mode = 'full' } = Astro.props;
 ---
 
-<div class="three-page-stage" id="three-page-stage" aria-hidden="true">
+<div class="three-page-stage" id="three-page-stage" data-scene-mode={mode} aria-hidden="true">
   <div class="three-page-fallback"></div>
   <canvas id="three-page-canvas"></canvas>
   <div class="three-page-vignette"></div>
@@ -21,6 +27,9 @@
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = window.innerWidth < 768;
+    const isRead = stage.dataset.sceneMode === 'read';
+    const intensity = isRead ? 0.42 : 1.0;
+    const camScale = isRead ? 0.55 : 1.0;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -100,6 +109,7 @@
       uMouse: { value: new THREE.Vector2(0, 0) },
       uScroll: { value: 0 },
       uRes: { value: new THREE.Vector2(1440, 900) },
+      uIntensity: { value: intensity },
     };
 
     const backdropMat = new THREE.ShaderMaterial({
@@ -119,6 +129,7 @@
         uniform vec2 uMouse;
         uniform float uScroll;
         uniform vec2 uRes;
+        uniform float uIntensity;
         varying vec2 vUv;
 
         float hash(vec2 p) {
@@ -163,7 +174,7 @@
           vec3 actTint = mix(coral, plum, smoothstep(0.25, 0.62, uScroll) * (1.0 - smoothstep(0.72, 0.96, uScroll)));
           vec3 beamCol = mix(actTint, teal, clamp(tealMix / max(blades, 0.001), 0.0, 1.0));
           beamCol = mix(beamCol, sand, 0.14 * smoothstep(0.6, 1.4, blades));
-          col += beamCol * blades * 0.40 * heroAndEnd;
+          col += beamCol * blades * 0.40 * heroAndEnd * uIntensity;
 
           // Curved atmospheric horizon rim rises slightly near top (hero) and bottom (CTA portal)
           float horizonPresence = smoothstep(0.45, 0.0, uScroll) + smoothstep(0.62, 1.0, uScroll);
@@ -176,8 +187,8 @@
           float glideSpot = exp(-pow((p.x - glide) * 2.5, 2.0));
 
           vec3 horizonCol = mix(teal, coral, smoothstep(-0.45, 0.55, p.x - glide * 0.5));
-          col += horizonCol * arcHalo * (0.20 + 0.22 * glideSpot) * clamp(horizonPresence, 0.22, 1.15);
-          col += mix(horizonCol, vec3(0.97, 0.99, 1.0), 0.52) * arcRim * (0.36 + 0.56 * glideSpot) * clamp(horizonPresence, 0.15, 1.15);
+          col += horizonCol * arcHalo * (0.20 + 0.22 * glideSpot) * clamp(horizonPresence, 0.22, 1.15) * uIntensity;
+          col += mix(horizonCol, vec3(0.97, 0.99, 1.0), 0.52) * arcRim * (0.36 + 0.56 * glideSpot) * clamp(horizonPresence, 0.15, 1.15) * uIntensity;
 
           // Soft atmospheric vignette
           float vig = smoothstep(1.30, 0.24, length(p * vec2(0.74, 1.02)));
@@ -208,6 +219,7 @@
       uScroll: { value: 0 },
       uMouseWorld: { value: new THREE.Vector2(0, 0) },
       uHover: { value: 0 },
+      uIntensity: { value: intensity },
     };
 
     const terrainMat = new THREE.ShaderMaterial({
@@ -253,6 +265,7 @@
         precision highp float;
         uniform float uTime;
         uniform float uScroll;
+        uniform float uIntensity;
         varying float vElev;
         varying vec3 vWorldPos;
         varying float vCursorProx;
@@ -281,7 +294,7 @@
           lineCol = mix(lineCol, sand, clamp(scan * 0.42 + vCursorProx * 0.78, 0.0, 1.0));
 
           // Keep mid-page calm yet unmistakably alive behind frosted cards
-          float mood = 1.0 - 0.22 * sin(uScroll * 3.14159);
+          float mood = (1.0 - 0.22 * sin(uScroll * 3.14159)) * uIntensity;
           float intensity = (line * (0.28 + 0.45 * scan + 0.38 * zPulse + 0.80 * vCursorProx)
                            + majLine * (0.34 + 0.34 * scan)) * mood;
 
@@ -332,6 +345,7 @@
       uTime: { value: 0 },
       uScroll: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uIntensity: { value: isRead ? 0.45 : 1.0 },
     };
     const pMat = new THREE.ShaderMaterial({
       uniforms: pUniforms,
@@ -343,6 +357,7 @@
         uniform float uTime;
         uniform float uScroll;
         uniform float uPixelRatio;
+        uniform float uIntensity;
         attribute float aSeed;
         varying vec3 vColor;
         varying float vAlpha;
@@ -356,7 +371,7 @@
           gl_Position = projectionMatrix * mv;
           float dist = max(-mv.z, 1.0);
           gl_PointSize = clamp((17.0 / dist) * uPixelRatio, 1.4, 5.4);
-          vAlpha = smoothstep(15.0, 3.8, dist) * (0.26 + 0.28 * sin(uTime * 1.1 + aSeed * 3.0));
+          vAlpha = smoothstep(15.0, 3.8, dist) * (0.26 + 0.28 * sin(uTime * 1.1 + aSeed * 3.0)) * uIntensity;
         }
       `,
       fragmentShader: /* glsl */ `
@@ -436,14 +451,14 @@
       pUniforms.uScroll.value = s;
 
       // Smooth multi-act 3D camera flight across scroll progress 0 -> 1
-      const bankX = Math.sin(s * Math.PI * 2.0) * 1.15;
-      const archY = Math.sin(s * Math.PI) * 1.25;
-      const diveZ = Math.sin(s * Math.PI) * 1.65;
+      const bankX = Math.sin(s * Math.PI * 2.0) * 1.15 * camScale;
+      const archY = Math.sin(s * Math.PI) * 1.25 * camScale;
+      const diveZ = Math.sin(s * Math.PI) * 1.65 * camScale;
 
-      camera.position.x = mouseSmooth.x * 0.7 + bankX;
-      camera.position.y = 2.35 + mouseSmooth.y * 0.25 + archY;
+      camera.position.x = mouseSmooth.x * 0.7 * camScale + bankX;
+      camera.position.y = 2.35 + mouseSmooth.y * 0.25 * camScale + archY;
       camera.position.z = 7.2 - diveZ;
-      camera.lookAt(mouseSmooth.x * 0.18 - bankX * 0.25, 0.16 - archY * 0.35, -4.2);
+      camera.lookAt(mouseSmooth.x * 0.18 * camScale - bankX * 0.25, 0.16 - archY * 0.35, -4.2);
 
       renderer.render(scene, camera);
     };
@@ -515,5 +530,11 @@
     background:
       linear-gradient(180deg, rgba(9, 10, 14, 0.30) 0%, transparent 22%, transparent 78%, rgba(9, 10, 14, 0.45) 100%),
       radial-gradient(ellipse 86% 80% at 50% 45%, transparent 44%, rgba(9, 10, 14, 0.66) 100%);
+  }
+
+  .three-page-stage[data-scene-mode="read"] .three-page-vignette {
+    background:
+      linear-gradient(180deg, rgba(9, 10, 14, 0.54) 0%, rgba(9, 10, 14, 0.38) 28%, rgba(9, 10, 14, 0.42) 76%, rgba(9, 10, 14, 0.68) 100%),
+      radial-gradient(ellipse 76% 74% at 50% 45%, rgba(9, 10, 14, 0.24) 0%, rgba(9, 10, 14, 0.76) 100%);
   }
 </style>

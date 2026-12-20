@@ -14,137 +14,267 @@ export interface Props {
 const { lang } = Astro.props;
 const c = getProjectsContent(lang);
 
+const LOCALIZED_PREFIXES = ['/projects', '/services', '/blog', '/about'];
+function resolveProjectHref(url: string): string {
+  if (!url.startsWith('/')) return url;
+  const shouldLocalize = LOCALIZED_PREFIXES.some((p) => url === p || url.startsWith(`${p}/`));
+  return shouldLocalize ? getLocalizedPath(url, lang) : url;
+}
+
 const projects = getProjects(lang);
+const [flagship, ...otherProjects] = projects;
 ---
 
 <BaseLayout title={c.indexMetaTitle} description={c.indexMetaDescription} localized>
   <div class="projects-container">
     <Breadcrumb items={[{ label: c.indexBreadcrumbHome, href: getLocalizedPath('/', lang) }, { label: c.indexBreadcrumbProjects }]} />
-    <div class="projects-header">
-      <h1 set:html={c.indexHeading}></h1>
-      <p class="subtitle" set:html={c.indexSubtitle}></p>
-    </div>
 
-    <div class="projects-grid">
-      {projects.map((project) => (
-        <article class="project-card">
+    <header class="projects-header">
+      <h1 class="page-h1" set:html={c.indexHeading}></h1>
+      <p class="subtitle" set:html={c.indexSubtitle}></p>
+    </header>
+
+    {flagship && (
+      <article class="flagship-card surface-glass spotlight">
+        <div class="flagship-media">
+          <img
+            src="/images/blog/chatter-closed-alpha.webp"
+            alt="Chatter encrypted messaging app showing chat list, reactions and replies, and a verified voice call"
+            width="1200"
+            height="630"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <div class="flagship-body">
           <div class="project-header">
-            <div class={`project-icon ${project.icon}`}>
-              <ProductIcon icon={project.icon} />
+            <div class={`project-icon ${flagship.icon}`}>
+              <ProductIcon icon={flagship.icon} />
             </div>
-            <h2 class="project-title">{project.title}</h2>
+            <div>
+              <span class="flagship-label">Flagship system</span>
+              <h2 class="project-title">{flagship.title}</h2>
+            </div>
           </div>
 
-          <p class="project-description">{project.description}</p>
-
-          {project.stats && (
-            <div class="project-stats-wrap">
-              <ul class="project-stats">
-                {project.stats.map((s) => (
-                  <li><strong>{s.n}</strong><span>{s.label}</span></li>
-                ))}
-              </ul>
-              <p class="project-stats-asof">{c.indexStatsAsOf}</p>
-            </div>
-          )}
+          <p class="project-description">{flagship.description}</p>
 
           <div class="project-tech">
-            {project.tech.map((tech, i) => (
+            {flagship.tech.map((tech, i) => (
               <span class={`tech-tag tag-${i % 5}`}>{tech}</span>
             ))}
           </div>
 
           <div class="project-links">
-            {project.github && (
-            <a href={project.github} target="_blank" rel="noopener" class="project-link github-link">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-              </svg>
-              Source Code
-            </a>
-            )}
-            {project.live && (
-              <a href={project.live.startsWith('/') ? getLocalizedPath(project.live, lang) : project.live} target={project.live.startsWith('/') ? '_self' : '_blank'} rel={project.live.startsWith('/') ? '' : 'noopener'} class="project-link live-link">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                  <polyline points="15 3 21 3 21 9"/>
-                  <line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-                {project.liveLabel || "Live Demo"}
+            {flagship.live && (
+              <a href={resolveProjectHref(flagship.live)} class="btn-solid proj-btn">
+                <span>{(flagship.liveLabel || 'Case Study').replace(/\s*→\s*$/, '')}</span>
+                <span class="btn-arr" aria-hidden="true">→</span>
               </a>
             )}
-            {project.live2 && (
-              <a href={project.live2} target="_blank" rel="noopener" class="project-link live-link">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                  <polyline points="15 3 21 3 21 9"/>
-                  <line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-                {project.live2Label || "Live Demo"}
-              </a>
-            )}
+            <a href="/chatter-teams/" class="btn-glass proj-btn">Team pilot →</a>
           </div>
-          {project.icon === 'keyboard' && <KeychronLink lang={lang} />}
-        </article>
-      ))}
+        </div>
+      </article>
+    )}
+
+    <div class="projects-grid">
+      {otherProjects.map((project) => {
+        const liveHref = project.live ? resolveProjectHref(project.live) : '';
+        const liveExternal = project.live ? !project.live.startsWith('/') : false;
+        const live2Href = project.live2 ? resolveProjectHref(project.live2) : '';
+        const live2External = project.live2 ? !project.live2.startsWith('/') : false;
+        return (
+          <article class="project-card surface-glass spotlight reveal">
+            <div class="project-header">
+              <div class={`project-icon ${project.icon}`}>
+                <ProductIcon icon={project.icon} />
+              </div>
+              <h2 class="project-title">{project.title}</h2>
+            </div>
+
+            <p class="project-description">{project.description}</p>
+
+            {project.stats && (
+              <div class="project-stats-wrap">
+                <ul class="project-stats">
+                  {project.stats.map((s) => (
+                    <li><strong>{s.n}</strong><span>{s.label}</span></li>
+                  ))}
+                </ul>
+                <p class="project-stats-asof">{c.indexStatsAsOf}</p>
+              </div>
+            )}
+
+            <div class="project-tech">
+              {project.tech.map((tech, i) => (
+                <span class={`tech-tag tag-${i % 5}`}>{tech}</span>
+              ))}
+            </div>
+
+            <div class="project-links">
+              {project.live && (
+                <a
+                  href={liveHref}
+                  target={liveExternal ? '_blank' : undefined}
+                  rel={liveExternal ? 'noopener noreferrer' : undefined}
+                  class="project-link live-link"
+                >
+                  <span>{project.liveLabel || 'Live Demo'}</span>
+                  <span aria-hidden="true">{liveExternal ? '↗' : '→'}</span>
+                </a>
+              )}
+              {project.live2 && (
+                <a
+                  href={live2Href}
+                  target={live2External ? '_blank' : undefined}
+                  rel={live2External ? 'noopener noreferrer' : undefined}
+                  class="project-link github-link"
+                >
+                  <span>{project.live2Label || 'Launch'}</span>
+                  <span aria-hidden="true">{live2External ? '↗' : '→'}</span>
+                </a>
+              )}
+              {project.github && (
+                <a href={project.github} target="_blank" rel="noopener noreferrer" class="project-link github-link">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                  </svg>
+                  <span>Source</span>
+                </a>
+              )}
+            </div>
+            {project.icon === 'keyboard' && <KeychronLink lang={lang} />}
+          </article>
+        );
+      })}
     </div>
   </div>
 </BaseLayout>
 
 <style>
   .projects-container {
-    max-width: 880px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 1rem 1rem 2rem;
+    padding: 0.75rem 0 3.5rem;
   }
 
   .projects-header {
-    text-align: left;
-    margin-bottom: 3rem;
+    max-width: 720px;
+    margin-bottom: 2.75rem;
     padding-bottom: 2rem;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid rgba(226, 230, 238, 0.08);
   }
 
   .projects-header h1 {
-    font-size: clamp(2.25rem, 4.5vw, 3rem);
-    margin-bottom: 0.75rem;
-    color: var(--color-text);
+    margin: 0 0 0.85rem;
   }
 
   .subtitle {
-    font-size: 1.05rem;
-    color: var(--color-text-secondary);
-    font-family: var(--font-body);
+    font-size: clamp(1rem, 1.4vw, 1.12rem);
+    color: rgba(235, 240, 249, 0.8);
+    line-height: 1.65;
     margin: 0;
   }
 
+  /* Flagship wide card */
+  .flagship-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.2s ease;
+  }
+
+  .flagship-card:hover {
+    border-color: rgba(114, 190, 192, 0.42);
+  }
+
+  .flagship-card > * {
+    position: relative;
+    z-index: 2;
+  }
+
+  .flagship-media {
+    background: #0d1010;
+    border-right: 1px solid rgba(226, 230, 238, 0.08);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+  }
+
+  .flagship-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .flagship-card:hover .flagship-media img {
+    transform: scale(1.03);
+  }
+
+  .flagship-body {
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 2.15rem;
+    min-width: 0;
+  }
+
+  .flagship-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-primary);
+    margin-bottom: 0.2rem;
+  }
+
+  .proj-btn {
+    padding: 0.68rem 1.2rem;
+    font-size: 0.88rem;
+  }
+
+  /* 2-col project grid */
   .projects-grid {
     display: grid;
-    gap: 1.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
   .project-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 14px;
-    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    padding: 1.85rem;
     transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .project-card > * {
     position: relative;
-    overflow: hidden;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    z-index: 2;
   }
 
   .project-card:hover {
-    border-color: var(--color-border-strong);
-    background: var(--color-surface-elevated);
-    transform: translateY(-2px);
+    border-color: rgba(114, 190, 192, 0.42);
+    background: rgba(18, 21, 31, 0.86);
+    transform: translateY(-3px);
+  }
+
+  .project-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .project-header {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.15rem;
+    gap: 0.95rem;
+    margin-bottom: 1.1rem;
   }
 
   .project-icon {
@@ -155,54 +285,48 @@ const projects = getProjects(lang);
     width: 44px;
     height: 44px;
     border-radius: 10px;
-    background: var(--color-bg-inset);
-    border: 1px solid var(--color-border);
-  }
-
-  .project-icon.youtube {
-    color: var(--color-coral);
-  }
-
-  .project-icon.spotify {
+    background: rgba(8, 10, 16, 0.86);
+    border: 1px solid rgba(226, 230, 238, 0.11);
     color: var(--color-primary);
   }
 
-  .project-icon.book {
-    color: var(--color-primary);
-  }
-
+  .project-icon.youtube { color: var(--color-coral-text); }
+  .project-icon.spotify { color: var(--color-primary); }
   .project-icon.chatter {
     color: var(--color-plum-text);
     border-color: var(--color-border-plum);
-    background: var(--color-plum-surface);
+    background: rgba(41, 36, 52, 0.78);
   }
 
   .project-title {
-    font-size: 1.55rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     margin: 0;
-    color: var(--color-text);
-    line-height: 1.25;
+    color: #f4f6fa;
+    line-height: 1.2;
   }
 
   .project-description {
     color: var(--color-text-secondary);
-    line-height: 1.7;
-    margin-bottom: 1.4rem;
-    font-size: 1rem;
+    line-height: 1.66;
+    margin: 0 0 1.35rem;
+    font-size: 0.95rem;
+    flex: 1;
   }
 
   .project-stats-wrap {
-    margin-bottom: 1.5rem;
-    padding: 1rem 1.25rem;
-    background: var(--color-bg-inset);
-    border: 1px solid var(--color-border);
+    margin-bottom: 1.35rem;
+    padding: 0.9rem 1.1rem;
+    background: rgba(8, 10, 16, 0.72);
+    border: 1px solid rgba(226, 230, 238, 0.09);
     border-radius: 10px;
   }
 
   .project-stats-asof {
     margin: 0.45rem 0 0;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--color-text-dim);
   }
 
@@ -212,7 +336,7 @@ const projects = getProjects(lang);
     margin: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.85rem 1.75rem;
+    gap: 0.75rem 1.5rem;
   }
 
   .project-stats li {
@@ -222,29 +346,29 @@ const projects = getProjects(lang);
 
   .project-stats strong {
     font-family: var(--font-mono);
-    font-size: 1.3rem;
+    font-size: 1.22rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--color-sand);
   }
 
   .project-stats span {
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     color: var(--color-text-dim);
   }
 
   .project-tech {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1.75rem;
+    gap: 0.42rem;
+    margin-bottom: 1.45rem;
   }
 
   .tech-tag {
-    padding: 0.28rem 0.68rem;
+    padding: 0.22rem 0.58rem;
     border-radius: 5px;
     font-family: var(--font-mono);
-    font-size: 0.74rem;
+    font-size: 0.71rem;
     letter-spacing: 0.02em;
   }
 
@@ -256,69 +380,80 @@ const projects = getProjects(lang);
 
   .project-links {
     display: flex;
-    gap: 0.85rem;
+    gap: 0.65rem;
     flex-wrap: wrap;
+    align-items: center;
   }
 
   .project-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem;
     font-family: var(--font-mono);
-    font-size: 0.86rem;
+    font-size: 0.8rem;
     font-weight: 500;
     text-decoration: none;
-    padding: 0.58rem 1.1rem;
+    padding: 0.52rem 0.95rem;
     border: 1px solid;
     border-radius: 8px;
-    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
-  }
-
-  .github-link {
-    color: var(--color-text-secondary);
-    border-color: var(--color-border);
-    background: var(--color-bg-inset);
-  }
-
-  .github-link:hover {
-    color: var(--color-text);
-    background: var(--color-surface-raised);
-    border-color: var(--color-border-strong);
-    transform: translateY(-1px);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
   }
 
   .live-link {
-    color: var(--color-primary);
-    border-color: var(--color-border-strong);
-    background: var(--tag-0-bg);
+    color: #090a0e;
+    border-color: #f4f6fa;
+    background: #f4f6fa;
+    font-weight: 700;
   }
 
   .live-link:hover {
-    background: var(--color-primary);
-    border-color: var(--color-primary);
-    color: var(--color-primary-ink);
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #090a0e;
     transform: translateY(-1px);
   }
 
-  @media (max-width: 768px) {
-    .projects-container {
-      padding: 0.5rem 0.25rem 1.5rem;
+  .github-link {
+    color: #d6dfec;
+    border-color: rgba(226, 230, 238, 0.14);
+    background: rgba(14, 16, 23, 0.72);
+  }
+
+  .github-link:hover {
+    color: #ffffff;
+    border-color: rgba(114, 190, 192, 0.5);
+    background: rgba(24, 28, 38, 0.88);
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 920px) {
+    .flagship-card {
+      grid-template-columns: 1fr;
     }
 
-    .project-title {
-      font-size: 1.38rem;
+    .flagship-media {
+      border-right: none;
+      border-bottom: 1px solid rgba(226, 230, 238, 0.08);
+      padding: 0.6rem;
     }
 
+    .flagship-media img {
+      max-height: 300px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .projects-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .project-card:last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+
+    .flagship-body,
     .project-card {
-      padding: 1.5rem;
-    }
-
-    .project-links {
-      flex-direction: column;
-    }
-
-    .project-link {
-      justify-content: center;
+      padding: 1.45rem;
     }
   }
 </style>

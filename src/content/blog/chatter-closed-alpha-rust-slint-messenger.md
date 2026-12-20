@@ -177,6 +177,6 @@ The next stage is about making the existing behavior dependable: reconnecting cl
 
 Chatter is in closed alpha, with platform support and the privacy implementation still developing. I am not claiming an independent security audit or suitability for high-risk communication at this stage.
 
-To try the Android build, download [v32 from GitHub Releases](https://github.com/xander1421/chatter-linux-client/releases/tag/v32). To follow the project or share testing feedback, visit the [Chatter page](/chatter-waitlist) or [contact me by email](mailto:alexpruteanu@hotmail.com?subject=Chatter%20alpha). The earlier engineering posts, including [the shared-client journey](/blog/from-react-to-rust-native-journey), explain more of the implementation.
+To try the Android build, download [v32 from GitHub Releases](https://github.com/xander1421/chatter-linux-client/releases/tag/v32). To follow the project or share testing feedback, visit the [Chatter page](/projects/chatter) or [contact me by email](mailto:alexpruteanu@hotmail.com?subject=Chatter%20alpha). The earlier engineering posts, including [the shared-client journey](/blog/from-react-to-rust-native-journey), explain more of the implementation.
 
 I'd especially like feedback on the everyday parts: what makes a conversation comfortable to use, how calls should fit into it, and what you would need before trying a new messenger with your own small group.

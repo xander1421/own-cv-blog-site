@@ -18,7 +18,7 @@
 - [Software Architecture Review](https://www.alexpruteanu.cloud/services/architecture-review): Pragmatic second opinion on scaling bottlenecks, monolith vs microservices, and infrastructure simplification.
 - [Idea to Production](https://www.alexpruteanu.cloud/services/idea-to-production): End-to-end architecture, Rust/Go/web build, security hardening, and production cloud deployment.
 - [Production Building Blocks](https://www.alexpruteanu.cloud/services/building-blocks): Drop-in auth, user management, and encrypted file services adapted from a real Signal-protocol messenger codebase.
-- [Chatter for Teams (Self-Hosted E2EE Pilot)](https://www.alexpruteanu.cloud/chatter-teams/): Supported self-hosted private team chat pilot (Signal Protocol E2EE, Rust/Slint native clients, Go/QUIC backend, full deployment & handover). Deployment brief: https://www.alexpruteanu.cloud/chatter-teams/deployment/
+- [Chatter for Teams (Self-Hosted E2EE Pilot)](https://www.alexpruteanu.cloud/chatter-teams/): Supported self-hosted private team chat pilot (Signal Protocol E2EE, Rust/Slint native clients, Go/QUIC backend, full deployment & handover). Deployment details: https://www.alexpruteanu.cloud/chatter-teams/#deployment
 
 ## Live Engineering Proof, Open Benchmarks & Software
 

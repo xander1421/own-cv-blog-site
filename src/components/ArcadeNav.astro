@@ -1,0 +1,355 @@
+---
+// Unified obsidian navigation strip for all Arcade games, Skin Vault, and Benchmarks.
+// mode="subbar": sleek inline pill bar under <Breadcrumb /> on regular pages (/vault, /benchmarks).
+// mode="shell": full obsidian top strip with site escape breadcrumb for appMode game pages (/classic, /tetris, /racing, /snake, /bowling).
+
+export interface Props {
+  active: 'classic' | 'tetris' | 'racing' | 'snake' | 'bowling' | 'vault' | 'benchmarks';
+  mode?: 'subbar' | 'shell';
+  heading?: string;
+}
+
+const { active, mode = 'subbar', heading } = Astro.props;
+
+const gameRoutes = [
+  { href: '/classic', id: 'classic', label: 'Classic 9999' },
+  { href: '/tetris', id: 'tetris', label: 'Tetris 100k' },
+  { href: '/racing', id: 'racing', label: 'Racing 3D' },
+  { href: '/snake', id: 'snake', label: 'Snake 3D' },
+  { href: '/bowling', id: 'bowling', label: 'Bowling 3D' },
+  { href: '/kayber/', id: 'kayber', label: 'Kayber 3D' },
+  { href: '/benchmarks', id: 'benchmarks', label: 'AI Bench' },
+] as const;
+
+const activeLabel = gameRoutes.find((r) => r.id === active)?.label ?? heading ?? 'Arcade';
+---
+
+{mode === 'shell' ? (
+  <div class="arc-shell-nav">
+    <div class="arc-shell-top">
+      <nav class="arc-crumbs" aria-label="Breadcrumb">
+        <a href="/" class="arc-brand">
+          <span class="arc-led" aria-hidden="true"></span>
+          <span>alexpruteanu@cloud</span>
+        </a>
+        <span class="arc-sep" aria-hidden="true">›</span>
+        <a href="/projects" class="arc-crumb-link">Projects</a>
+        <span class="arc-sep" aria-hidden="true">›</span>
+        {active === 'classic' ? (
+          <h1 class="arc-title">{heading || 'Brick Game 9999-in-1'}</h1>
+        ) : (
+          <>
+            <a href="/classic" class="arc-crumb-link">Arcade</a>
+            <span class="arc-sep" aria-hidden="true">›</span>
+            <h1 class="arc-title">{heading || activeLabel}</h1>
+          </>
+        )}
+      </nav>
+
+      <nav class="arc-site-links" aria-label="Main site navigation">
+        <a href="/services">Services</a>
+        <a href="/blog">Blog</a>
+        <a href="/tools/">Tools</a>
+        <a href="/about">About</a>
+      </nav>
+    </div>
+
+    <div class="arc-shell-sub">
+      <nav class="arc-tabs" aria-label="Arcade games and apps">
+        {gameRoutes.map((r) => (
+          <a
+            href={r.href}
+            class:list={['arc-tab', { 'is-active': r.id === active }]}
+            aria-current={r.id === active ? 'page' : undefined}
+          >
+            {r.label}
+          </a>
+        ))}
+        <a
+          href="/vault"
+          class:list={['arc-tab arc-tab--vault', { 'is-active': active === 'vault' }]}
+          id="vault-pill"
+          title="Open 3D Mega Skin Vault"
+        >
+          Skin Vault
+        </a>
+        <a href="/pro" class="arc-tab arc-tab--pro" title="Kayber Pro & Lifetime">Pro</a>
+      </nav>
+      <slot />
+    </div>
+  </div>
+) : (
+  <nav class="arc-subbar" aria-label="Arcade & Benchmark Navigation">
+    {gameRoutes.map((r) => (
+      <a
+        href={r.href}
+        class:list={['arc-pill', { 'is-active': r.id === active }]}
+        aria-current={r.id === active ? 'page' : undefined}
+      >
+        {r.label}
+      </a>
+    ))}
+    <a
+      href="/vault"
+      class:list={['arc-pill arc-pill--vault', { 'is-active': active === 'vault' }]}
+      aria-current={active === 'vault' ? 'page' : undefined}
+    >
+      Skin Vault
+    </a>
+    <a href="/pro" class="arc-pill arc-pill--pro">Pro · $39</a>
+  </nav>
+)}
+
+<style>
+  /* Mode 1: Subbar under <Breadcrumb /> on regular obsidian pages (/vault, /benchmarks) */
+  .arc-subbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.7rem;
+    margin-bottom: 1.75rem;
+    border-radius: 12px;
+    background: rgba(12, 14, 21, 0.74);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
+  }
+
+  .arc-pill {
+    padding: 0.36rem 0.72rem;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .arc-pill:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(226, 230, 238, 0.14);
+  }
+
+  .arc-pill.is-active {
+    background: #f4f6fa;
+    color: #090a0e;
+    border-color: #f4f6fa;
+    font-weight: 700;
+  }
+
+  .arc-pill--vault:not(.is-active) {
+    color: var(--color-sand);
+    border-color: rgba(206, 196, 158, 0.24);
+    background: rgba(206, 196, 158, 0.07);
+  }
+
+  .arc-pill--pro:not(.is-active) {
+    color: var(--color-primary);
+    border-color: rgba(114, 190, 192, 0.26);
+    background: rgba(114, 190, 192, 0.08);
+  }
+
+  /* Mode 2: Full-viewport appMode obsidian shell bar (/classic, /tetris, /racing, /snake, /bowling) */
+  .arc-shell-nav {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: rgba(9, 10, 14, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(226, 230, 238, 0.1);
+    z-index: 20;
+  }
+
+  .arc-shell-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding: 0.42rem 0.9rem;
+    border-bottom: 1px solid rgba(226, 230, 238, 0.07);
+    flex-wrap: wrap;
+  }
+
+  .arc-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .arc-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #f0f3f8;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+
+  .arc-brand:hover {
+    color: var(--color-primary);
+  }
+
+  .arc-led {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: #ff453a;
+    box-shadow: 0 0 8px rgba(255, 69, 58, 0.48);
+    flex-shrink: 0;
+  }
+
+  .arc-sep {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: #6b7485;
+    user-select: none;
+  }
+
+  .arc-crumb-link {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: #9ba3b4;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+
+  .arc-crumb-link:hover {
+    color: var(--color-primary);
+  }
+
+  .arc-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--color-primary);
+    white-space: nowrap;
+  }
+
+  .arc-site-links {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  .arc-site-links a {
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #9ba3b4;
+    text-decoration: none;
+    transition: color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .arc-site-links a:hover {
+    color: #ffffff;
+  }
+
+  .arc-shell-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+    padding: 0.38rem 0.9rem;
+  }
+
+  .arc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  .arc-tab {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 500;
+    color: #9ba3b4;
+    text-decoration: none;
+    padding: 0.22rem 0.56rem;
+    border-radius: 7px;
+    border: 1px solid rgba(226, 230, 238, 0.09);
+    background: rgba(16, 19, 28, 0.78);
+    white-space: nowrap;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .arc-tab:hover {
+    color: #ffffff;
+    border-color: rgba(114, 190, 192, 0.45);
+    background: rgba(24, 29, 42, 0.9);
+  }
+
+  .arc-tab.is-active {
+    color: #090a0e;
+    background: #f4f6fa;
+    border-color: #f4f6fa;
+    font-weight: 700;
+  }
+
+  .arc-tab--vault:not(.is-active) {
+    color: var(--color-sand);
+    border-color: rgba(206, 196, 158, 0.3);
+    background: rgba(206, 196, 158, 0.09);
+    font-weight: 600;
+  }
+
+  .arc-tab--pro:not(.is-active) {
+    color: var(--color-primary);
+    border-color: rgba(114, 190, 192, 0.34);
+    background: rgba(114, 190, 192, 0.1);
+    font-weight: 600;
+  }
+
+  @media (max-width: 760px) {
+    .arc-subbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 0.45rem 0.55rem;
+    }
+
+    .arc-subbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .arc-shell-top,
+    .arc-shell-sub {
+      padding: 0.36rem 0.65rem;
+    }
+
+    .arc-tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+
+    .arc-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .arc-site-links {
+      gap: 0.65rem;
+    }
+  }
+</style>

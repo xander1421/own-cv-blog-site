@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ArcadeNav from '../components/ArcadeNav.astro';
 import MonetizeSlot from '../components/MonetizeSlot.astro';
 import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../data/monetization';
 import baselines from '../data/benchmark-baselines.json';
@@ -139,9 +141,13 @@ const jsonLd = {
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
   <article class="bench-page">
-    <header class="bench-hero">
-      <div class="bench-badge">ZERO-SHOT POLICY SYNTHESIS (1SHOT-JS-V1) · 5 FIXED SEEDS · HARDNESS &amp; PROVENANCE TRACKED</div>
-      <h1>AI Agent Arcade Benchmark</h1>
+    <div class="bench-nav-head">
+      <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Benchmarks' }]} />
+      <ArcadeNav active="benchmarks" mode="subbar" />
+    </div>
+
+    <header class="bench-hero surface-glass">
+      <h1 class="page-h1">AI Agent Arcade Benchmark</h1>
       <p class="bench-lead">
         Static trivia gets memorized. Real-time spatial control does not. Every model configuration gets <strong>one zero-shot prompt</strong>{' '}to write a standalone JavaScript <code>decide(obs)</code> controller, then runs tick-by-tick against compiled pure-Rust engines
         across <strong>{seedsList.length} fixed deterministic seeds</strong> ({seedsList[0]}..{seedsList[seedsList.length - 1]}) with 128-bit action-stream hashes.
@@ -669,19 +675,22 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
   .bench-page {
     display: flex;
     flex-direction: column;
-    gap: 2.1rem;
+    gap: 1.85rem;
+  }
+
+  .bench-nav-head :global(.arc-subbar) {
+    margin-bottom: 0;
   }
 
   .bench-hero {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
-    padding: 1.8rem 2rem;
-    border-radius: 16px;
-    background: radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.14), transparent 46%),
-      radial-gradient(circle at 12% 90%, rgba(249, 115, 22, 0.12), transparent 44%),
-      #161921;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    gap: 0.95rem;
+    padding: 2rem 2.2rem;
+    background:
+      radial-gradient(circle at 88% 12%, rgba(114, 190, 192, 0.14), transparent 48%),
+      radial-gradient(circle at 12% 90%, rgba(223, 97, 79, 0.11), transparent 46%),
+      rgba(12, 14, 21, 0.8);
   }
 
   .bench-badge {
@@ -743,48 +752,53 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
   .b-cta {
     display: inline-flex;
     align-items: center;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-family: var(--font-mono);
     font-size: 0.78rem;
     font-weight: 600;
     color: #e4e7ee;
     text-decoration: none;
-    padding: 0.48rem 0.88rem;
+    padding: 0.5rem 0.9rem;
     border-radius: 8px;
-    background: #1d212c;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    transition: border-color 0.15s ease, background 0.15s ease;
+    background: rgba(14, 16, 23, 0.76);
+    border: 1px solid rgba(226, 230, 238, 0.14);
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
   }
 
   .b-cta:hover {
-    border-color: #f97316;
-    background: #242936;
+    border-color: rgba(114, 190, 192, 0.55);
+    background: rgba(24, 28, 38, 0.9);
+    transform: translateY(-1px);
   }
 
   .b-cta--primary {
-    background: #f97316;
-    border-color: #f97316;
-    color: #0c0d10;
+    background: #f4f6fa;
+    border-color: #f4f6fa;
+    color: #090a0e;
+    font-weight: 700;
   }
 
   .b-cta--primary:hover {
-    background: #fb8532;
-    border-color: #fb8532;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #090a0e;
   }
 
   .b-cta--ghost {
-    color: #7dd3fc;
-    border-color: rgba(56, 189, 248, 0.35);
-    background: rgba(56, 189, 248, 0.08);
+    color: var(--color-primary);
+    border-color: rgba(114, 190, 192, 0.34);
+    background: rgba(114, 190, 192, 0.08);
   }
 
   .ladder-section {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    padding: 1.45rem 1.6rem;
-    border-radius: 14px;
-    background: #14171f;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 1.55rem 1.7rem;
+    border-radius: 16px;
+    background: rgba(12, 14, 21, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
   }
 
   .section-head {
@@ -1150,10 +1164,12 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
     display: flex;
     flex-direction: column;
     gap: 0.8rem;
-    padding: 1.25rem 1.35rem;
-    border-radius: 14px;
-    background: #14171f;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 1.35rem 1.45rem;
+    border-radius: 16px;
+    background: rgba(12, 14, 21, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
   }
 
   .bench-card-head {
@@ -1347,10 +1363,12 @@ curl -X POST https://kayber-rooms.alexpruteanu.workers.dev/api/leaderboard/submi
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    padding: 1.5rem 1.7rem;
-    border-radius: 14px;
-    background: #14171f;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 1.55rem 1.75rem;
+    border-radius: 16px;
+    background: rgba(12, 14, 21, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
   }
 
   .bench-docs h2 {

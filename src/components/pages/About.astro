@@ -93,93 +93,150 @@ const personSchema = {
     <Breadcrumb items={[{ label: c.breadcrumbHome, href: getLocalizedPath('/', lang) }, { label: c.breadcrumbAbout }]} />
 
     <header class="about-header">
-      <h1>{c.h1}</h1>
-      <p class="header-subtitle">{c.headerSubtitle}</p>
+      <div class="about-hero-copy">
+        <h1 class="page-h1">{c.h1}</h1>
+        <p class="header-subtitle">{c.headerSubtitle}</p>
 
-      <div class="hero-cta">
-        <a href={BOOKING_URL} class="cta-button" target="_blank" rel="noopener">{c.ctaBookCall}</a>
-        <span class="cta-note">{c.ctaBookNote}</span>
+        <div class="hero-cta">
+          <a href={BOOKING_URL} class="btn-solid" target="_blank" rel="noopener">
+            <span>{c.ctaBookCall}</span>
+            <span class="btn-arr" aria-hidden="true">→</span>
+          </a>
+          <a href={getLocalizedPath('/services', lang)} class="btn-glass">{c.doServicesLink}</a>
+        </div>
+        <p class="cta-note">{c.ctaBookNote}</p>
+
+        <div class="social-links">
+          <a href={GITHUB_URL} target="_blank" rel="noopener">{c.socialGithub} ↗</a>
+          <a href={LINKEDIN_URL} target="_blank" rel="noopener">{c.socialLinkedin} ↗</a>
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        </div>
       </div>
 
-      <div class="social-links">
-        <a href={GITHUB_URL} target="_blank" rel="noopener">{c.socialGithub}</a>
-        <a href={LINKEDIN_URL} target="_blank" rel="noopener">{c.socialLinkedin}</a>
-        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-      </div>
+      <aside class="about-facts surface-glass" aria-label="Quick profile facts">
+        <div class="facts-head">
+          <span class="facts-dot" aria-hidden="true"></span>
+          <span>Profile &amp; availability</span>
+        </div>
+        <dl class="obsidian-specs">
+          <div>
+            <dt>Experience</dt>
+            <dd>6+ years AWS, K8s &amp; Security</dd>
+          </div>
+          <div>
+            <dt>Core focus</dt>
+            <dd>Cloud security, DR &amp; FinOps</dd>
+          </div>
+          <div>
+            <dt>Systems</dt>
+            <dd>Terraform · Go · Rust · Linux</dd>
+          </div>
+          <div>
+            <dt>Languages</dt>
+            <dd>EN · RO · PT · RU</dd>
+          </div>
+        </dl>
+      </aside>
     </header>
 
-    <section class="do-section">
-      <h2>{c.doHeading}</h2>
+    <section class="do-section reveal">
+      <div class="sec-head">
+        <div>
+          <span class="section-eyebrow">01 · Practice</span>
+          <h2>{c.doHeading}</h2>
+        </div>
+        <a href={getLocalizedPath('/services', lang)} class="mono-arrow">{c.doServicesLink}</a>
+      </div>
       <div class="do-grid">
-        <div class="do-card">
+        <div class="do-card surface-glass spotlight">
+          <span class="card-idx">01</span>
           <h3>{c.doCard1Title}</h3>
           <p>{c.doCard1Body}</p>
         </div>
-        <div class="do-card">
+        <div class="do-card surface-glass spotlight">
+          <span class="card-idx">02</span>
           <h3>{c.doCard2Title}</h3>
           <p>{c.doCard2Body}</p>
         </div>
-        <div class="do-card">
+        <div class="do-card surface-glass spotlight">
+          <span class="card-idx">03</span>
           <h3>{c.doCard3Title}</h3>
           <p>{c.doCard3Body}</p>
         </div>
       </div>
-      <p class="section-link">
-        <a href={getLocalizedPath('/services', lang)}>{c.doServicesLink}</a>
-      </p>
     </section>
 
-    <section class="proof-section">
-      <h2>{c.proofHeading}</h2>
-      <div class="proof-item">
-        <h3>{c.proofChatterTitle}</h3>
-        <p>{c.proofChatterBody}</p>
-        <a class="proof-link" href={getLocalizedPath('/projects/chatter', lang)}>{c.proofChatterLink}</a>
+    <section class="proof-section reveal">
+      <div class="sec-head">
+        <div>
+          <span class="section-eyebrow">02 · Track record</span>
+          <h2>{c.proofHeading}</h2>
+        </div>
       </div>
-      <div class="proof-item">
-        <h3>{c.proofNumbersTitle}</h3>
-        <p>{c.proofNumbersBody}</p>
-      </div>
-      <div class="proof-item">
-        <h3>{c.proofBlogTitle}</h3>
-        <p>{c.proofBlogBody}</p>
-        <a class="proof-link" href={getLocalizedPath('/blog', lang)}>{c.proofBlogLink}</a>
+      <div class="proof-grid">
+        <div class="proof-item surface-glass spotlight">
+          <h3>{c.proofChatterTitle}</h3>
+          <p>{c.proofChatterBody}</p>
+          <a class="proof-link" href={getLocalizedPath('/projects/chatter', lang)}>{c.proofChatterLink}</a>
+        </div>
+        <div class="proof-item surface-glass spotlight">
+          <h3>{c.proofNumbersTitle}</h3>
+          <p>{c.proofNumbersBody}</p>
+        </div>
+        <div class="proof-item surface-glass spotlight">
+          <h3>{c.proofBlogTitle}</h3>
+          <p>{c.proofBlogBody}</p>
+          <a class="proof-link" href={getLocalizedPath('/blog', lang)}>{c.proofBlogLink}</a>
+        </div>
       </div>
     </section>
 
-    <section class="timeline-section">
-      <h2>{c.timelineHeading}</h2>
+    <section class="timeline-section reveal">
+      <div class="sec-head">
+        <div>
+          <span class="section-eyebrow">03 · Career</span>
+          <h2>{c.timelineHeading}</h2>
+        </div>
+        <a href={LINKEDIN_URL} target="_blank" rel="noopener" class="mono-arrow">{c.timelineLinkedin}</a>
+      </div>
       <p class="timeline-intro">{c.timelineIntro}</p>
 
-      {c.jobs.map((job) => (
-        <div class="job">
-          <div class="job-header">
-            <h3>{job.company}</h3>
-            <span class="period">{job.period}</span>
-          </div>
-          <p class="job-summary">{job.summary}</p>
-          <p class="tech-stack"><strong>{c.experienceTechLabel}</strong> {job.tech}</p>
-        </div>
-      ))}
+      <ol class="timeline-rail">
+        {c.jobs.map((job) => (
+          <li class="job surface-glass">
+            <div class="job-header">
+              <h3>{job.company}</h3>
+              <span class="period">{job.period}</span>
+            </div>
+            <p class="job-summary">{job.summary}</p>
+            <p class="tech-stack"><strong>{c.experienceTechLabel}</strong> {job.tech}</p>
+          </li>
+        ))}
+      </ol>
 
       <p class="timeline-earlier">{c.timelineEarlier}</p>
-      <p class="section-link">
-        <a href={LINKEDIN_URL} target="_blank" rel="noopener">{c.timelineLinkedin}</a>
-      </p>
     </section>
 
-    <section class="work-section">
-      <h2>{c.workHeading}</h2>
+    <section class="work-section reveal">
+      <div class="sec-head">
+        <div>
+          <span class="section-eyebrow">04 · Principles</span>
+          <h2>{c.workHeading}</h2>
+        </div>
+      </div>
       <div class="do-grid">
-        <div class="do-card">
+        <div class="do-card surface-glass spotlight">
+          <span class="card-idx">01</span>
           <h3>{c.value1Title}</h3>
           <p>{c.value1Body}</p>
         </div>
-        <div class="do-card">
+        <div class="do-card surface-glass spotlight">
+          <span class="card-idx">02</span>
           <h3>{c.value2Title}</h3>
           <p>{c.value2Body}</p>
         </div>
-        <div class="do-card">
+        <div class="do-card surface-glass spotlight">
+          <span class="card-idx">03</span>
           <h3>{c.value3Title}</h3>
           <p>{c.value3Body}</p>
         </div>
@@ -187,13 +244,41 @@ const personSchema = {
       <p class="languages-line">{c.languagesLine}</p>
     </section>
 
-    <section class="cta-section">
-      <h2>{c.ctaHeading}</h2>
-      <p>{c.ctaText}</p>
-      <div class="cta-buttons">
-        <a href={BOOKING_URL} class="cta-button" target="_blank" rel="noopener">{c.ctaBook}</a>
-        <a href={`mailto:${EMAIL}`} class="cta-button secondary">{c.ctaEmail}</a>
-        <a href={LINKEDIN_URL} class="cta-button secondary" target="_blank" rel="noopener">{c.ctaLinkedinBtn}</a>
+    <section class="cta-wrap reveal">
+      <div class="obsidian-cta">
+        <div class="obsidian-cta-inner">
+          <div>
+            <span class="section-eyebrow">Direct contact</span>
+            <h2>{c.ctaHeading}</h2>
+            <p>{c.ctaText}</p>
+            <div class="obsidian-cta-actions">
+              <a href={BOOKING_URL} class="btn-solid" target="_blank" rel="noopener">
+                <span>{c.ctaBook}</span>
+                <span class="btn-arr" aria-hidden="true">→</span>
+              </a>
+              <a href={`mailto:${EMAIL}`} class="btn-glass">{c.ctaEmail}</a>
+              <a href={LINKEDIN_URL} class="btn-glass" target="_blank" rel="noopener">{c.ctaLinkedinBtn} ↗</a>
+            </div>
+          </div>
+          <dl class="obsidian-specs" aria-label="Consulting details">
+            <div>
+              <dt>First step</dt>
+              <dd>Free 30-min call · no pitch deck</dd>
+            </div>
+            <div>
+              <dt>Start window</dt>
+              <dd>Usually 1–2 weeks</dd>
+            </div>
+            <div>
+              <dt>Pricing</dt>
+              <dd>Fixed scope or day rate</dd>
+            </div>
+            <div>
+              <dt>Handover</dt>
+              <dd>Code, docs &amp; zero lock-in</dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </section>
   </div>
@@ -201,50 +286,56 @@ const personSchema = {
 
 <style>
   .about-container {
-    max-width: 860px;
+    max-width: 1160px;
     margin: 0 auto;
-    padding: 1rem 1rem 2rem;
+    padding: 0.75rem 0 3.5rem;
   }
 
   .about-header {
-    text-align: center;
-    margin-bottom: 4rem;
-    padding: 2.25rem 0 2.5rem;
-    border-bottom: 1px solid var(--color-border);
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
+    gap: 2.5rem;
+    align-items: center;
+    padding: 0.5rem 0 3.5rem;
+    margin-bottom: 3.5rem;
+    border-bottom: 1px solid rgba(226, 230, 238, 0.08);
+  }
+
+  .about-hero-copy {
+    min-width: 0;
   }
 
   .about-header h1 {
-    font-size: clamp(2.25rem, 4.5vw, 3.1rem);
-    margin-bottom: 1.15rem;
-    color: var(--color-text);
+    margin: 0 0 1.2rem;
+    max-width: 18ch;
   }
 
   .header-subtitle {
-    font-size: 1.15rem;
-    line-height: 1.72;
-    color: var(--color-text-secondary);
-    max-width: 42rem;
-    margin: 0 auto 2rem;
+    font-size: clamp(1.02rem, 1.45vw, 1.15rem);
+    line-height: 1.7;
+    color: rgba(235, 240, 249, 0.82);
+    max-width: 60ch;
+    margin: 0 0 1.85rem;
   }
 
   .hero-cta {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 2rem;
+    gap: 0.8rem;
+    margin-bottom: 0.85rem;
   }
 
   .cta-note {
     color: var(--color-text-dim);
     font-family: var(--font-mono);
-    font-size: 0.82rem;
+    font-size: 0.78rem;
+    margin: 0 0 1.5rem;
   }
 
   .social-links {
     display: flex;
-    gap: 1.5rem;
-    justify-content: center;
+    gap: 1.25rem;
     flex-wrap: wrap;
   }
 
@@ -252,128 +343,186 @@ const personSchema = {
     color: var(--color-primary);
     text-decoration: none;
     font-family: var(--font-mono);
-    font-size: 0.88rem;
-    border-bottom: 1px solid var(--color-border-strong);
-    padding-bottom: 2px;
-    transition: color 0.18s ease, border-color 0.18s ease;
+    font-size: 0.84rem;
+    transition: color 0.16s ease;
   }
 
   .social-links a:hover {
-    color: var(--color-coral-text);
-    border-color: var(--color-coral-text);
+    color: #ffffff;
+  }
+
+  .about-facts {
+    padding: 1.3rem;
+    min-width: 0;
+  }
+
+  .facts-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    margin-bottom: 0.9rem;
+    padding-left: 0.15rem;
+  }
+
+  .facts-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 10px rgba(114, 190, 192, 0.75);
   }
 
   section {
-    margin-bottom: 4rem;
+    margin-bottom: 4.25rem;
+  }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
   }
 
   section h2 {
-    font-size: 1.75rem;
-    color: var(--color-text);
-    margin-bottom: 1.75rem;
-    border-bottom: 1px solid var(--color-border);
-    padding-bottom: 0.7rem;
-  }
-
-  .do-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.25rem;
-  }
-
-  .do-card {
-    padding: 1.5rem;
-    border-radius: 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
-  }
-
-  .do-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--color-border-strong);
-    background: var(--color-surface-elevated);
-  }
-
-  .do-card h3 {
-    font-size: 1.12rem;
-    color: var(--color-primary);
-    margin: 0 0 0.7rem 0;
-  }
-
-  .do-card p {
-    color: var(--color-text-secondary);
-    font-size: 0.95rem;
-    line-height: 1.68;
+    font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #f4f6fa;
     margin: 0;
   }
 
-  .section-link {
-    margin-top: 1.4rem;
-    text-align: right;
+  .mono-arrow {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: color 0.16s ease;
   }
 
-  .section-link a,
+  .mono-arrow:hover {
+    color: #ffffff;
+  }
+
+  .do-grid,
+  .proof-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .do-card,
+  .proof-item {
+    display: flex;
+    flex-direction: column;
+    padding: 1.65rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .do-card > *,
+  .proof-item > * {
+    position: relative;
+    z-index: 2;
+  }
+
+  .do-card:hover,
+  .proof-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(114, 190, 192, 0.42);
+    background: rgba(18, 21, 31, 0.86);
+  }
+
+  .card-idx {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-text-dim);
+    margin-bottom: 0.65rem;
+  }
+
+  .do-card h3,
+  .proof-item h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #f4f6fa;
+    margin: 0 0 0.7rem;
+  }
+
+  .do-card p,
+  .proof-item p {
+    color: var(--color-text-secondary);
+    font-size: 0.94rem;
+    line-height: 1.66;
+    margin: 0;
+    flex: 1;
+  }
+
   .proof-link {
+    display: inline-block;
+    margin-top: 1.1rem;
     color: var(--color-primary);
     text-decoration: none;
     font-family: var(--font-mono);
-    font-size: 0.88rem;
-    border-bottom: 1px solid var(--color-border-strong);
-    padding-bottom: 2px;
-    transition: color 0.18s ease, border-color 0.18s ease;
+    font-size: 0.82rem;
+    transition: color 0.16s ease;
   }
 
-  .section-link a:hover,
   .proof-link:hover {
-    color: var(--color-coral-text);
-    border-color: var(--color-coral-text);
-  }
-
-  .proof-item {
-    margin-bottom: 1.5rem;
-    padding: 1.5rem 1.75rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
-
-  .proof-item h3 {
-    font-size: 1.18rem;
-    color: var(--color-text);
-    margin: 0 0 0.7rem 0;
-  }
-
-  .proof-item p {
-    line-height: 1.72;
-    color: var(--color-text-secondary);
-    margin: 0 0 0.8rem 0;
+    color: #ffffff;
   }
 
   .timeline-intro {
     color: var(--color-text-secondary);
-    margin-bottom: 1.75rem;
+    max-width: 72ch;
+    margin: 0 0 1.75rem;
+    line-height: 1.68;
+  }
+
+  .timeline-rail {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.5rem;
+    border-left: 1px solid rgba(114, 190, 192, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
   }
 
   .job {
-    margin-bottom: 1.85rem;
-    padding-bottom: 1.65rem;
-    border-bottom: 1px solid var(--color-border);
+    position: relative;
+    padding: 1.5rem 1.65rem;
+  }
+
+  .job::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.5rem - 5px);
+    top: 1.75rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 0 4px #090a0e, 0 0 12px rgba(114, 190, 192, 0.55);
   }
 
   .job-header {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 1.5rem;
-    margin-bottom: 0.7rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.65rem;
   }
 
   .job-header h3 {
     font-size: 1.18rem;
-    color: var(--color-text);
+    font-weight: 700;
+    color: #f4f6fa;
     margin: 0;
   }
 
@@ -381,18 +530,19 @@ const personSchema = {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     color: var(--color-sand);
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     white-space: nowrap;
   }
 
   .job-summary {
-    line-height: 1.7;
+    line-height: 1.68;
     color: var(--color-text-secondary);
-    margin: 0 0 0.8rem 0;
+    margin: 0 0 0.85rem;
+    font-size: 0.95rem;
   }
 
   .tech-stack {
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     color: var(--color-text-dim);
     font-family: var(--font-mono);
     margin: 0;
@@ -403,111 +553,46 @@ const personSchema = {
   }
 
   .timeline-earlier {
-    color: var(--color-text-secondary);
-    line-height: 1.7;
+    color: var(--color-text-dim);
+    line-height: 1.68;
     margin-top: 1.4rem;
+    font-size: 0.94rem;
   }
 
   .languages-line {
-    margin-top: 1.75rem;
+    margin-top: 1.65rem;
     color: var(--color-text-dim);
     font-family: var(--font-mono);
-    font-size: 0.86rem;
-    text-align: center;
+    font-size: 0.82rem;
   }
 
-  .cta-section {
-    text-align: center;
-    padding: 3rem 2rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
-    border-radius: 14px;
-    margin-top: 3.5rem;
+  .cta-wrap {
+    margin-bottom: 0;
   }
 
-  .cta-section h2 {
-    border: none;
-    padding-bottom: 0;
-    margin-bottom: 0.85rem;
-  }
-
-  .cta-section p {
-    color: var(--color-text-secondary);
-    margin-bottom: 2rem;
-    font-size: 1.05rem;
-  }
-
-  .cta-buttons {
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .cta-button {
-    padding: 0.88rem 1.85rem;
-    text-decoration: none;
-    font-family: var(--font-heading);
-    font-weight: 600;
-    border-radius: 9px;
-    border: 1px solid transparent;
-    background: var(--color-coral);
-    color: var(--color-primary-ink);
-    font-size: 0.96rem;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 0 var(--color-coral-shadow);
-    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
-  }
-
-  .cta-button:hover {
-    background: var(--color-coral-hover);
-    color: var(--color-primary-ink);
-    transform: translateY(-1px);
-  }
-
-  .cta-button.secondary {
-    background: var(--color-bg-inset);
-    border-color: var(--color-border-strong);
-    color: var(--color-primary);
-    box-shadow: none;
-  }
-
-  .cta-button.secondary:hover {
-    background: var(--tag-0-bg);
-    border-color: var(--color-primary);
-    color: var(--color-text);
-  }
-
-  @media (max-width: 768px) {
-    .about-container {
-      padding: 0.5rem 0.25rem 1.5rem;
+  @media (max-width: 960px) {
+    .about-header {
+      grid-template-columns: 1fr;
+      gap: 2rem;
     }
 
-    .header-subtitle {
-      font-size: 1.05rem;
-    }
-
-    section h2 {
-      font-size: 1.5rem;
-    }
-
-    .job-header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.3rem;
-    }
-
-    .do-grid {
+    .do-grid,
+    .proof-grid {
       grid-template-columns: 1fr;
     }
+  }
 
-    .cta-section {
-      padding: 2.25rem 1.5rem;
+  @media (max-width: 640px) {
+    .timeline-rail {
+      padding-left: 1.1rem;
     }
 
-    .cta-buttons {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.85rem;
+    .job {
+      padding: 1.25rem;
+    }
+
+    .job::before {
+      left: calc(-1.1rem - 5px);
     }
   }
 </style>

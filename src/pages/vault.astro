@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ArcadeNav from '../components/ArcadeNav.astro';
 import { DODO_CHECKOUT } from '../data/monetization';
 
 const pageSchema = {
@@ -28,23 +30,13 @@ const pageSchema = {
   <script is:inline type="application/ld+json" set:html={JSON.stringify(pageSchema)} />
 
   <div class="fv-page">
-    <!-- Unified Arcade Route Strip -->
-    <nav class="fv-nav" aria-label="Arcade & Vault Navigation">
-      <a href="/kayber/" class="fv-nav-link">Kayber 3D</a>
-      <a href="/classic" class="fv-nav-link">Classic 9999</a>
-      <a href="/tetris" class="fv-nav-link">Tetris 100k</a>
-      <a href="/racing" class="fv-nav-link">Racing 3D</a>
-      <a href="/snake" class="fv-nav-link">Snake 3D</a>
-      <a href="/bowling" class="fv-nav-link">Bowling 3D</a>
-      <a href="/benchmarks" class="fv-nav-link">AI Bench</a>
-      <a href="/vault" class="fv-nav-link fv-nav-link--active" aria-current="page">NFT Vault</a>
-      <a href="/pro" class="fv-nav-link">Pro · $39 Lifetime</a>
-    </nav>
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Arcade', href: '/classic' }, { label: 'Skin Vault' }]} />
+    <ArcadeNav active="vault" mode="subbar" />
 
     <!-- Precision Ledger Bar -->
-    <header class="fv-ledger" aria-label="Vault balance and status">
+    <header class="fv-ledger surface-glass" aria-label="Vault balance and status">
       <div class="fv-ledger-title">
-        <h1>Hardware Foundry &amp; NFT Vault</h1>
+        <h1 class="page-h1">Hardware Foundry &amp; Skin Vault</h1>
         <p class="fv-ledger-sub">
           Play any of 5 Rust WebGL2 games to bank points, unlock achievements, and mint NIST FIPS 204 ML-DSA-65 signed 3D skins.
         </p>
@@ -1570,40 +1562,11 @@ const pageSchema = {
   }
 
   .fv-page {
-    max-width: 1220px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 18px 24px 88px;
-    color: #eef1f6;
-    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  }
-
-  /* Navigation strip */
-  .fv-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 0 0 18px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 24px;
-  }
-  .fv-nav-link {
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 12px;
-    color: #9ba3b4;
-    text-decoration: none;
-    border: 1px solid transparent;
-    transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-  }
-  .fv-nav-link:hover {
-    color: #f3f5f8;
-    background: rgba(255, 255, 255, 0.04);
-  }
-  .fv-nav-link--active {
-    color: #f3f5f8;
-    background: rgba(249, 115, 22, 0.12);
-    border-color: rgba(249, 115, 22, 0.42);
+    padding: 0.5rem 0 4rem;
+    color: var(--color-text);
+    font-family: var(--font-body);
   }
 
   /* Precision Top Ledger Bar */
@@ -1611,18 +1574,16 @@ const pageSchema = {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 20px 32px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 28px;
+    padding: 1.6rem 1.85rem;
+    margin-bottom: 24px;
     align-items: end;
   }
   .fv-ledger-title h1 {
-    margin: 0 0 6px;
-    font-size: clamp(1.7rem, 2.7vw, 2.25rem);
-    font-weight: 700;
+    margin: 0 0 8px;
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+    font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.1;
-    color: #f5f7fb;
   }
   .fv-ledger-sub {
     margin: 0;
@@ -1715,7 +1676,7 @@ const pageSchema = {
     transition: color 0.14s ease;
   }
   .fv-earn-strip a:hover {
-    color: #f97316;
+    color: var(--color-primary);
   }
   .fv-earn-strip a span {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -1746,7 +1707,7 @@ const pageSchema = {
     color: #d6dbe5;
   }
   .fv-account-note a {
-    color: #f97316;
+    color: var(--color-primary);
     text-decoration: none;
     font-weight: 600;
   }
@@ -1759,9 +1720,11 @@ const pageSchema = {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
     gap: 0;
-    background: #0d0f14;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 12px;
+    background: rgba(12, 14, 21, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(226, 230, 238, 0.11);
+    border-radius: 16px;
     overflow: hidden;
   }
   .fv-stage-wrap {
@@ -1840,7 +1803,7 @@ const pageSchema = {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    background: #101218;
+    background: rgba(12, 14, 21, 0.82);
   }
   .fv-spec-top {
     display: flex;
@@ -1950,34 +1913,36 @@ const pageSchema = {
     justify-content: center;
     gap: 8px;
     padding: 10px 16px;
-    border-radius: 8px;
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    border-radius: 9px;
+    font-family: var(--font-body);
     font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(226, 230, 238, 0.16);
+    background: rgba(14, 16, 23, 0.76);
     color: #eef1f6;
-    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
   }
   .fv-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(24, 28, 38, 0.9);
+    border-color: rgba(114, 190, 192, 0.5);
+    transform: translateY(-1px);
   }
   .fv-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
   .fv-btn--primary {
-    background: #f97316;
-    border-color: #f97316;
-    color: #0b0c10;
+    background: #f4f6fa;
+    border-color: #f4f6fa;
+    color: #090a0e;
+    font-weight: 700;
   }
   .fv-btn--primary:hover:not(:disabled) {
-    background: #fb923c;
-    border-color: #fb923c;
-    color: #0b0c10;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #090a0e;
   }
   .fv-btn--ghost {
     background: transparent;
@@ -2023,21 +1988,22 @@ const pageSchema = {
     align-items: center;
     gap: 10px;
     padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: #101218;
+    border-radius: 10px;
+    border: 1px solid rgba(226, 230, 238, 0.1);
+    background: rgba(12, 14, 21, 0.74);
+    backdrop-filter: blur(10px);
     color: #eef1f6;
     text-align: left;
     cursor: pointer;
     transition: border-color 0.14s ease, background 0.14s ease;
   }
   .fv-swatch:hover {
-    background: #151821;
-    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(18, 22, 32, 0.88);
+    border-color: rgba(114, 190, 192, 0.38);
   }
   .fv-swatch--selected {
-    background: #161a24;
-    border-color: rgba(249, 115, 22, 0.72);
+    background: rgba(18, 24, 34, 0.92);
+    border-color: rgba(114, 190, 192, 0.72);
   }
   .fv-swatch-metal {
     position: relative;
@@ -2122,9 +2088,10 @@ const pageSchema = {
     flex-direction: column;
     gap: 14px;
     padding: 22px;
-    border-radius: 10px;
-    background: #101218;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    background: rgba(12, 14, 21, 0.76);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
   }
   .fv-crate--singularity {
     border-color: rgba(255, 170, 92, 0.28);
@@ -2302,9 +2269,10 @@ const pageSchema = {
   .fv-exclusives-split {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 10px;
-    background: #101218;
+    border: 1px solid rgba(226, 230, 238, 0.11);
+    border-radius: 14px;
+    background: rgba(12, 14, 21, 0.78);
+    backdrop-filter: blur(14px);
     overflow: hidden;
   }
   .fv-excl-col {
@@ -2384,9 +2352,10 @@ const pageSchema = {
   }
   .fv-cert {
     padding: 18px;
-    border-radius: 10px;
-    background: #101218;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    background: rgba(12, 14, 21, 0.76);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
     display: flex;
     flex-direction: column;
     gap: 12px;

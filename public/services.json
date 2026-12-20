@@ -85,7 +85,7 @@
       "category": "product",
       "title": "Chatter for Teams — Self-Hosted E2EE Pilot",
       "url": "https://www.alexpruteanu.cloud/chatter-teams/",
-      "deployment_brief_url": "https://www.alexpruteanu.cloud/chatter-teams/deployment/",
+      "deployment_brief_url": "https://www.alexpruteanu.cloud/chatter-teams/#deployment",
       "typical_outcome": "Private end-to-end encrypted team chat deployed on your own infrastructure with handover",
       "keywords": ["self-hosted team chat", "Signal Protocol E2EE", "private Slack alternative", "Rust Slint client"]
     }

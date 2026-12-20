@@ -12,17 +12,17 @@ const description =
     <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Sponsor' }]} />
 
     <header class="sponsor-hero">
-      <p class="sponsor-kicker">Direct Sponsorships · Zero Trackers</p>
-      <h1>Sponsor Engineering &amp; AI Benchmark Content</h1>
+      <h1 class="page-h1">Sponsor Engineering &amp; AI Benchmark Content</h1>
       <p class="sponsor-lead">
         Reach hands-on DevOps engineers, SREs, Rust/Go systems builders, and AI agent developers across technical deep-dives,
         the live <a href="/benchmarks">AI Agent Arcade Benchmark</a>, and pure-Rust WebGL2/QUIC multiplayer demos.
       </p>
       <div class="sponsor-actions">
-        <a class="btn-primary" href="mailto:alexpruteanu@hotmail.com?subject=Sponsorship%20Inquiry%20-%20alexpruteanu.cloud">
-          Email to Sponsor ↗
+        <a class="btn-solid" href="mailto:alexpruteanu@hotmail.com?subject=Sponsorship%20Inquiry%20-%20alexpruteanu.cloud">
+          <span>Email to Sponsor</span>
+          <span class="btn-arr" aria-hidden="true">↗</span>
         </a>
-        <a class="btn-secondary" href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener noreferrer">
+        <a class="btn-glass" href="https://cal.eu/alexpruteanu" target="_blank" rel="noopener noreferrer">
           Book 15-min Intro Call ↗
         </a>
       </div>
@@ -181,10 +181,12 @@ const description =
   }
 
   .slot-card {
-    padding: 1.4rem;
-    border-radius: 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    padding: 1.55rem;
+    border-radius: 16px;
+    background: rgba(12, 14, 21, 0.74);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
     display: flex;
     flex-direction: column;
     gap: 0.7rem;
@@ -224,10 +226,12 @@ const description =
   }
 
   .sponsor-fit {
-    padding: 1.5rem;
-    border-radius: 12px;
-    background: var(--color-bg-inset);
-    border: 1px solid var(--color-border);
+    padding: 1.65rem;
+    border-radius: 16px;
+    background: rgba(12, 14, 21, 0.76);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
   }
 
   .sponsor-fit h2 {

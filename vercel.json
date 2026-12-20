@@ -9,6 +9,21 @@
       "permanent": false
     },
     {
+      "source": "/chatter-waitlist",
+      "destination": "/projects/chatter",
+      "permanent": true
+    },
+    {
+      "source": "/:lang(de|es|pt|fr|ro)/chatter-waitlist",
+      "destination": "/:lang/projects/chatter",
+      "permanent": true
+    },
+    {
+      "source": "/chatter-teams/deployment",
+      "destination": "/chatter-teams/#deployment",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "alexpruteanu.cloud" }],
       "destination": "https://www.alexpruteanu.cloud/:path*",

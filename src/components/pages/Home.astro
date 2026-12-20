@@ -1,5 +1,4 @@
 ---
-import ThreePageScene from '../ThreePageScene.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { readFileSync } from 'node:fs';
@@ -211,7 +210,6 @@ const softwareSchema = {
   <script is:inline type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
 
   <div class="home-shell">
-    <ThreePageScene />
 
     <!-- =================================================================== -->
     <!-- ACT 1 · HIGH-CONVERTING HERO OVER CONTINUOUS THREE.JS 3D WORLD      -->
@@ -252,8 +250,8 @@ const softwareSchema = {
           <span>Upgrades &amp; cloud migrations</span>
         </a>
         <a href={getLocalizedPath('/about', lang)} class="tele-cell">
-          <strong>Bank-grade</strong>
-          <span>Cloud security &amp; recovery</span>
+          <strong>Multi-region</strong>
+          <span>Security &amp; disaster recovery</span>
         </a>
         <a href={getLocalizedPath('/services', lang)} class="tele-cell">
           <strong>6+ years</strong>
@@ -281,7 +279,7 @@ const softwareSchema = {
             <div class="cap-body">
               <div class="cap-top">
                 <h3>Cloud Security &amp; Risk Prevention</h3>
-                <span class="pill pill-coral">Bank-grade</span>
+                <span class="pill pill-coral">Hardened</span>
               </div>
               <p>Find and fix weak spots before attackers do — locking down logins, databases, firewalls, and access alerts so your app stays safe without slowing your team down.</p>
             </div>
@@ -409,10 +407,10 @@ const softwareSchema = {
         <article class="bento-card bento-wide spotlight reveal">
           <div class="bento-wide-media">
             <img
-              src="/images/chatter/tablet-dark.webp"
-              alt="Chatter self-hosted encrypted messaging interface"
-              width="960"
-              height="600"
+              src="/images/blog/chatter-closed-alpha.webp"
+              alt="Chatter encrypted messaging app showing chat list, reactions and replies, and a verified voice call"
+              width="1200"
+              height="630"
               loading="lazy"
               decoding="async"
             />
@@ -430,7 +428,6 @@ const softwareSchema = {
             <div class="bento-actions">
               <a href={getLocalizedPath('/projects/chatter', lang)} class="btn-mini btn-mini-hi" set:html={c.flagshipMoreCta}></a>
               <a href="/chatter-teams/" class="btn-mini">Team pilot →</a>
-              <a href={getLocalizedPath('/chatter-waitlist', lang)} class="btn-mini">Waitlist</a>
             </div>
           </div>
         </article>
@@ -733,83 +730,14 @@ const softwareSchema = {
       optIdle?.addEventListener('change', update);
       update();
     })();
-
-    // 2. Specular pointer spotlight on interactive cards (Linear/Raycast feel)
-    (() => {
-      if (window.matchMedia('(pointer: coarse)').matches) return;
-      document.querySelectorAll<HTMLElement>('.spotlight').forEach((card) => {
-        card.addEventListener(
-          'pointermove',
-          (e) => {
-            const r = card.getBoundingClientRect();
-            card.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(0)}px`);
-            card.style.setProperty('--my', `${(e.clientY - r.top).toFixed(0)}px`);
-          },
-          { passive: true }
-        );
-      });
-    })();
-
-    // 3. Smooth scroll-reveal choreography
-    (() => {
-      const els = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
-      if (els.length === 0) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-        els.forEach((el) => el.classList.add('in-view'));
-        return;
-      }
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('in-view');
-              io.unobserve(entry.target);
-            }
-          }
-        },
-        { rootMargin: '0px 0px -6% 0px', threshold: 0.04 }
-      );
-      els.forEach((el) => io.observe(el));
-    })();
   </script>
 </BaseLayout>
 
 <style is:global>
-  /* Cohesive obsidian chrome scoped strictly to homepage */
-  body:has(.home-shell) {
-    background: #090a0e;
-  }
-
-  body:has(.home-shell) .matrix-background,
-  body:has(.home-shell)::before {
-    display: none;
-  }
-
-  body:has(.home-shell) .site-header {
-    background: rgba(9, 10, 14, 0.72);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-bottom-color: rgba(226, 230, 238, 0.07);
-  }
-
+  /* Homepage hero is full-bleed right under the sticky frosted header */
   body:has(.home-shell) main {
     padding-top: 0;
     padding-bottom: 0;
-  }
-
-  body:has(.home-shell) .site-footer {
-    position: relative;
-    z-index: 2;
-    background: rgba(9, 10, 14, 0.76);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-top-color: rgba(226, 230, 238, 0.08);
-  }
-
-  @media (max-width: 760px) {
-    body:has(.home-shell) .site-footer {
-      padding-bottom: 4.5rem;
-    }
   }
 </style>
 
@@ -1486,14 +1414,14 @@ const softwareSchema = {
 
   .bento-wide-media {
     position: relative;
-    background: #0b0e0e;
+    background: #0d1010;
     border-right: 1px solid rgba(226, 230, 238, 0.08);
     overflow: hidden;
     min-height: 300px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0.85rem;
+    padding: 0.75rem;
   }
 
   .bento-wide-media img {

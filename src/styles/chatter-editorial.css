@@ -1,19 +1,10 @@
-/* Unified quiet editorial overrides for Chatter showcase & pilot pages.
-   Uses the shared Totem hardware palette tokens from BaseLayout.astro. */
-body.quiet-page > header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
+/* Quiet editorial spacing for Chatter showcase, deployment brief & benchmarks.
+   Header/footer glass chrome is unified in BaseLayout.astro. */
 body.quiet-page nav {
   max-width: 1200px;
 }
 body.quiet-page main {
   padding: 40px 32px 80px;
-}
-body.quiet-page > footer {
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-dim);
 }
 @media (max-width: 640px) {
   body.quiet-page main {

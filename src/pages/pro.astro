@@ -30,15 +30,15 @@ const productSchema = {
     <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Pro & Lifetime' }]} />
 
     <header class="pro-hero">
-      <div class="pro-scarcity" id="genesis-banner">
-        <span class="pro-dot" aria-hidden="true"></span>
-        <span id="genesis-banner-text">Checking live Genesis Patron #1/1 availability…</span>
-      </div>
-      <h1>Go Pro Across Kayber &amp; All 5 3D Games</h1>
+      <h1 class="page-h1">Go Pro Across Kayber &amp; All 5 3D Games</h1>
       <p class="pro-lead">
         Zero ads, zero-knowledge AES-256-GCM cloud backups, exclusive color &amp; piezo sound packs, and direct-minted{' '}
         <strong>NIST FIPS 204 ML-DSA-65</strong> Post-Quantum Mega Skins usable in Kayber, Tetris 100k, Racing 3D, Snake 3D, and Bowling 3D.
       </p>
+      <div class="pro-scarcity" id="genesis-banner">
+        <span class="pro-dot" aria-hidden="true"></span>
+        <span id="genesis-banner-text">Checking live Genesis Patron #1/1 availability…</span>
+      </div>
     </header>
 
     <section class="pro-grid" aria-label="Pricing plans">
@@ -227,11 +227,11 @@ const productSchema = {
     padding: 0.42rem 0.85rem;
     border-radius: 999px;
     background: rgba(251, 191, 36, 0.1);
-    border: 1px solid rgba(251, 191, 36, 0.34);
+    border: 1px solid rgba(251, 191, 36, 0.32);
     color: #fde68a;
     font-family: var(--font-mono);
-    font-size: 0.76rem;
-    margin-bottom: 1rem;
+    font-size: 0.75rem;
+    margin-top: 1.15rem;
   }
 
   .pro-dot {
@@ -267,16 +267,20 @@ const productSchema = {
     display: flex;
     flex-direction: column;
     gap: 1.1rem;
-    padding: 1.45rem;
-    border-radius: 14px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    padding: 1.5rem;
+    border-radius: 16px;
+    background: rgba(12, 14, 21, 0.76);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 230, 238, 0.1);
   }
 
   .plan-card--featured {
-    background: linear-gradient(180deg, rgba(114, 190, 192, 0.10) 0%, rgba(22, 25, 34, 0.96) 55%);
-    border-color: rgba(114, 190, 192, 0.55);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(114, 190, 192, 0.14), transparent 70%),
+      rgba(12, 14, 21, 0.86);
+    border-color: rgba(114, 190, 192, 0.5);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
   }
 
   .plan-kicker {
@@ -365,13 +369,15 @@ const productSchema = {
   }
 
   .plan-cta--primary {
-    background: var(--color-coral);
-    color: var(--color-primary-ink);
+    background: #f4f6fa;
+    color: #090a0e;
+    font-weight: 700;
   }
 
   .plan-cta--primary:hover {
+    background: #ffffff;
+    color: #090a0e;
     transform: translateY(-1px);
-    filter: brightness(1.06);
   }
 
   .plan-cta--ghost {
