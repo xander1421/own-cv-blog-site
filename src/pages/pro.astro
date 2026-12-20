@@ -154,51 +154,48 @@ const productSchema = {
     </section>
   </article>
 
-  <script is:inline>
+  <script is:inline type="module">
+    import { initVault } from '/brick/vault-client.js';
+
     (async () => {
       const bannerText = document.getElementById('genesis-banner-text');
       const statusEl = document.getElementById('pro-status');
 
-      // Live Genesis Patron #1/1 availability from Cloudflare Durable Object
+      // Live Imperial Platinum #1/1 availability & signed-in checkout tracking via shared vault client
       try {
-        const res = await fetch('/kayber/api/vault', { credentials: 'same-origin' });
-        if (res.ok) {
-          const data = await res.json();
-          const genesis = (data.skins || []).find((s) => s.slug === 'genesis-patron');
-          if (bannerText) {
-            if (genesis && genesis.minted >= 1) {
-              bannerText.textContent = 'Imperial Platinum #1/1 claimed — Astral Sapphire Lifetime Edition ($39) is open for every Lifetime Supporter.';
-            } else {
-              bannerText.textContent = 'LIVE: Edition 1/1 Imperial Platinum (950 Platinum & 24K Gold finish) is still unclaimed — first Pro subscriber gets it forever.';
-            }
+        const data = await initVault();
+        const genesis = (data.skins || []).find((s) => s.slug === 'genesis-patron');
+        if (bannerText) {
+          if (genesis && genesis.minted >= 1) {
+            bannerText.textContent = 'Imperial Platinum #1/1 claimed — Astral Sapphire Lifetime Edition ($39) is open for every Lifetime Supporter.';
+          } else {
+            bannerText.textContent = 'LIVE: Edition 1/1 Imperial Platinum (950 Platinum & 24K Gold finish) is still unclaimed — first Pro subscriber gets it forever.';
           }
-          // If signed in with a Kayber account, route checkout through /kayber/api/billing for tracked auto-activation
-          if (data.mode === 'account' && data.uid) {
-            document.querySelectorAll('[data-dodo-plan]').forEach((link) => {
-              link.addEventListener('click', async (e) => {
-                const plan = link.getAttribute('data-dodo-plan');
-                if (!plan) return;
-                e.preventDefault();
-                if (statusEl) statusEl.textContent = 'Creating tracked checkout session for your Kayber account…';
-                try {
-                  const r = await fetch('/kayber/api/billing', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ action: 'checkout', plan, uid: data.uid }),
-                  });
-                  const j = await r.json().catch(() => null);
-                  if (r.ok && j && j.url) {
-                    location.assign(j.url);
-                    return;
-                  }
-                } catch {}
-                location.assign(link.href);
-              });
+        }
+        // If signed in with a Kayber account, route checkout through /kayber/api/billing for tracked auto-activation
+        if (data.mode === 'account' && data.uid) {
+          document.querySelectorAll('[data-dodo-plan]').forEach((link) => {
+            link.addEventListener('click', async (e) => {
+              const plan = link.getAttribute('data-dodo-plan');
+              if (!plan) return;
+              e.preventDefault();
+              if (statusEl) statusEl.textContent = 'Creating tracked checkout session for your Kayber account…';
+              try {
+                const r = await fetch('/kayber/api/billing', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'same-origin',
+                  body: JSON.stringify({ action: 'checkout', plan, uid: data.uid }),
+                });
+                const j = await r.json().catch(() => null);
+                if (r.ok && j && j.url) {
+                  location.assign(j.url);
+                  return;
+                }
+              } catch {}
+              location.assign(link.href);
             });
-          }
-        } else if (bannerText) {
-          bannerText.textContent = 'Live checkout via Dodo Payments — Pro ($2.99/mo), Annual ($24/yr), Lifetime ($39 once).';
+          });
         }
       } catch {
         if (bannerText) {
