@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import MonetizeSlot from '../../components/MonetizeSlot.astro';
-import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { ADSENSE_SLOTS, pickToolPartners } from '../../data/monetization';
 import '../../styles/tools.css';
 
 const title = 'Keyboard NKRO, Polling & Chatter Test';
@@ -67,7 +67,7 @@ const totalKeys =
   MAIN_ROWS.flat().filter(([c]) => !c.startsWith('_')).length +
   NAV_ROWS.flat().filter(([c]) => !c.startsWith('_')).length;
 
-const [keychron, , , kayberPro] = ACTIVE_PARTNERS;
+const offers = pickToolPartners('keyboard');
 ---
 
 <BaseLayout title={title} description={description}>
@@ -194,7 +194,7 @@ const [keychron, , , kayberPro] = ACTIVE_PARTNERS;
       </div>
     </section>
 
-    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[keychron, kayberPro]} />
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={offers} />
   </div>
 
   <script>

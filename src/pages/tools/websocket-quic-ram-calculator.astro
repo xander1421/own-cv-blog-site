@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import MonetizeSlot from '../../components/MonetizeSlot.astro';
-import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { ADSENSE_SLOTS, pickToolPartners } from '../../data/monetization';
 import '../../styles/tools.css';
 
 const title = 'WebSocket & QUIC RAM Calculator';
@@ -20,7 +20,7 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 
-const [, , sponsor, kayberPro] = ACTIVE_PARTNERS;
+const offers = pickToolPartners('rust');
 ---
 
 <BaseLayout title={title} description={description}>
@@ -165,7 +165,7 @@ const [, , sponsor, kayberPro] = ACTIVE_PARTNERS;
       </div>
     </section>
 
-    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[kayberPro, sponsor]} />
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={offers} />
   </div>
 
   <script>

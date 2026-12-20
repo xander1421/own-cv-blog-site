@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import MonetizeSlot from '../../components/MonetizeSlot.astro';
-import { ACTIVE_PARTNERS, ADSENSE_SLOTS } from '../../data/monetization';
+import { ADSENSE_SLOTS, pickToolPartners } from '../../data/monetization';
 import { EKS_INSTANCES } from '../../lib/tool-math.mjs';
 import '../../styles/tools.css';
 
@@ -21,7 +21,7 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 
-const [, audit, sponsor] = ACTIVE_PARTNERS;
+const offers = pickToolPartners('eks');
 const instanceKeys = Object.keys(EKS_INSTANCES) as Array<keyof typeof EKS_INSTANCES>;
 const cidrs = Array.from({ length: 13 }, (_, i) => 16 + i);
 ---
@@ -206,7 +206,7 @@ const cidrs = Array.from({ length: 13 }, (_, i) => 16 + i);
       </div>
     </section>
 
-    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={[audit, sponsor]} />
+    <MonetizeSlot adSlot={ADSENSE_SLOTS.blogBottom} offers={offers} />
   </div>
 
   <script>
