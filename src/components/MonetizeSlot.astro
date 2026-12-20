@@ -27,7 +27,9 @@ const { adSlot = '', offers = [], label = 'Partner & Support' } = Astro.props;
           data-full-width-responsive="true"
         ></ins>
         <script is:inline>
-          try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
+          if (location.hostname === 'www.alexpruteanu.cloud') {
+            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
+          }
         </script>
       </div>
     )}

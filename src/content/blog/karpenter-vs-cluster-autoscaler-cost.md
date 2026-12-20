@@ -2,8 +2,8 @@
 title: "Karpenter vs Cluster Autoscaler: The Real Cost Difference on EKS (2026)"
 seoTitle: "Karpenter vs Cluster Autoscaler (2026 Cost)"
 date: "2026-08-11"
-updated: "2026-12-18"
-description: "Karpenter vs Cluster Autoscaler on EKS: 20–40% compute savings, 60s vs 3–5m scaling, Spot, EKS Auto Mode's 12% fee, and side-by-side migration."
+updated: "2026-12-20"
+description: "Karpenter vs Cluster Autoscaler on EKS (2026): 20–40% savings, why Karpenter bills stay high, EKS Auto Mode's 12% fee, and safe migration steps."
 tags: ["AWS", "Kubernetes", "EKS", "Karpenter", "Cluster Autoscaler", "Cost Optimization", "FinOps", "DevOps"]
 image: "./karpenter-vs-cluster-autoscaler-cost.webp"
 faqs:
@@ -15,6 +15,8 @@ faqs:
     a: "EKS Auto Mode runs Karpenter for you as a managed, off-cluster service, but adds a management fee of roughly 10–12% of the On-Demand instance price — and Savings Plans don't discount that surcharge. Small teams who don't want to operate the controller often come out ahead on total cost of ownership; larger fleets usually save more running Karpenter themselves and keeping the surcharge."
   - q: "Can Karpenter and Cluster Autoscaler run together?"
     a: "Yes, and that's the standard migration path. Cluster Autoscaler keeps managing your existing node groups while Karpenter NodePools take on new or migrated workloads, so you can move per-workload and roll back easily. Just make sure their scopes don't overlap — Karpenter should not provision for pods a node group already covers, or the two will fight over scale-down."
+  - q: "Why are my Karpenter costs still high?"
+    a: "Four common culprits keep EKS bills flat after installing Karpenter: (1) pod CPU/memory requests are still over-provisioned so Karpenter must launch large nodes to fit inflated requests, (2) disruption consolidation is left on WhenEmpty instead of WhenEmptyOrUnderutilized (or blocked by tight PDBs and do-not-disrupt annotations), (3) NodePools restrict instance families or exclude Spot and Graviton, and (4) non-compute waste like EKS extended support ($438/mo per cluster) or NAT Gateway per-GB egress dominates the invoice."
   - q: "Is Cluster Autoscaler deprecated?"
     a: "No. Cluster Autoscaler is maintained by Kubernetes SIG Autoscaling and still ships releases aligned with every Kubernetes version — 1.36 was tagged in 2026. AWS's default recommendation for EKS has clearly shifted to Karpenter and EKS Auto Mode, but Cluster Autoscaler remains supported, widely deployed, and the safer choice for multi-cloud consistency."
 ---
@@ -28,6 +30,8 @@ The problem wasn't that autoscaling was broken. It was doing exactly what it was
 ## The short answer (for the skimmers and the AI answers)
 
 **Both tools are free and open source — the cost difference is in the EC2 bill they leave behind. Karpenter typically cuts EKS compute costs by 20–40% versus a Cluster Autoscaler setup, because it picks right-sized instances per workload, actively consolidates underused nodes, and makes diverse Spot usage practical. Named case studies go higher — [PicPay reported 50%](https://aws.amazon.com/solutions/case-studies/picpay-eks-case-study) and [Vorwerk 60%](https://repost.aws/articles/AR5C03QTEyRgKoDI-XO5UC7w/optimizing-your-amazon-eks-compute-costs-with-karpenter). The caveat: if your workloads are homogeneous and your node groups are already well-tuned, the gap shrinks to single digits.**
+
+> **Check your cluster math:** Compare self-managed Karpenter against EKS Auto Mode's 12% surcharge in the free [AWS EKS Cost & Savings Calculator](/tools/eks-cost-calculator/), or [book a free 30-minute EKS audit](https://cal.eu/alexpruteanu).
 
 That's the verdict. The rest of this article is where those numbers come from, when they *don't* apply to you, and how to migrate without a big-bang rewrite.
 
@@ -76,7 +80,7 @@ Numbers I'm comfortable citing, because they're published and attributable:
 - **[Tinybird](https://www.tinybird.co/blog/how-we-cut-aws-costs-while-scaling-faster-with-eks-karpenter-and-spot-instances)**: **~20% off the total AWS bill**, up to **90% on CI/CD**, running 200+ microservices.
 - Vendor-neutral-ish comparisons ([ScaleOps](https://scaleops.com/blog/karpenter-vs-cluster-autoscaler/), [Cast AI](https://cast.ai/blog/karpenter-vs-cluster-autoscaler/)) generally put the typical switch at **20–40% compute savings**.
 
-Read those honestly, though. The headline cases combined Karpenter with Spot, Graviton, and right-sizing — Karpenter was the *enabler*, not the sole cause. Migrating the controller while keeping everything else identical yields the consolidation-and-fit savings, which is the lower end of the range. That's also why I treat the autoscaler as one lever among several in [my EKS cost-reduction playbook](/blog/reduce-eks-aws-costs-2026): the levers compound, and Karpenter is the machinery that makes the Spot and Graviton levers cheap to pull.
+Read those honestly, though. The headline cases combined Karpenter with Spot, Graviton, and right-sizing — Karpenter was the *enabler*, not the sole cause. Migrating the controller while keeping everything else identical yields the consolidation-and-fit savings, which is the lower end of the range. That's also why I treat the autoscaler as one lever among several in [my EKS cost-reduction playbook](/blog/reduce-eks-aws-costs-2026/): the levers compound, and Karpenter is the machinery that makes the Spot and Graviton levers cheap to pull.
 
 ## When Cluster Autoscaler is actually fine
 
@@ -95,7 +99,7 @@ Since re:Invent 2024, [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/bes
 
 The trade-off is a **management fee of roughly 10–12% of the On-Demand instance price** per managed node, billed on top of EC2 ([pricing](https://aws.amazon.com/eks/pricing/), [breakdown](https://cast.ai/blog/eks-auto-mode/)) — and note that **Savings Plans and RIs discount only the EC2 portion, not the surcharge**. (If you run GPUs: AWS [cut Auto Mode fees on accelerated instances by 35–60% in July 2026](https://aws.amazon.com/about-aws/whats-new/2026/07/amazon-eks-auto-mode-gpu-price/), which changes that math meaningfully for ML fleets.)
 
-My rule of thumb: for a small team with no platform engineer, Auto Mode's fee is often cheaper than the engineering time it replaces. At tens of thousands a month in compute, a ~12% skim on the fleet usually costs more than operating Karpenter yourself. Run the arithmetic on your actual bill — it's a 10-minute spreadsheet, and it's part of what I do in a [cost-optimization engagement](/services/cost-optimization).
+My rule of thumb: for a small team with no platform engineer, Auto Mode's fee is often cheaper than the engineering time it replaces. At tens of thousands a month in compute, a ~12% skim on the fleet usually costs more than operating Karpenter yourself. Run the arithmetic on your actual bill — it's a 10-minute spreadsheet, and it's part of what I do in a [cost-optimization engagement](/services/cost-optimization/).
 
 ## Migrating: run both, move per-workload
 
@@ -140,12 +144,16 @@ Third-party comparisons typically land at **20–40% off compute**. Published ca
 
 **Yes — that's the recommended migration path.** Cluster Autoscaler keeps managing existing node groups while Karpenter `NodePool`s absorb workloads one class at a time, so every step is reversible. The one rule: don't let them manage overlapping capacity, or they'll fight over scale-down decisions. The [official migration guide](https://karpenter.sh/docs/getting-started/migrating-from-cas/) covers the coexistence setup.
 
+### Why are my Karpenter costs still high?
+
+Four common culprits keep EKS bills flat after installing Karpenter: (1) **pod CPU/memory requests are still inflated**, forcing Karpenter to pack empty reservations onto large nodes; (2) **consolidation policy is set to `WhenEmpty` instead of `WhenEmptyOrUnderutilized`** (or blocked by tight PDBs / `do-not-disrupt` annotations); (3) **`NodePool` constraints exclude Spot, Graviton (`arm64`), or diverse instance families**; and (4) **non-compute charges** like EKS extended support ($438/mo per cluster) or NAT Gateway per-GB egress dominate the bill.
+
 ### Is Cluster Autoscaler deprecated?
 
 **No.** It's maintained by Kubernetes SIG Autoscaling, with [releases aligned to every Kubernetes version](https://github.com/kubernetes/autoscaler/releases) — 1.36 was tagged in 2026. AWS's default recommendation for EKS has shifted to Karpenter and EKS Auto Mode, but CA remains supported and widely deployed, and it's still the consistency play for multi-cloud shops.
 
 ---
 
-The autoscaler swap is one lever. Before rolling tighter node pools, model Karpenter vs EKS Auto Mode's 12% surcharge in the [AWS EKS Cost & Savings Calculator](/tools/eks-cost-calculator/), check pod density in the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/), and verify endpoint break-even in the [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/). If you want the full stack — right-sizing, Spot, Graviton, Savings Plans, and the order to pull them in — start with the [complete 2026 EKS cost-reduction playbook](/blog/reduce-eks-aws-costs-2026), or have me [run your cluster properly](/services/kubernetes) end to end.
+The autoscaler swap is one lever. Before rolling tighter node pools, model Karpenter vs EKS Auto Mode's 12% surcharge in the [AWS EKS Cost & Savings Calculator](/tools/eks-cost-calculator/), check pod density in the [EKS Max Pods & ENI Calculator](/tools/eks-max-pods-calculator/), and verify endpoint break-even in the [AWS NAT Gateway Cost Calculator](/tools/nat-gateway-calculator/). If you want the full stack — right-sizing, Spot, Graviton, Savings Plans, and the order to pull them in — start with the [complete 2026 EKS cost-reduction playbook](/blog/reduce-eks-aws-costs-2026/), or have me [run your cluster properly](/services/kubernetes/) end to end.
 
 *I'm a DevOps and cloud cost engineer who does exactly this for a living: fixed-scope EKS and AWS cost audits that cut the bill 30–50% without touching reliability — Karpenter migrations included, runbook handed over. If your "autoscaled" cluster's bill looks suspiciously flat, [book a free 30-minute discovery call](https://cal.eu/alexpruteanu) and we'll find out where the money is going.*

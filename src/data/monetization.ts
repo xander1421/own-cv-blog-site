@@ -40,7 +40,7 @@ export const ACTIVE_PARTNERS: PartnerOffer[] = [
     cta: 'Shop Keychron',
     href: 'https://www.keychron.com/?ref=kayber',
     sponsored: true,
-    matchTags: ['rust', 'kayber', 'typing', 'keyboard', 'linux', 'wayland', 'gaming', 'webgl', 'performance'],
+    matchTags: ['rust', 'kayber', 'typing', 'keyboard', 'zmk', 'ble', 'split', 'embedded', 'hardware', 'linux', 'wayland', 'gaming', 'webgl', 'performance'],
   },
   {
     id: 'consulting-audit',
@@ -63,7 +63,7 @@ export const ACTIVE_PARTNERS: PartnerOffer[] = [
   {
     id: 'kayber-pro',
     name: 'Kayber Pro ($2.99/mo) & Lifetime ($39)',
-    tagline: 'Ad-free typing + encrypted backups + exclusive Post-Quantum Mega Skins across all 5 Rust WebGL2 games.',
+    tagline: 'Ad-free typing + encrypted backups + exclusive 3D hardware finishes across all 6 Rust WebGL2 games.',
     cta: 'Unlock Pro / Lifetime',
     href: '/pro',
     sponsored: false,

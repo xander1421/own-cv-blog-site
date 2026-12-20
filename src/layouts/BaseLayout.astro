@@ -137,12 +137,18 @@ const keywords = [
     <meta charset="UTF-8" />
     <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
     {ads && (
-      <script
-        async
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-        crossorigin="anonymous"
-        onerror="document.documentElement.dataset.adsBlocked='1'"
-      ></script>
+      <script is:inline define:vars={{ ADSENSE_CLIENT }}>
+        if (location.hostname === 'www.alexpruteanu.cloud') {
+          const s = document.createElement('script');
+          s.async = true;
+          s.crossOrigin = 'anonymous';
+          s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
+          s.onerror = () => { document.documentElement.dataset.adsBlocked = '1'; };
+          document.head.appendChild(s);
+        } else {
+          document.documentElement.dataset.adsBlocked = '1';
+        }
+      </script>
     )}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 

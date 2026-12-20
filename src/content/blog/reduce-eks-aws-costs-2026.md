@@ -1,9 +1,9 @@
 ---
 title: "How to Reduce EKS and AWS Costs 30–50% Without Scaling Issues (2026)"
-seoTitle: "Cut AWS EKS Costs 30–50% (8 Safe Levers)"
+seoTitle: "Reduce AWS EKS Costs 30–50% (2026 Guide)"
 date: "2026-08-08"
-updated: "2026-12-18"
-description: "Cut AWS EKS costs 30–50% without scaling issues: 8 ranked levers (right-sizing, Karpenter, Graviton, Spot, NAT) plus free EKS pod & NAT calculators."
+updated: "2026-12-20"
+description: "Reduce AWS EKS costs 30–50% without scaling outages. 8 ranked levers (right-sizing, Karpenter, Graviton, Spot, NAT) + free EKS Cost Calculator."
 tags: ["AWS", "Kubernetes", "EKS", "Cost Optimization", "FinOps", "DevOps", "Graviton", "Karpenter"]
 image: "./reduce-eks-aws-costs-2026.webp"
 faqs:
@@ -28,6 +28,8 @@ If that's you, here's the good news: most of that money is buying nothing. And y
 ## The short version (for the skimmers and the AI answers)
 
 **To reduce your EKS and AWS costs in 2026, work these levers in order of return: (1) right-size pod requests, (2) let Karpenter consolidate and bin-pack your nodes, (3) move eligible workloads to Graviton (ARM) and Spot, and (4) cover your stable baseline with a Compute Savings Plan.** For a cluster that has never been tuned, that stack lands most teams at **30–50% off the compute bill** — without touching reliability, because each lever removes waste rather than capacity.
+
+> **Run your numbers in 30 seconds:** Plug your monthly compute spend, extended-support clusters, and Spot/Graviton mix into the free [AWS EKS Cost & Savings Calculator](/tools/eks-cost-calculator/) — or [book a free 30-minute EKS cost review](https://cal.eu/alexpruteanu) if you want me to audit the cluster directly.
 
 The rest of this article is the *why* and the *how*, with the numbers to back every claim.
 
@@ -67,7 +69,7 @@ This is the highest-leverage change you can make, and it's *reliability-neutral 
 
 Once requests are honest, you need something to actually *pack* pods onto fewer, cheaper nodes and remove the empties. That's [Karpenter](https://karpenter.sh/), AWS's open-source node autoscaler, and it's a step change from the old Cluster Autoscaler.
 
-Instead of scaling fixed node groups, Karpenter looks at pending pods and provisions the *right* instance for the shape of the work — then continuously **consolidates**, moving pods onto cheaper or fuller nodes and terminating the rest. In production, consolidation routinely **reduces node counts by 30–50%**. (Still on Cluster Autoscaler and weighing the switch? I wrote a [full cost comparison of Karpenter vs Cluster Autoscaler](/blog/karpenter-vs-cluster-autoscaler-cost) with the migration path.)
+Instead of scaling fixed node groups, Karpenter looks at pending pods and provisions the *right* instance for the shape of the work — then continuously **consolidates**, moving pods onto cheaper or fuller nodes and terminating the rest. In production, consolidation routinely **reduces node counts by 30–50%**. (Still on Cluster Autoscaler and weighing the switch? I wrote a [full cost comparison of Karpenter vs Cluster Autoscaler](/blog/karpenter-vs-cluster-autoscaler-cost/) with the migration path.)
 
 The case studies are consistent:
 
