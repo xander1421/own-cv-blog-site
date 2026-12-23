@@ -10,9 +10,9 @@ faqs:
   - q: "What survived a single zero-POST bare-metal kexec on archbox?"
     a: "Four simultaneous /dev/liveupdate sessions survived one bare-metal Linux 7.4 kexec first try: a live 512 MiB KVM Linux guest via QEMU 11.1.4 cpr-reboot + LUO memfd with 0 bytes of guest RAM copied (2 ms outgoing downtime, 54.84 ms restore), a 64 MiB AD103 CUDA VRAM process via CRIU 4.3.1 + cuda_plugin.so on open-Rust nvidia_rs, an isolated PrivatePIDs tmux + shells session (later carrying live claude and agy across kexec), and a 64 MiB systemd 262 warm RAM cache."
   - q: "How did open-Rust nvidia_rs compare to stock nvidia-open 620.85.02 on live CUDA checkpoint/restore?"
-    a: "In a head-to-head CUDA-F1 benchmark on the same RTX 4070 Ti SUPER (AD103), open-Rust nvidia_rs (PR1..PR13 on Linux 7.4) completed the full 64 MiB Lock+Checkpoint+Restore+Unlock cycle in 129.5 ms median versus 197.4 ms on stock 7.3.9 + nvidia-open 620.85.02 (1.52x faster overall, 1.78x faster checkpoint), scaled linearly to 2048 MiB at 10.42 GB/s freeze and 11.71 GB/s thaw with 0/0 GPU FDs/VMAs while checkpointed, and leaked 0 MiB VRAM."
+    a: "In a head-to-head CUDA-F1 benchmark on the same RTX 4070 Ti SUPER (AD103), open-Rust nvidia_rs (PR1..PR13 on Linux 7.4) completed the full 64 MiB Lock+Checkpoint+Restore+Unlock cycle in 129.5 ms median versus 197.4 ms on stock 7.3.9 + nvidia-open 620.85.02 (1.52x faster overall, 1.78x faster checkpoint). nvidia_rs was driving a live 3-monitor desktop while stock ran headless, on different kernels. At 1 GiB the overall lead narrows to 1.11x and stock restores faster. nvidia_rs scaled linearly to 2048 MiB at 10.42 GB/s freeze and 11.71 GB/s thaw with 0/0 GPU FDs/VMAs while checkpointed, and leaked 0 MiB VRAM."
   - q: "Why can't bare-metal browsers and Proton games survive bare-metal CRIU across kexec today?"
-    a: "Direct binary disassembly and a 34-agent audit verified multiple independent walls: libGLX_nvidia and libnvidia-glcore carry DF_STATIC_TLS (preventing dlclose), egl-wayland2's global_remove handler is a literal endbr64; ret no-op, Linux 7.4-rc6 disabled DRM_IOCTL_GEM_CHANGE_HANDLE, Zen/Chromium hold /dev/dri/renderD* in parent processes and spawn nested namespaces rejected by CRIU, and Proton adds /dev/ntsync, PR_SET_SYSCALL_USER_DISPATCH, and 32-bit modify_ldt. Moving the GPU desktop into a VFIO KVM guest (P2A-F3) passed 5/5 cycles of S3 + zero-copy QEMU cpr-reboot + PCIe FLR + CUDA."
+    a: "Disassembly of the installed binaries and an audit of the kernel source found multiple independent walls: libGLX_nvidia and libnvidia-glcore carry DF_STATIC_TLS (preventing dlclose), egl-wayland2's global_remove handler is a literal endbr64; ret no-op, Linux 7.4-rc6 disabled DRM_IOCTL_GEM_CHANGE_HANDLE, Zen/Chromium hold /dev/dri/renderD* in parent processes and spawn nested namespaces rejected by CRIU, and Proton adds /dev/ntsync, PR_SET_SYSCALL_USER_DISPATCH, and 32-bit modify_ldt. Moving the GPU desktop into a VFIO KVM guest (P2A-F3) passed 5/5 cycles of S3 + zero-copy QEMU cpr-reboot + PCIe FLR + CUDA."
   - q: "How fast did open-Rust nvidia_rs suspend and resume closed NVIDIA GSP firmware on AD103?"
     a: "After implementing NV2080_CTRL_CMD_INTERNAL_FBSR_INIT (0x2080_0ac2), FIFO scheduling toggle (0x2080_0ac3), suspend_gen refresh on SR_RESUME, and pin_module=false runtime IRQ reprepare (commits 88a65b3 and f414a86), M1 GSP-SR passed 6/6 falsifiers on bare-metal RTX 4070 Ti SUPER in 411.0 ms median (139 ms suspend, 281 ms resume skipping cold FWSEC-FRTS and GSP_INIT) across 5 in-place cycles and 3 real PCI PM D3hot cycles with 0 Xids, 0 IOMMU faults, 0 kernel splats, and 0 quarantines."
 ---
@@ -29,7 +29,7 @@ That stack was built for cloud hypervisors swapping host kernels underneath mult
 
 Having zero iGPU changes how you work. There is no spare motherboard video output to save you if a driver unload wedges. So the rule from hour one was strict: **every claim gets a pre-registered falsifier on real silicon, crashes happen inside KVM+KASAN before touching metal, and dead ends get documented honestly instead of papered over.**
 
-This is everything we built, broke, disproved, and proved on bare-metal silicon up to the edge we are standing on tonight.
+This is everything we built, broke, disproved, and proved on bare-metal silicon as of December 23, 2026.
 
 ---
 
@@ -76,7 +76,7 @@ Before zooming into individual bugs and silicon logs, here is how every piece on
 <div class="arch-node-desc"><code>pipewire-luo-0</code> + <code>wl-luo-proxy</code> (2/2) · Path 2A VFIO AD103 guest (5/5 S3 + FLR)</div>
 </div>
 <div class="arch-node arch-node--coral">
-<div class="arch-node-name">Bare-Metal Desktop Walls (34-Agent Audit)</div>
+<div class="arch-node-name">Bare-Metal Desktop Walls (Binary Audit)</div>
 <div class="arch-node-desc">GL/Vulkan/Wayland static TLS &amp; missing remove · Zen, Chromium, Proton render/ns FDs</div>
 </div>
 </div>
@@ -218,9 +218,11 @@ A `64 MiB` synthetic cache proved the pipe. Next came making real workloads cros
 
 Driving a real 3-monitor Wayland desktop (`5120×1440@240Hz` 10-bit DSC VRR HDR10+) plus live CUDA checkpointing on `nvidia_rs` took nine more targeted patches stacked on `audit/stack-pr1-pr13` (`c031804`):
 
-- **Display & GLX (`PR5–PR6`):** Handling `NVC370_CTRL_CMD_EVENT_SET_NOTIFICATION` host-side (`0xc3700901`, eliminating `0x1f` handle leaks and `nvSetupOutputLUT5` Oopses) and implementing `RS_SHARE_TYPE_CLIENT` + `RS_SHARE_ACTION_FLAG_COMPOSE` so SDDM Xorg -> Hyprland transitions cleanly with zero `QGLXContext`/`BadAlloc` crashes.
-- **IRQ hygiene & VRAM pressure (`PR7–PR11`):** Flushing posted BAR0 PRI writes before single-MSI XVE rearm, adding TLB-safe deferred page-table reclamation + raising the `AD103` ReBAR internal VRAM pool (`112 → 206 MiB`), and replacing un-oneshot `request_threaded_irq()` with per-vector RT FIFO `kthread_worker`s in `irq_adapter.c` (eliminating `17–50%` false `IRQ_NONE` spurious interrupts on dual-head 240Hz).
-- **DMA-BUF & UVM (`PR12–PR13`):** Sysmem phys-pages, OS DMA-BUF/SGT `0x71`, `REF_MEMORY` NVOC class, and standalone non-TSG CE channels in `UVM_REGISTER_CHANNEL`.
+- **Display & GLX (`PR5–PR6`):** Handling display event notifications host-side, which stopped a handle leak and a kernel Oops, and implementing client-level handle sharing so SDDM's Xorg hands over to Hyprland without `BadAlloc` crashes.
+- **IRQs & VRAM pressure (`PR7–PR11`):** Flushing posted register writes before rearming the card's single MSI, making page-table reclamation TLB-safe, and raising the driver's internal VRAM pool on `AD103` (`112 → 206 MiB`).
+- **DMA-BUF & UVM (`PR12–PR13`):** The buffer-sharing and copy-engine channel support that CUDA needs.
+
+The IRQ fix was the strangest of the lot. With two heads at 240Hz, Linux was recording **17–50%** of the GPU's interrupts as unhandled, even though the driver had handled them: a new MSI could arrive before the threaded handler returned, and the kernel's spurious-interrupt check counted it against us. Enough of those and Linux shuts the IRQ line off, which on this machine means all three screens. Moving the work to a real-time `kthread_worker` brought it down to **3 out of 61,012**.
 
 ### Live Silicon `CUDA-F1`: Open-Rust `nvidia_rs` Beats Stock `nvidia-open` 1.52×
 
@@ -237,6 +239,8 @@ With `PR1..PR13` running my live 3-monitor Hyprland desktop, I ran **`CUDA-F1`**
 | **1 GiB Cycle Total** | **`313.146 ms`** | `348.763 ms` | **`1.11×` faster** |
 | **WHILE_CKPT FDs / VMAs** | **`0 / 0`** | `0 / 0` | parity |
 | **5-Cycle VRAM Delta** | **`+0 MiB`** | `+0 MiB` | zero leak |
+
+*Test conditions: `nvidia_rs` ran while driving the live 3-monitor Hyprland desktop (`2,084 MiB` VRAM already in use); stock ran headless before SDDM started (`34 MiB`). The kernels differ too, and I didn't record GPU clocks, so read this as a whole-stack comparison, not a driver-only one. The lead also isn't uniform: at 1 GiB, `nvidia_rs` checkpoints faster (`157.3` vs `235.4 ms`) but stock restores faster (`112.6` vs `154.4 ms`). The 1 GiB figures are a 3-run median for `nvidia_rs` and a single pass for stock.*
 
 ### Four Simultaneous `/dev/liveupdate` Sessions Across One Bare-Metal Kexec
 
@@ -261,11 +265,11 @@ Shortly after, I pushed `CRIU-F1` onto real daily use: `luo-tmux-server@alex.ser
 
 ---
 
-## Act IV — The 34-Agent Disassembly Audit (Where Bare-Metal CRIU Hits Granite)
+## Act IV — The Disassembly Audit (Where Bare-Metal CRIU Hits Granite)
 
 At this point it would have been easy to hand-wave the rest of the desktop: "just CRIU Hyprland, Zen Browser, and Steam too."
 
-Instead, I spun up **34 independent read-only research agents** (across Gemini, Codex, and Claude) to audit the actual installed binaries, Wayland protocols, kernel headers, and Vulkan/GL libraries on `archbox`. They came back with unanimous, disassembly-verified walls that kill naive bare-metal CRIU for GPU desktop apps:
+Instead of guessing, I audited what is actually installed on `archbox`: the binaries, Wayland protocols, kernel headers, and Vulkan/GL libraries. I split the sweep across 34 read-only AI agents (Gemini, Codex, and Claude) and asked for evidence rather than opinions: a `readelf` flag, a disassembled handler, a kernel source line. Four walls kill naive bare-metal CRIU for GPU desktop apps:
 
 1. **Proprietary GL/Vulkan cannot be unloaded from a live process:** `readelf -d` showed `libGLX_nvidia.so.0`, `libnvidia-glcore.so`, and `libnvidia-tls.so` all carry **`DF_STATIC_TLS`**. `glibc` refuses to `dlclose()` static-TLS libraries, pinning the old driver ICD inside any running OpenGL/Vulkan process across a kernel/driver swap.
 2. **NVIDIA's Wayland EGL library ignores compositor teardown:** Disassembling `egl-wayland2`'s `global_remove` handler showed literally `endbr64; ret` — a complete no-op.
@@ -353,7 +357,7 @@ Both had clean root causes fixed in `f414a86`:
 
 ### Run 3: 6/6 PASS on Bare-Metal AD103 Silicon — Directly From Live Hyprland
 
-At `01:20` tonight, I triggered the full M1 harness straight from my live Hyprland session (zero `Ctrl+Alt+F3`, `nvidia_rs.ko` `f414a86`, `sha256=754cbb89...`). Fifty seconds later, all three monitors came right back, `hypr-session` restored `8/8` desktop apps, and `m1-silicon-report.json` printed **`overall_verdict: PASS`**:
+At `01:20` on December 23, I triggered the full M1 harness straight from my live Hyprland session (zero `Ctrl+Alt+F3`, `nvidia_rs.ko` `f414a86`, `sha256=754cbb89...`). Fifty seconds later, all three monitors came right back, `hypr-session` restored `8/8` desktop apps, and `m1-silicon-report.json` printed **`overall_verdict: PASS`**:
 
 | Falsifier | Verified Bare-Metal Silicon Result (`f414a86`, `0000:09:00.0`) | Verdict |
 |---|---|---|
