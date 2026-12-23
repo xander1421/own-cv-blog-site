@@ -129,7 +129,7 @@ Next came bringing in [`nvdriver`](https://github.com/nvdriver/nvdriver) — the
 
 Then I ran `rmmod nvidia_rs` inside the KASAN VM.
 
-`rmmod` returned `0`. The shell came back. Roughly 750 milliseconds later, the kernel panicked inside interrupt context:
+`rmmod` returned `0`. The shell came back. About three seconds later (`delayed 750` is in jiffies, at `CONFIG_HZ=250`), the kernel panicked inside interrupt context:
 
 ```text
 kobject: '(null)' (ffffffffc062e5a0): kobject_release, parent 0000000000000000 (delayed 750)
@@ -140,7 +140,7 @@ RAX: ffffffffc062e628 ... Modules linked in: [last unloaded: nvidia_rs(O)]
 Kernel panic - not syncing: Fatal exception in interrupt
 ```
 
-`kernel-open/nvidia/rmapi_node.c` declared five **`static struct cdev`** globals directly inside module `.bss` and initialized them with `cdev_init()`. Under `CONFIG_DEBUG_KOBJECT_RELEASE=y`, `cdev_del()` schedules `kobject_release()` 250–1,000 ms later — long after `free_module()` has unmapped `.bss`. Switching all five to dynamic `cdev_alloc()` (`8a0f3e5`, moving lifetime ownership into core `fs/char_dev.c`) and adding an explicit `sleep(2)` after `rmmod` in the test harness eliminated the panic completely.
+`kernel-open/nvidia/rmapi_node.c` declared five **`static struct cdev`** globals directly inside module `.bss` and initialized them with `cdev_init()`. Under `CONFIG_DEBUG_KOBJECT_RELEASE=y`, `cdev_del()` delays the actual release by a random 1–4 seconds — long after `free_module()` has unmapped `.bss`. Switching all five to dynamic `cdev_alloc()` (`8a0f3e5`, moving lifetime ownership into core `fs/char_dev.c`) and adding an explicit `sleep(5)` after `rmmod` in the test harness eliminated the panic completely. My first version waited only two seconds, which is shorter than the longest delay, so I raised it and re-ran the KASAN suite: still clean.
 
 ---
 
