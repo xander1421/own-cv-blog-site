@@ -24,18 +24,6 @@ const blogCollection = defineCollection({
   }),
 });
 
-const blogVariantsCollection = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/blog-variants', retainBody: true }),
-  schema: z.object({
-    postSlug: z.string(),
-    order: z.number(),
-    label: z.string(),
-    author: z.string(),
-    angle: z.string().optional(),
-  }),
-});
-
 export const collections = {
   blog: blogCollection,
-  blogVariants: blogVariantsCollection,
 };
