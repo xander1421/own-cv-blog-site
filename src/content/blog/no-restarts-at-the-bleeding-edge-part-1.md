@@ -396,4 +396,4 @@ Live terminals, KVM VMs with zero copied RAM, pure CUDA workers, and a `411 ms` 
 
 The next step is uncharted: keeping `0000:09:00.0`'s PCIe configuration, BARs, and ~264 MiB of GSP suspend/resume memory pinned right across the kexec jump via `CONFIG_PCI_LIVEUPDATE`, seeing whether `AD103`'s display engine can survive without blanking, and pushing live reload all the way onto the daily screen.
 
-That is where Part 2 starts.
+That is where [Part 2](/blog/no-restarts-at-the-bleeding-edge-part-2/) starts.
